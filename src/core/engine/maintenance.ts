@@ -13,6 +13,10 @@ import { HOUR_MS } from '../time/zoned'
  * számláló újraindul; a következő karbantartásig tartó keret nem ismert, ezért a karbantartás
  * utáni repüléseket nem korlátozzuk. A FlightLoggerben rögzített karbantartási foglalás
  * ugyanígy lezárja a számlálást.
+ *
+ * A vetítés mindenki repülését egyformán kezeli; hogy a karbantartásra szoruló repülések közül
+ * melyik akadály, azt a hívó dönti el (SZB-20: csak az oktató saját foglalása és tervezett
+ * repülése, `PlanningContext.isOwnUsage`).
  */
 
 export interface UsageInterval {
@@ -51,6 +55,11 @@ export function maintenanceLimits(settings: Settings, entry: AircraftHoursEntry,
 export interface MaintenanceProjection {
   /** A karbantartás (vagy a vizsgált időszak vége) előtt repült órák. */
   readonly usedHours: number
+  /**
+   * A `usedHours` tételei időrendben: a keretbe beszámított repülések. Ebből látszik, mennyi
+   * repül egy adott repülés előtt, és mennyi utána a karbantartásig.
+   */
+  readonly counted: ReadonlyArray<{ readonly ref: string; readonly hours: number }>
   /** Várható karbantartás, ha a keret a foglalások alapján elfogy. */
   readonly window?: { readonly start: number; readonly end: number }
   /** A várható karbantartásra eső repülések (nem repülhetők le). */
@@ -70,19 +79,21 @@ const EPS = 1e-9
 export function projectMaintenance(intervals: readonly UsageInterval[], limits: MaintenanceLimits, floorMs: number): MaintenanceProjection {
   const sorted = [...intervals].sort((a, b) => a.start - b.start || a.end - b.end || (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0))
   let used = 0
+  const counted: Array<{ ref: string; hours: number }> = []
   for (let i = 0; i < sorted.length; i++) {
     const iv = sorted[i]!
-    if (iv.kind === 'maintenance') return { usedHours: used, blocked: new Set(), scheduledRef: iv.ref }
+    if (iv.kind === 'maintenance') return { usedHours: used, counted, blocked: new Set(), scheduledRef: iv.ref }
     const hours = (iv.end - iv.start) / HOUR_MS
     if (used + hours <= limits.usableHours + EPS) {
       used += hours
+      counted.push({ ref: iv.ref, hours })
       continue
     }
     const start = Math.max(iv.start, floorMs)
     const end = start + limits.durationHours * HOUR_MS
     const blocked = new Set<string>()
     for (let j = i; j < sorted.length && sorted[j]!.start < end; j++) if (sorted[j]!.kind === 'flight') blocked.add(sorted[j]!.ref)
-    return { usedHours: used, window: { start, end }, blocked, crossingRef: iv.ref }
+    return { usedHours: used, counted, window: { start, end }, blocked, crossingRef: iv.ref }
   }
-  return { usedHours: used, blocked: new Set() }
+  return { usedHours: used, counted, blocked: new Set() }
 }

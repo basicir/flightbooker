@@ -232,7 +232,8 @@ function violations(world: World, result: PlanResult): string[] {
   }
 
   // Gépóra-keret és várható karbantartás a teljes héten (SZB-06): tervezett repülés nem esik
-  // a karbantartásra, és meglévő foglalást sem szorít rá.
+  // a karbantartásra, és az oktató meglévő saját foglalását sem szorítja rá. Más foglalását
+  // ráesni hagyhatja: ebből a szempontból a program önző (SZB-20).
   for (const [res, entry] of Object.entries(settings.aircraftHours)) {
     const limits = maintenanceLimits(settings, entry, effectiveResource(settings, res).minReserveHours)
     const from = localToMs(entry.date, 0, TZ)
@@ -249,9 +250,11 @@ function violations(world: World, result: PlanResult): string[] {
       .map((p) => ({ start: toMs(p.slot.flightStart!), end: toMs(p.slot.flightEnd!), kind: 'flight', ref: `p:${p.requestId}` }))
     const before = projectMaintenance(existingUsage, limits, nowMs)
     const after = projectMaintenance([...existingUsage, ...plannedUsage], limits, nowMs)
+    const me = snapshot.instructorId
+    const own = new Set(live.filter((b) => b.instructorId === me || b.participantIds.includes(me)).map((b) => `b:${b.id}`))
     for (const ref of after.blocked) {
       if (ref.startsWith('p:')) problems.push(`${res}: ${ref} a várható karbantartásra esik`)
-      else if (!before.blocked.has(ref)) problems.push(`${res}: ${ref} meglévő foglalást a karbantartásra szorít`)
+      else if (own.has(ref) && !before.blocked.has(ref)) problems.push(`${res}: ${ref} saját meglévő foglalást a karbantartásra szorít`)
     }
   }
   return problems
@@ -279,8 +282,10 @@ describe('tulajdonság: a javaslat soha nem sért kizáró feltételt', () => {
         .map((d) => (d.kind === 'assign' ? { ...d, auto: true } : d))
       const second = plan({ ...world, decisions })
       expect(second.dilemmas.filter((d) => d.type === 'competition').length).toBeLessThanOrEqual(first.dilemmas.filter((d) => d.type === 'competition').length)
-      const engineOnly = { ...second, proposals: second.proposals.filter((p) => p.decidedBy === 'engine') }
-      expect(violations(world, engineOnly)).toEqual([])
+      // A `violations` csak a motor saját javaslatait vizsgálja; a gépóra-kerethez viszont a
+      // teljes terv kell: a rendszer döntötte repülések is fogyasztják a keretet, és ha a
+      // karbantartást előrébb hozzák (más foglalását ráesni hagyva, SZB-20), a keret utána újraindul.
+      expect(violations(world, second)).toEqual([])
     }
   }, 30_000)
 })

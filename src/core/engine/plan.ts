@@ -1164,13 +1164,14 @@ export function plan(input: PlanInput): PlanResult {
     if (outlook && win && win.start < horizonEndMs) {
       const { limits, projection } = outlook
       const kind = limits.type === undefined ? 'karbantartás (a fajtája nincs megadva, túlrepüléssel nem számoltam)' : `${limits.type} órás karbantartás`
-      const existing = [...projection.blocked].filter((ref) => ref.startsWith('b:')).length
+      // Csak a saját foglalásokat számolja: másokéért nem a program felel (SZB-20).
+      const existing = [...projection.blocked].filter((ref) => ref.startsWith('b:') && ctx.isOwnUsage(ref)).length
       warnings.push({
         kind: 'maintenanceDue',
         message:
           `${a.callSign}: a kirepülhető keret (${hoursText(limits.hoursUntilMaintenance)} + ${hoursText(limits.overflyHours)} óra túlrepülés, ${hoursText(limits.bufferHours)} óra pufferrel) a ${ctx.timeText(win.start)}-kor kezdődő repülésnél elfogy; ` +
           `${kind} miatt ${ctx.timeText(win.end)}-ig nem tervezek rá.` +
-          (existing > 0 ? ` A FlightLoggerben ${existing} foglalás esik erre az időre.` : ''),
+          (existing > 0 ? ` A FlightLoggerben ${existing} saját foglalásod esik erre az időre.` : ''),
       })
     }
   }

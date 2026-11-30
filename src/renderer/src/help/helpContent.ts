@@ -729,6 +729,9 @@ export const HELP: readonly HelpChapter[] = [
           p(
             '**Működés:** a program a [kirepülhető időhöz](#kirepulheto-ido) hozzáadja a megengedett túlrepülést. Amikor a foglalások alapján a keret (a pufferrel együtt) elfogy, a gép „karbantartásra megy”: addig foglal rá, utána a karbantartás hosszáig nem.',
           ),
+          p(
+            '**Mások foglalása:** a keretbe minden repülés beszámít, amely a gépen a tiéd előtt repül, a más oktatóké is. Ha viszont a te repülésed miatt kerülne előrébb a karbantartás, és emiatt csak más foglalása esne rá, az nem akadály és nem figyelmeztetés: ebből a szempontból a program önző. A saját foglalásaidat és tervezett repüléseidet továbbra is védi.',
+          ),
           tip('A puffer negatív is lehet, ha tudatosan a keret végéig terveznél.'),
         ],
       },

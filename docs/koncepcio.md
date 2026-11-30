@@ -239,6 +239,7 @@ A csapat 29 pontja és kilenc későbbi kérése 62 követelménnyé bomlott, az
 | SZB-17 | Az adott nap hét közbeni átszervezésekor a METAR/TAF nagyobb súlyt kap, mint a modellből származó időjárás. | Csapat | 2. kör |
 | SZB-18 | A foglalásokat lehetőleg olyan gépekre teszi, amelyek aznap már repülnek, hogy kevesebbszer kelljen motorpróba. Súlyozott, nem kizáró feltétel (7.3). | Csapat | MVP |
 | SZB-19 | Repülési igénynél kézzel választható, hogy helyi vagy útvonalas feladat. Útvonalnál megadható az indulás (alapból a bázis), az érintett repülőterek sorrendben, és a pontok közötti repült idő. A szakaszidő alapból a légvonalbeli távolságból, 90 csomóval számolt érték, amelyet a rendszer beír, és az oktató saját számolt értékre átírhat (ismeretlen koordinátánál a hátralévő repülési időből kap részt). A rendszer minden érintett repülőtér időjárását abban az időben nézi, amikor a gép ott lehet (érkezés ± 30 perc). | Új | MVP |
+| SZB-20 | A gépóra-keretnél (SZB-06) a program önző (a felhasználó kérése: 2026. november 30.). Ha a saját repülés miatt a gép várható karbantartása előrébb kerülne, és emiatt csak más meglévő foglalása (például egy másik oktatóé) esne rá, az a saját repülés elhelyezésénél és a hét közbeni figyelésnél nem akadály és nem figyelmeztetés; az általános figyelmeztetés is csak a saját érintett foglalásokat számolja. Az oktató saját foglalásait és tervezett repüléseit a karbantartásra szorítani továbbra sem lehet. A mások repülései a keretbe beszámítanak, ha a saját repülés előtt repülnek. | Új | MVP |
 
 ### 5.6 Limitek
 
@@ -487,6 +488,8 @@ A gép akkor választható, ha a tartalék a beállított minimum (alapból 2 ó
 ```
 
 A számításhoz minden esetben a foglalásban megadott repülési időt használjuk, vagyis a `flightStartsAt` és a `flightEndsAt` közötti időt.
+
+**Várható karbantartás.** A keret a kirepülhető idő és a következő karbantartás előtti túlrepülés összege, ebből a puffer nem tervezhető. A gép repülései időrendben fogyasztják a keretet; az első repülés, amely már nem fér bele, jelöli a karbantartás kezdetét, és onnan a karbantartás hosszáig a gép nem foglalható. A repülés indoklása megmutatja a keretet, a repülés előtt foglalt és tervezett órákat, a repülés hosszát, és ha a karbantartás csak később kezdődne, a repülés utáni órákat a karbantartásig. A saját repülés elhelyezésekor a program önző (SZB-20): a karbantartás előrébb hozása miatt csak a saját foglalások és tervezett repülések nem eshetnek a karbantartásra, másoké igen.
 
 ## 8. Limitek és szabályozás
 

@@ -221,6 +221,8 @@ export class PlanningContext {
   readonly #flightStartsByResourceDay = new Map<string, number[]>()
   /** Gépenként a foglalt repülések és a rögzített karbantartások (gépóra-keret, SZB-06). */
   readonly #usageByResource = new Map<string, UsageInterval[]>()
+  /** A `#usageByResource` repülései közül az oktató saját foglalásai (SZB-20). */
+  readonly #ownUsageRefs = new Set<string>()
   /** Növendékenként a jövőbeli repülések kezdete (sürgősség). */
   readonly #futureFlightsByStudent = new Map<string, number[]>()
   /** Az oktató saját repülései naponként (időbeli sorrend). */
@@ -318,9 +320,20 @@ export class PlanningContext {
   }
 
   /**
+   * A repülés a gép keretének tételei között: a saját tervezett repülés vagy az oktató
+   * FlightLogger-foglalása. A többi (más oktató vagy növendék foglalása) a keretet fogyasztja,
+   * de a védelme nem az oktató dolga (SZB-20).
+   */
+  isOwnUsage(ref: string): boolean {
+    return ref.startsWith('p:') || this.#ownUsageRefs.has(ref)
+  }
+
+  /**
    * Belefér-e a repülés a gép keretébe. Kizáró, ha a repülés a várható karbantartásra esik,
-   * vagy ha miatta a karbantartás előrébb kerülne, és egy eddig lerepülhető foglalás vagy
-   * tervezett repülés esne rá.
+   * vagy ha miatta a karbantartás előrébb kerülne, és az oktató egy eddig lerepülhető saját
+   * foglalása vagy tervezett repülése esne rá. Más foglalása ilyenkor nem akadály és nem
+   * figyelmeztetés: a program ebből a szempontból önző (SZB-20); a mások repülései a keretbe
+   * ettől még beszámítanak, ha a vizsgált repülés előtt repülnek.
    */
   #maintenanceCheck(request: BookingRequest, t: Times): { violation?: string; reserve: number } | undefined {
     const resourceId = t.resourceId!
@@ -334,8 +347,15 @@ export class PlanningContext {
     const entry = this.settings.aircraftHours[resourceId]!
     const typePart =
       limits.type === undefined ? '; a karbantartás fajtája nincs megadva, túlrepülés nélkül)' : `) + ${hoursText(limits.overflyHours)} óra túlrepülés (${limits.type} órás karbantartás előtt)`
-    const before = withOwn.usedHours - (withOwn.blocked.has(ref) ? 0 : own)
-    const breakdown = `keret: ${hoursText(limits.hoursUntilMaintenance)} óra (megadva: ${shortDate(entry.date)}${typePart}, puffer: ${hoursText(limits.bufferHours)} óra, előtte foglalt és tervezett: ${hoursText(before)} óra, ez a repülés: ${hoursText(own)} óra`
+    // A keretbe számított repülések a vizsgált előtt és után (a karbantartás kezdetéig). A
+    // `usedHours` a karbantartás kezdetéig mindent tartalmaz, ezért „előtte” csak a vizsgált
+    // repülésig összegzett rész lehet.
+    const ownIndex = withOwn.counted.findIndex((c) => c.ref === ref)
+    const sum = (list: ReadonlyArray<{ readonly hours: number }>): number => list.reduce((acc, c) => acc + c.hours, 0)
+    const before = ownIndex < 0 ? withOwn.usedHours : sum(withOwn.counted.slice(0, ownIndex))
+    const after = ownIndex < 0 ? 0 : sum(withOwn.counted.slice(ownIndex + 1))
+    const afterPart = after > 1e-9 ? `, utána a karbantartásig: ${hoursText(after)} óra` : ''
+    const breakdown = `keret: ${hoursText(limits.hoursUntilMaintenance)} óra (megadva: ${shortDate(entry.date)}${typePart}, puffer: ${hoursText(limits.bufferHours)} óra, előtte foglalt és tervezett: ${hoursText(before)} óra, ez a repülés: ${hoursText(own)} óra${afterPart}`
     const win = withOwn.window
     const windowText = win ? `${this.timeText(win.start)} – ${this.timeText(win.end)}` : ''
     if (win && withOwn.crossingRef === ref) {
@@ -350,9 +370,10 @@ export class PlanningContext {
     if (win && withOwn.blocked.has(ref)) {
       return { violation: `a gép várható karbantartására esne (${windowText}) – ${breakdown}`, reserve: 0 }
     }
-    const pushed = [...withOwn.blocked].filter((r) => !baseline.blocked.has(r))
+    // Csak az oktató saját foglalása és tervezett repülése számít (SZB-20).
+    const pushed = [...withOwn.blocked].filter((r) => !baseline.blocked.has(r) && this.isOwnUsage(r))
     if (win && pushed.length > 0) {
-      return { violation: `a gép karbantartása előrébb kerülne (${windowText}), és ${pushed.length} már foglalt vagy tervezett repülés esne rá – ${breakdown}`, reserve: 0 }
+      return { violation: `a gép karbantartása előrébb kerülne (${windowText}), és ${pushed.length} saját foglalásod vagy tervezett repülésed esne rá – ${breakdown}`, reserve: 0 }
     }
     // A karbantartás utáni repülésnél a keret újraindul.
     if (win && t.flightStartMs >= win.end) return { reserve: 1 }
@@ -387,6 +408,11 @@ export class PlanningContext {
     return this.#fleetEntry(id)?.aircraftClass === 'SIMULATOR' ? 'simulator' : 'aircraft'
   }
 
+  /** Az oktató saját foglalása: ő az oktatója, vagy résztvevője. */
+  #isOwnBooking(b: ExistingBooking): boolean {
+    return b.instructorId === this.snapshot.instructorId || b.participantIds.includes(this.snapshot.instructorId)
+  }
+
   #bookingIsSimulator(b: ExistingBooking): boolean {
     return b.resourceId !== undefined && this.resourceKind(b.resourceId) === 'simulator'
   }
@@ -407,9 +433,7 @@ export class PlanningContext {
       const hard = long || b.type === 'maintenance' || b.type === 'operation'
       add(`res:${b.resourceId}`, { start: fs, end: fe + turnaround, hard, ref: b.id })
     }
-    if (b.instructorId === this.snapshot.instructorId || b.participantIds.includes(this.snapshot.instructorId)) {
-      add('instr', { start, end, hard: long, ref: b.id })
-    }
+    if (this.#isOwnBooking(b)) add('instr', { start, end, hard: long, ref: b.id })
     for (const id of b.participantIds) add(`stu:${id}`, { start, end, hard: long, ref: b.id })
     if (b.classroomId) add(`room:${b.classroomId}`, { start, end, hard: true, ref: b.id })
   }
@@ -428,7 +452,10 @@ export class PlanningContext {
       const date = localParts(fs, this.tz).date
       if (b.resourceId) {
         push(this.#flightStartsByResourceDay, `${b.resourceId}|${date}`, fs)
-        if (b.flightEnd && b.type !== 'maintenance') push(this.#usageByResource, b.resourceId, { start: fs, end: toMs(b.flightEnd), kind: 'flight', ref: `b:${b.id}` })
+        if (b.flightEnd && b.type !== 'maintenance') {
+          push(this.#usageByResource, b.resourceId, { start: fs, end: toMs(b.flightEnd), kind: 'flight', ref: `b:${b.id}` })
+          if (this.#isOwnBooking(b)) this.#ownUsageRefs.add(`b:${b.id}`)
+        }
         if (fs >= this.nowMs && this.resourceKind(b.resourceId) === 'aircraft') {
           // A megfigyelő nem repül; a többnövendékes foglalásban mindenki a saját szakaszában (KBR-10).
           for (const id of flyingParticipantIds(b)) push(this.#futureFlightsByStudent, id, studentFlightSegment(b, id)?.start ?? fs)

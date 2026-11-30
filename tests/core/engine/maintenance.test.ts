@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { createDefaultSettings } from '../../../src/core/config/defaults'
 import type { Settings } from '../../../src/core/config/schema'
 import { maintenanceLimits, projectMaintenance, type UsageInterval } from '../../../src/core/engine/maintenance'
-import { plan } from '../../../src/core/engine/plan'
-import type { Proposal } from '../../../src/core/model/planning'
+import { plan, type PlanInput } from '../../../src/core/engine/plan'
+import { watchWeek } from '../../../src/core/engine/weekWatch'
+import type { ExistingBooking, Proposal, Slot } from '../../../src/core/model/planning'
 import { toMs } from '../../../src/core/time/zoned'
-import { at, baseSettings, baseSnapshot, DAYS, existing, flight } from '../../fixtures/syntheticWeek'
+import { at, baseSettings, baseSnapshot, DAYS, existing, flight, INSTRUCTOR } from '../../fixtures/syntheticWeek'
 
 /**
  * Túlrepülés, biztonsági puffer és várható karbantartás (SZB-06, ERF-04). A példa a
@@ -14,7 +15,7 @@ import { at, baseSettings, baseSnapshot, DAYS, existing, flight } from '../../fi
  * 15, 14:00-ig 17, 16:00-ig 19 órát repül, így a karbantartás szerda 12:00-tól esedékes.
  */
 
-const [MON, TUE, WED, THU] = DAYS as [string, string, string, string]
+const [MON, TUE, WED, THU, FRI] = DAYS as [string, string, string, string, string]
 const HOUR = 3_600_000
 
 function withMaintenance(s: Settings): Settings {
@@ -98,7 +99,7 @@ describe('várható karbantartás (SZB-06)', () => {
   })
 })
 
-describe('a motor a várható karbantartásra nem foglal (SZB-06)', () => {
+describe('a motor a várható karbantartásra nem foglal, saját foglalást sem szorít rá (SZB-06, SZB-20)', () => {
   const s = withMaintenance(baseSettings())
   const settings: Settings = {
     ...s,
@@ -109,7 +110,9 @@ describe('a motor a várható karbantartásra nem foglal (SZB-06)', () => {
       p2: { ...s.aircraftHours['p2']!, hoursUntilMaintenance: 0 },
     },
   }
-  const book = (id: string, day: string, from: string, to: string) => existing(id, { resourceId: 'p1', start: at(day, from), end: at(day, to), flightStart: at(day, from), flightEnd: at(day, to) })
+  // Az oktató saját foglalásai: ezeket a karbantartás előrébb hozása sem szoríthatja ki (SZB-20).
+  const book = (id: string, day: string, from: string, to: string) =>
+    existing(id, { resourceId: 'p1', instructorId: INSTRUCTOR, start: at(day, from), end: at(day, to), flightStart: at(day, from), flightEnd: at(day, to) })
   const snapshot = baseSnapshot({
     bookings: [book('b-mon', MON, '08:00', '14:00'), book('b-tue', TUE, '08:00', '14:00'), book('b-wed1', WED, '09:00', '12:00'), book('b-wed2', WED, '12:00', '14:00'), book('b-wed3', WED, '14:00', '16:00')],
   })
@@ -126,7 +129,7 @@ describe('a motor a várható karbantartásra nem foglal (SZB-06)', () => {
     }
   })
 
-  it('a karbantartás előtt csak annyit foglal, amennyi a meglévő foglalásokat nem szorítja ki', () => {
+  it('a karbantartás előtt csak annyit foglal, amennyi a saját meglévő foglalásokat nem szorítja ki', () => {
     const before = result.proposals.filter((p) => flightStart(p) < toMs(at(WED, '12:00')))
     expect(before.reduce((sum, p) => sum + flightHours(p), 0)).toBeLessThanOrEqual(1)
   })
@@ -136,7 +139,7 @@ describe('a motor a várható karbantartásra nem foglal (SZB-06)', () => {
     expect(w?.message).toContain('11.18. 12:00')
     expect(w?.message).toContain('11.19. 12:00')
     expect(w?.message).toContain('200 órás')
-    expect(w?.message).toContain('2 foglalás')
+    expect(w?.message).toContain('2 saját foglalásod')
   })
 
   it('a karbantartásra eső fix időpontnál az erőltetés indoklása megmondja, miért nem lehet', () => {
@@ -146,5 +149,95 @@ describe('a motor a várható karbantartásra nem foglal (SZB-06)', () => {
     const force = dilemma.options.find((o) => o.id.endsWith(':force'))!
     expect(force.cons.join(' ')).toContain('a gép várható karbantartására esne (11.18. 12:00 – 11.19. 12:00)')
     expect(force.cons.join(' ')).toContain('keret: 8 óra (megadva: 11.15.) + 10 óra túlrepülés (200 órás karbantartás előtt), puffer: 2 óra')
+  })
+})
+
+/**
+ * A felhasználó esete (2026. november 30.): a táblázat szerint a gépben 21 óra van a 25 órás
+ * karbantartásig (2 óra túlrepülés, 2 óra puffer, a karbantartás 24 óra). Szerdáig más oktatók
+ * 7 órát repülnek rajta, a saját rögzített repülés szerdán 3,5 óra, utána péntekig mások még
+ * 9,5 órát, pénteken pedig egy másik oktató 2 órás repülése jön. A saját repüléssel ez már nem
+ * fér a keretbe, így a karbantartás péntekre kerülne.
+ *
+ * A hiba: az indoklás „előtte foglalt és tervezett” összege a karbantartás várható kezdetéig
+ * mindent összeadott (7 + 9,5 = 16,5 óra), a saját repülés utániakat is. És a pénteki, más
+ * oktatóhoz tartozó foglalás miatt a saját repülés akadályt kapott; ez az önző szabály szerint
+ * (SZB-20) nem akadály.
+ */
+describe('önző gépóra-keret: más foglalása nem akadály (SZB-20)', () => {
+  const s = baseSettings()
+  const settings: Settings = {
+    ...s,
+    maintenance: { ...s.maintenance, 25: { overflyHours: 2, durationHours: 24 } },
+    aircraftHours: {
+      ...s.aircraftHours,
+      p1: { date: '2026-11-15', hoursUntilMaintenance: 21, maintenanceType: 25, enteredAt: '2026-11-15T07:00:00.000Z' },
+      // A másik Piper nem használható: nincs benne óra.
+      p2: { ...s.aircraftHours['p2']!, hoursUntilMaintenance: 0 },
+    },
+  }
+  /** Más oktató foglalása a p1-en (a repülés a foglalás teljes ideje). */
+  const other = (id: string, day: string, from: string, to: string, instructorId = 'masik-oktato'): ExistingBooking =>
+    existing(id, { resourceId: 'p1', instructorId, participantIds: ['zz'], start: at(day, from), end: at(day, to), flightStart: at(day, from), flightEnd: at(day, to) })
+  const othersBefore = [other('m-mon', MON, '08:00', '12:00'), other('m-tue', TUE, '08:00', '11:00')] // 7 óra
+  const othersAfter = [other('m-wed', WED, '13:00', '16:00'), other('m-thu1', THU, '08:00', '14:00'), other('m-thu2', THU, '14:30', '15:00')] // 9,5 óra
+  /** A saját rögzített repülés szerdán: foglalás 08:00–12:20, repülés 08:20–11:50 (3,5 óra). */
+  const ownBooking = existing('sajat', {
+    resourceId: 'p1',
+    instructorId: INSTRUCTOR,
+    participantIds: ['n1'],
+    lectureId: 'XC7',
+    start: at(WED, '08:00'),
+    end: at(WED, '12:20'),
+    flightStart: at(WED, '08:20'),
+    flightEnd: at(WED, '11:50'),
+  })
+  const ownSlot: Slot = { start: ownBooking.start, end: ownBooking.end, flightStart: ownBooking.flightStart!, flightEnd: ownBooking.flightEnd!, resourceId: 'p1' }
+  const request = flight('xc7', 'n1', { lectureId: 'XC7', durations: { briefing: 20, main: 210, debriefing: 30 } })
+
+  const watch = (crossing: ExistingBooking) => {
+    const input: PlanInput = {
+      snapshot: baseSnapshot({ bookings: [...othersBefore, ownBooking, ...othersAfter, crossing] }),
+      settings,
+      requests: [request],
+      decisions: [],
+      recorded: [{ requestId: 'xc7', slot: ownSlot, at: '2026-11-14T12:00:00.000Z' }],
+    }
+    const base = plan(input)
+    return { base, watch: watchWeek(input, base) }
+  }
+  const reasonsOf = (w: ReturnType<typeof watchWeek>): string[] =>
+    w.items.flatMap((i) => (i.kind === 'move' || i.kind === 'atRisk') && i.requestId === 'xc7' ? [...i.reasons] : [])
+
+  it('a péntekre csúszó karbantartásba eső más foglalás miatt a saját repülés nem kockázatos', () => {
+    const { base, watch: w } = watch(other('m-fri', FRI, '09:00', '11:00'))
+    expect(base.recordedInFlightLogger.map((b) => b.requestId)).toEqual(['xc7'])
+    expect(w.watched.booked).toBe(1)
+    expect(reasonsOf(w).filter((r) => r.includes('karbantart'))).toEqual([])
+    expect(w.items.filter((i) => i.kind === 'move' || i.kind === 'atRisk')).toEqual([])
+  })
+
+  it('az általános figyelmeztetés a más foglalását nem számolja érintettnek', () => {
+    const { base } = watch(other('m-fri', FRI, '09:00', '11:00'))
+    const due = base.warnings.find((x) => x.kind === 'maintenanceDue' && x.message.startsWith('HA-XPA'))
+    expect(due?.message).toContain('11.20. 09:00')
+    expect(due?.message).not.toContain('foglalás esik')
+  })
+
+  it('a saját foglalás továbbra is számít; az indoklás a repülés előtti és utáni órákat külön mutatja', () => {
+    const { watch: w } = watch(other('s-fri', FRI, '09:00', '11:00', INSTRUCTOR))
+    const reason = reasonsOf(w).find((r) => r.includes('karbantartása előrébb kerülne'))
+    expect(reason).toContain('(11.20. 09:00 – 11.21. 09:00)')
+    expect(reason).toContain('1 saját foglalásod vagy tervezett repülésed esne rá')
+    expect(reason).toContain('keret: 21 óra (megadva: 11.15.) + 2 óra túlrepülés (25 órás karbantartás előtt), puffer: 2 óra')
+    // Korábban itt „előtte foglalt és tervezett: 16,5 óra” állt: a szerda utáni 9,5 óra is.
+    expect(reason).toContain('előtte foglalt és tervezett: 7 óra, ez a repülés: 3,5 óra, utána a karbantartásig: 9,5 óra')
+  })
+
+  it('a tervezésnél is elfogadja a helyet, ha csak más foglalása esne a karbantartásra', () => {
+    const fixed = flight('fx', 'n2', { durations: { briefing: 20, main: 210, debriefing: 30 }, timing: { kind: 'fixed', start: at(WED, '08:00') } })
+    const result = plan({ snapshot: baseSnapshot({ bookings: [...othersBefore, ...othersAfter, other('m-fri', FRI, '09:00', '11:00')] }), settings, decisions: [], requests: [fixed] })
+    expect(result.dilemmas).toEqual([])
+    expect(result.proposals.map((p) => [p.requestId, p.slot.resourceId, p.slot.start])).toEqual([['fx', 'p1', at(WED, '08:00')]])
   })
 })
