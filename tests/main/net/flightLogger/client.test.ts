@@ -24,8 +24,13 @@ function makeClient(responses: Response[]) {
     if (!next) throw new Error('nincs több válasz')
     return next
   })
-  const sleep = vi.fn(async (_ms: number) => {})
-  const client = new FlightLoggerClient({ apiKey: FAKE_KEY, fetch: createAllowedFetch(impl), sleep, pageSize: 2 })
+  // Szintetikus óra: csak az alvással lép előre, így a várakozások pontosak (a valódi óra a lassú
+  // gépen a 429 utáni közös várakozásból egy-egy ezredmásodpercet már leszámolna).
+  let clock = 0
+  const sleep = vi.fn(async (ms: number) => {
+    clock += ms
+  })
+  const client = new FlightLoggerClient({ apiKey: FAKE_KEY, fetch: createAllowedFetch(impl), sleep, now: () => clock, pageSize: 2 })
   return { client, impl, sleep }
 }
 
