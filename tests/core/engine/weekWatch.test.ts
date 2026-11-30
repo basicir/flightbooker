@@ -326,6 +326,44 @@ describe('FlightLogger-jelölés a tervezett igényen (9.7)', () => {
     expect(back.completedChanges).toEqual([{ requestId: 'f1', kind: 'move', bookingId: 'fl-1', slot: slotOf(fl) }])
   })
 
+  it('a kézzel választott közeli hely nem „kész” áthelyezés: a régi helyre nem tér vissza (újratervezés, 9.7)', () => {
+    const { fl, input } = booked(weekWeather())
+    // Az újratervezés után a Dilemmáknál 25 perccel későbbi helyet választott ugyanazon a gépen
+    // (például a pihenőidő miatt): a foglalást át kell írni, nem a régi helyén rögzített.
+    const chosen = slotOf(flBooking('y', DAYS[0]!, '09:55'))
+    const r = plan({ ...input, decisions: [{ kind: 'assign', requestId: 'f1', slot: chosen, acceptWarnings: true }], changes: move })
+    expect(r.completedChanges).toEqual([])
+    expect(r.proposals).toMatchObject([{ requestId: 'f1', decidedBy: 'instructor', slot: { start: chosen.start, end: chosen.end }, change: { kind: 'move', bookingId: 'fl-1', from: { start: fl.start } } }])
+    // A választott helyre átírva kész.
+    const done = plan({ ...input, snapshot: baseSnapshot({ bookings: [flBooking('fl-1', DAYS[0]!, '09:55')], weather: weekWeather() }), decisions: [{ kind: 'assign', requestId: 'f1', slot: chosen, acceptWarnings: true }], changes: move })
+    expect(done.completedChanges).toEqual([{ requestId: 'f1', kind: 'move', bookingId: 'fl-1', slot: chosen }])
+  })
+
+  it('az igény módosított hossza a régi helyen is átírandó (briefing, repülés)', () => {
+    const { fl, input } = booked(weekWeather())
+    const stay = [{ kind: 'assign' as const, requestId: 'f1', slot: slotOf(fl), acceptWarnings: true }]
+    // Rövidebb repülés: a repülés kezdete marad, a foglalás vége korábbra kerül.
+    const shorter = plan({ ...input, requests: [{ ...f1, durations: { ...f1.durations, main: 45 } }], decisions: stay, changes: move })
+    expect(shorter.completedChanges).toEqual([])
+    expect(shorter.proposals[0]).toMatchObject({ slot: { flightStart: fl.flightStart, end: new Date(toMs(fl.end) - 15 * 60_000).toISOString() }, change: { kind: 'move', from: { start: fl.start } } })
+    // Hosszabb briefing: korábbi kezdés ugyanazzal a repüléssel.
+    const longerBriefing = plan({ ...input, requests: [{ ...f1, durations: { ...f1.durations, briefing: 45 } }], decisions: stay, changes: move })
+    expect(longerBriefing.completedChanges).toEqual([])
+    expect(longerBriefing.proposals[0]).toMatchObject({ slot: { start: new Date(toMs(fl.start) - 15 * 60_000).toISOString() }, change: { kind: 'move' } })
+  })
+
+  it('a motor által választott helynél fél óra eltérés belefér, más repülési hossz nem', () => {
+    const { fl, input } = booked(weekWeather())
+    // Rögzített időpontú igény: a motor 15 perccel később, ugyanazon a gépen tervezi.
+    const fixed = { ...f1, timing: { kind: 'fixed' as const, start: new Date(toMs(fl.start) + 15 * 60_000).toISOString() } }
+    const near = plan({ ...input, requests: [fixed], changes: move })
+    expect(near.proposals[0]).toMatchObject({ decidedBy: 'engine', slot: { resourceId: 'p1', flightStart: at(DAYS[0]!, '09:45') } })
+    expect(near.completedChanges).toEqual([{ requestId: 'f1', kind: 'move', bookingId: 'fl-1', slot: slotOf(fl) }])
+    const shorter = plan({ ...input, requests: [{ ...fixed, durations: { ...fixed.durations, main: 45 } }], changes: move })
+    expect(shorter.completedChanges).toEqual([])
+    expect(shorter.proposals[0]!.change).toMatchObject({ kind: 'move', bookingId: 'fl-1' })
+  })
+
   it('a tervbe tett lemondás halaszt, teendőt ad, és nem kínál visszahozást', () => {
     const { input } = booked(badMonday())
     const cancel: PlanInput = { ...input, decisions: [{ kind: 'defer', requestId: 'f1' }], changes: [{ kind: 'cancel', requestId: 'f1', bookingId: 'fl-1' }] }

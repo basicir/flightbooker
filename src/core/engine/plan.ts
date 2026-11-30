@@ -114,12 +114,24 @@ export function effectiveChanges(input: Pick<PlanInput, 'changes' | 'decisions'>
 }
 
 /**
- * A terv szerinti hely ugyanaz-e, mint a FlightLogger-foglalásé: azonos gép (terem), és a kezdés
- * legfeljebb fél órával tér el. Ilyenkor nincs mit átírni a FlightLoggerben.
+ * A terv szerinti hely ugyanaz-e, mint a FlightLogger-foglalásé (9.7): azonos gép (terem), a kezdés,
+ * a vége és a repülés kezdete legfeljebb `toleranceMs`-mal tér el, és a repülés ugyanolyan hosszú.
+ * Ilyenkor nincs mit átírni a FlightLoggerben.
+ *
+ * A motor által választott helynél fél óra eltérés belefér (a terv apró elcsúszásáért nem kell
+ * átírni). A kézi döntés (a Dilemmáknál választott vagy a javaslatból tervbe tett hely) szándékos
+ * változtatás: ott pontos egyezés kell, különben a választott hely elveszne, és a foglalás a régi
+ * helyén maradna (például a pihenőidő miatt 25 perccel későbbre választott hely). Az igény
+ * módosított hossza (briefing, repülés, debriefing) sem „ugyanaz a hely”.
  */
 const SAME_PLACE_TOLERANCE_MS = 30 * MINUTE_MS
-function samePlaceAs(a: Slot, b: Slot): boolean {
-  return a.resourceId === b.resourceId && a.classroomId === b.classroomId && Math.abs(toMs(a.start) - toMs(b.start)) <= SAME_PLACE_TOLERANCE_MS
+function samePlaceAs(planned: Slot, booking: Slot, toleranceMs: number): boolean {
+  if (planned.resourceId !== booking.resourceId || planned.classroomId !== booking.classroomId) return false
+  const near = (a: string, b: string): boolean => Math.abs(toMs(a) - toMs(b)) <= toleranceMs
+  if (!near(planned.start, booking.start) || !near(planned.end, booking.end)) return false
+  if (!planned.flightStart || !planned.flightEnd || !booking.flightStart || !booking.flightEnd) return true
+  const flightLength = (s: Slot): number => toMs(s.flightEnd!) - toMs(s.flightStart!)
+  return near(planned.flightStart, booking.flightStart) && flightLength(planned) === flightLength(booking)
 }
 
 /**
@@ -1079,7 +1091,8 @@ export function plan(input: PlanInput): PlanResult {
     if (mark && !p.standby) {
       // Új összetételnél a régi foglalás ugyanazon a helyen sem jó (például a felbomló pár ott maradó tagja).
       const rebook = mark.from !== undefined && rebookOf(e.request, mark.bookingId)
-      if (mark.from && !rebook && samePlaceAs(slot, mark.from)) completedMoves.push({ requestId: mark.requestId, kind: 'move', bookingId: mark.bookingId, slot: mark.from })
+      const tolerance = p.decidedBy === 'engine' ? SAME_PLACE_TOLERANCE_MS : 0
+      if (mark.from && !rebook && samePlaceAs(slot, mark.from, tolerance)) completedMoves.push({ requestId: mark.requestId, kind: 'move', bookingId: mark.bookingId, slot: mark.from })
       else
         change = {
           kind: 'move',
