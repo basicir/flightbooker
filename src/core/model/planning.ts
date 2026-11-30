@@ -267,10 +267,19 @@ export interface Proposal {
     readonly kind: 'move'
     readonly bookingId: string
     readonly from?: Slot
-    /** Közös (többnövendékes) foglalásból válik ki: új foglalás kell, a régiből csak kivenni (KBR-13). */
+    /**
+     * A foglaláson olyan növendék is marad, akinek nincs áthelyezendő igénye a héten (például más
+     * oktatóé): új foglalás kell, a régi foglalás kézi teendő (KBR-13).
+     */
     readonly shared?: true
     /** Az importba kiküldött új foglalása már megvan; a régiből kell még kivenni (FLI-08). */
     readonly created?: true
+    /**
+     * A foglalás összetétele változik (közös foglalásból kiválás, felbomló vagy új pár): a FlightLogger
+     * a növendékeket és a típust nem engedi átírni, ezért új foglalás kell, a régit le kell mondani
+     * (KBR-13, FLI-14). Ugyanazon a helyen sem kész, amíg a régi foglalás megvan.
+     */
+    readonly rebook?: true
   }
 }
 

@@ -284,8 +284,9 @@ export function AppProvider(props: { children: ReactNode }) {
       const previous = (await api.loadWeekPlan(addDays(ws, -7))) ?? undefined
       // A következő héten már eldöntött halasztott másolat nem hozható vissza (H07).
       setNextLocks(lockedCarriedIds(await api.loadWeekPlan(addDays(ws, 7)).catch(() => null), ws))
-      // A halasztások a hét minden megnyitásakor szinkronizálódnak az előző héttel (H07).
-      const next = existing ? syncDeferred(existing, previous) : createWeekPlan(ws, new Date().toISOString(), previous)
+      // A halasztások a hét minden megnyitásakor szinkronizálódnak az előző héttel (H07); a FlightLogger-
+      // jelölések a döntésekhez igazodnak (9.7; például a régebbi tervezet közös foglalásának társa, KBR-13).
+      const next = existing ? normalizeChanges(syncDeferred(existing, previous)) : createWeekPlan(ws, new Date().toISOString(), previous)
       setWeekPlan(next)
       if (next !== existing) persist(next)
       // A háttérben épp letöltött adat újratöltés nélkül használható.
@@ -646,7 +647,7 @@ export function AppProvider(props: { children: ReactNode }) {
           if (loadingRef.current) break
           const fresh = await api.refreshData(ws, s)
           if (weekStartRef.current === ws) continue
-          const synced = syncDeferred(saved, previous)
+          const synced = normalizeChanges(syncDeferred(saved, previous))
           const wp: WeekPlan = { ...synced, requests: prepareRequests(fresh, s, synced) }
           const input = buildPlanInput(fresh, s, { requests: wp.requests, decisions: wp.decisions, previousPlan: wp.previousPlan, recorded: recordedInput(wp), changes: changesInput(wp), exported: exportedInput(wp) }, toIso(Date.now()))
           const base = await planner().plan(input)

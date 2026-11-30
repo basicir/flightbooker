@@ -581,7 +581,7 @@ export const HELP: readonly HelpChapter[] = [
           p('A közös briefing csapat egy többnövendékes foglalásként jelenik meg, a tagok adataival.'),
           h('Automatikus mód (alap): FlightLogger-import'),
           p(
-            'Egyetlen fő lépés: **Mind a FlightLoggerbe**. A gomb importcsomagot másol: a FlightLogger foglalási oldalán az Import panelbe illesztve a szkript egyenként kitölti a FlightLogger saját ablakát (új foglalás, átírás, lemondás; ha egy növendék kiválik a közös foglalásból, a közös lemondása és a társ újrafelvétele ugyanarra az időre, mert a FlightLoggerben a növendék nem vehető ki belőle), a mentést te nyomod meg. Ide visszatérve az adatok azonnal frissülnek, és a FlightLoggerben elvégzett tételek maguktól készre váltanak – gombot nem kell nyomni. Amit közvetlenül a FlightLoggerben intézel, azt is a frissítés ismeri fel. A telepítés leírása: Beállítások → FlightLogger-import.',
+            'Egyetlen fő lépés: **Mind a FlightLoggerbe**. A gomb importcsomagot másol: a FlightLogger foglalási oldalán az Import panelbe illesztve a szkript egyenként kitölti a FlightLogger saját ablakát (új foglalás, átírás, lemondás; ha egy növendék kiválik a közös foglalásból, a közös foglalás lemondása, és mindketten új foglalást kapnak – a bent maradó társ a saját repülési idejével, a briefing az igénye szerint –, mert a FlightLoggerben a növendék nem vehető ki belőle), a mentést te nyomod meg. Ide visszatérve az adatok azonnal frissülnek, és a FlightLoggerben elvégzett tételek maguktól készre váltanak – gombot nem kell nyomni. Amit közvetlenül a FlightLoggerben intézel, azt is a frissítés ismeri fel. A telepítés leírása: Beállítások → FlightLogger-import.',
           ),
           h('Kézi mód'),
           p(

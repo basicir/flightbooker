@@ -15,6 +15,7 @@ import type {
   Slot,
   UnplacedRequest,
 } from '../model/planning'
+import { bookingStudentIds } from '../model/bookingStudents'
 import { theoryHeadcount } from '../model/planning'
 import type { Snapshot } from '../model/snapshot'
 import { WEEKDAY_LABELS } from '../model/time'
@@ -1048,6 +1049,27 @@ export function plan(input: PlanInput): PlanResult {
   // nincs mit átírni (a jelölés kész); különben a javaslat jelzi, honnan kell átírni.
   const moveMarks = new Map(linked.plannedMoves.map((m) => [m.requestId, m]))
   const completedMoves: Array<PlanResult['completedChanges'][number]> = []
+  // A terv szerinti FlightLogger-foglalás növendékei: a csapattag egységéé (pár vagy egyéni), másnál az igényé.
+  const unitStudents = new Map<string, ReadonlySet<string>>()
+  for (const [teamId, layout] of teamLayouts) {
+    if (!teamsById.has(teamId)) continue
+    for (const u of teamUnits(layout)) {
+      const students = new Set(u.requestIds.flatMap((id) => byId.get(id)?.studentIds ?? []))
+      for (const id of u.requestIds) unitStudents.set(id, students)
+    }
+  }
+  const snapshotBooking = new Map(input.snapshot.bookings.map((b) => [b.id, b]))
+  /**
+   * Változik-e a foglalás összetétele (KBR-13, FLI-14): a FlightLogger a növendékeket nem engedi
+   * átírni, ezért ilyenkor új foglalás kell, és a régi foglalás nem írható át erre a helyre.
+   */
+  const rebookOf = (request: BookingRequest, bookingId: string): boolean => {
+    const b = snapshotBooking.get(bookingId)
+    const students = b ? bookingStudentIds(b) : undefined
+    if (!students) return false
+    const planned = unitStudents.get(request.id) ?? new Set(request.studentIds)
+    return students.length !== planned.size || students.some((id) => !planned.has(id))
+  }
   const proposals: Proposal[] = placedList.map((p) => {
     const e = p.evaluation
     const comment = comments.get(e.request.id)
@@ -1055,8 +1077,18 @@ export function plan(input: PlanInput): PlanResult {
     const slot = ctx.slotOf(e.times, e.request)
     let change: Proposal['change']
     if (mark && !p.standby) {
-      if (mark.from && samePlaceAs(slot, mark.from)) completedMoves.push({ requestId: mark.requestId, kind: 'move', bookingId: mark.bookingId, slot: mark.from })
-      else change = { kind: 'move', bookingId: mark.bookingId, ...(mark.from ? { from: mark.from } : {}), ...(mark.shared ? { shared: true as const } : {}), ...(mark.created ? { created: true as const } : {}) }
+      // Új összetételnél a régi foglalás ugyanazon a helyen sem jó (például a felbomló pár ott maradó tagja).
+      const rebook = mark.from !== undefined && rebookOf(e.request, mark.bookingId)
+      if (mark.from && !rebook && samePlaceAs(slot, mark.from)) completedMoves.push({ requestId: mark.requestId, kind: 'move', bookingId: mark.bookingId, slot: mark.from })
+      else
+        change = {
+          kind: 'move',
+          bookingId: mark.bookingId,
+          ...(mark.from ? { from: mark.from } : {}),
+          ...(mark.shared ? { shared: true as const } : {}),
+          ...(mark.created ? { created: true as const } : {}),
+          ...(rebook ? { rebook: true as const } : {}),
+        }
     }
     return {
       requestId: e.request.id,

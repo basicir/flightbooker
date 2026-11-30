@@ -117,6 +117,11 @@ export const FlImportPackageSchema = z.object({
   version: z.literal(FL_IMPORT_VERSION),
   createdAt: z.string().max(40),
   timezone: z.string().max(80),
+  /**
+   * A hét hétfője: a csomag a hét teljes nyitott listája, ezért a szkript a hét korábbi, még
+   * várakozó tételei közül a benne nem szereplőket leveszi (elavultak, 1.10.0-tól).
+   */
+  weekStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   bookings: z.array(FlImportBookingSchema).max(500),
 })
 export type FlImportPackage = z.infer<typeof FlImportPackageSchema>
@@ -135,8 +140,6 @@ export interface ImportContext {
   readonly className?: (classId: string) => string | undefined
   /** A foglalástípus kitöltőszíne a beállításokból (FLI-12); `undefined`: nincs szín. */
   readonly color?: (type: FlBookingType) => string | undefined
-  /** A közös foglalásból kiváló igény növendéke a tétel címkéjéhez (KBR-13). */
-  readonly leavingName?: (requestId: string) => string | undefined
 }
 
 /** A FlightLogger-típus a beállítások színkulcsán (FLI-12). */
@@ -177,27 +180,19 @@ export type ImportEntry =
       readonly update?: ImportUpdate
     }
   | {
-      /** Meglévő foglalás lemondása: tervbe tett lemondás, vagy a csapat átírása miatt fölösleges foglalás. */
+      /**
+       * Meglévő foglalás lemondása: tervbe tett lemondás, vagy a foglalás, amelynek minden igénye
+       * máshová (új vagy átírt foglalásba) került. `requests`: a foglalás igényei (közös foglalásnál
+       * több); `request` az elsője.
+       */
       readonly kind: 'cancel'
       readonly request: BookingRequest
+      readonly requests?: readonly BookingRequest[]
       readonly requestIds: readonly string[]
       readonly bookingId: string
       readonly slot: Slot
-      /** Igaz, ha tervbe tett lemondás; hamis, ha csak a csapat átírását kíséri. */
+      /** Igaz, ha tervbe tett lemondás (halasztás); hamis, ha csak az áthelyezéseket kíséri. */
       readonly planned: boolean
-    }
-  | {
-      /**
-       * Kiválás közös foglalásból (KBR-13): a FlightLoggerben a növendék nem vehető ki a
-       * többnövendékes foglalásból, ezért a közös foglalás lemondása, utána a bent maradó
-       * növendéknek új, egynövendékes foglalás ugyanarra az időre. `request`, `proposal`: a bent
-       * maradó és az eddigi helye; `leaving`: a kiváló igények; `cancel`: a közös foglalás.
-       */
-      readonly kind: 'leave'
-      readonly request: BookingRequest
-      readonly proposal: Proposal
-      readonly leaving: readonly string[]
-      readonly cancel: { readonly bookingId: string; readonly slot: Slot }
     }
 
 const pad = (n: number): string => String(n).padStart(2, '0')
@@ -390,36 +385,17 @@ const withColor = (ctx: ImportContext, b: FlImportBooking): FlImportBooking => {
  * foglalás színéhez nem nyúlunk, és a csomag megjelöli, hogy nem új foglalás; lemondásnál a
  * tétel a meglévő foglalás helyét mutatja.
  */
-/** A közös foglalásból kiválást kísérő átírás azonosítója a csomagban. */
-const LEAVE_PREFIX = 'leave:'
-
 export function importBookingsFor(ctx: ImportContext, entry: ImportEntry): FlImportBooking[] {
-  if (entry.kind === 'leave') {
-    // Előbb a közös foglalás lemondása (ugyanaz a kezdés: a szkript a lemondást veszi előre),
-    // utána a bent maradó új, egynövendékes foglalása az eddigi idejével.
-    const { bookingId, slot } = entry.cancel
-    const who = entry.leaving.map((id) => ctx.leavingName?.(id) ?? '').filter(Boolean).join(', ')
-    const stay = flightBooking(ctx, entry.request, entry.proposal)
-    const old = flightBooking(ctx, entry.request, { ...entry.proposal, slot })
-    const { comment: _comment, color: _color, ...rest } = old
-    return [
-      {
-        ...rest,
-        id: `cancel:${bookingId}`,
-        requestIds: [...entry.leaving],
-        partOf: 1,
-        label: `lemondás – közös foglalás${who ? `, ${who} kiválik` : ''}; utána újra felvéve egyedül: ${stay.label}`.slice(0, 300),
-        cancel: { bookingId, from: placeOf(slot, ctx.timezone) },
-      },
-      withColor(ctx, { ...stay, id: `${LEAVE_PREFIX}${bookingId}`, label: `újra felvéve egyedül (a közös foglalás helyett): ${stay.label}`.slice(0, 300) }),
-    ]
-  }
   if (entry.kind === 'cancel') {
     const proposal: Proposal = { requestId: entry.request.id, slot: entry.slot, score: 0, factors: [], warnings: [], standby: false, decidedBy: 'engine', assumptions: [] }
     const base = entry.request.kind === 'theory' ? theoryBookings(ctx, entry.request, proposal)[0] : flightBooking(ctx, entry.request, proposal)
     if (!base) return []
     const { comment: _comment, color: _color, ...rest } = base
-    return [{ ...rest, id: `cancel:${entry.bookingId}`, requestIds: [...entry.requestIds], partOf: 1, label: `lemondás: ${base.label}`.slice(0, 300), cancel: { bookingId: entry.bookingId, from: placeOf(entry.slot, ctx.timezone) } }]
+    // Közös foglalásnál a címke minden növendéket megnevez (a foglalás az övék volt).
+    const all = entry.requests ?? [entry.request]
+    const label =
+      all.length > 1 ? `lemondás – közös foglalás: ${labelOf(all.flatMap((r) => r.studentIds.map((id) => ctx.person(id).name)).join(' + '), undefined, base.aircraft?.callSign)}` : `lemondás: ${base.label}`
+    return [{ ...rest, id: `cancel:${entry.bookingId}`, requestIds: [...entry.requestIds], partOf: 1, label: label.slice(0, 300), cancel: { bookingId: entry.bookingId, from: placeOf(entry.slot, ctx.timezone) } }]
   }
   const list = entry.kind === 'unit' ? [unitBooking(ctx, entry)].filter((b): b is FlImportBooking => b !== undefined) : entry.request.kind === 'theory' ? theoryBookings(ctx, entry.request, entry.proposal) : [flightBooking(ctx, entry.request, entry.proposal)]
   if (entry.kind === 'single' && entry.perStudent) {
@@ -457,43 +433,56 @@ function extraTheorySiblings(request: BookingRequest, known: string, from: Slot,
 }
 
 /**
- * A FlightLoggerbe viendő tételek a rögzítési lista sorrendjében (5.10, 9.7):
+ * A FlightLoggerbe viendő tételek a rögzítési lista sorrendjében (5.10, 9.7), az igényekből:
  * - új foglalás: a még fel nem vitt tételek;
- * - átírás: az áthelyezendő tétel meglévő foglalása (`update`), ha az összetétele nem változik.
- *   Változó összetételnél (vegyes vagy szétvált közös briefinges pár) a FlightLogger a típust és a
- *   növendékeket nem engedi átírni: új foglalás, a régi lemondásra kerül. Egy foglalást csak egy
- *   tétel írhat át (időrendben az első); a többi újat kap. Ha a foglalás a frissítés szerint már
- *   nincs meg, új foglalás;
- * - lemondás: a tervbe tett lemondás, és az átírás miatt fölöslegessé vált foglalás (amelynek
- *   minden igénye máshová került);
- * - közös foglalásból kiváló igény (KBR-13): áthelyezésnél új foglalás; a közös foglalásból a
- *   növendék nem vehető ki, ezért lemondjuk, és a bent maradónak újat veszünk fel ugyanarra az
- *   időre (`leave`), ha ő is a hét igénye, és rajta kívül senki más nem marad a foglaláson
- *   (különben kézi teendő).
+ * - átírás: az áthelyezendő tétel meglévő foglalása (`update`), ha az összetétele nem változik. Ha
+ *   változik (közös foglalásból kiválás, felbomló vagy új pár, `rebook`), a FlightLogger a típust és
+ *   a növendékeket nem engedi átírni: új foglalás. Egy foglalást csak egy tétel írhat át (időrendben
+ *   az első); a többi újat kap. Ha a foglalás a frissítés szerint már nincs meg, új foglalás;
+ * - lemondás: a foglalás, amelynek minden igénye máshová kerül vagy halasztott (tervbe tett
+ *   lemondás), és már mindegyikük tétele megvan. Közös foglalásból kiválásnál a bent maradó is
+ *   áthelyezendő (a tervezet jelöli, KBR-13), így a közös foglalás lemondandó, és mindenki a saját
+ *   igénye szerinti új foglalást kapja. Ha a foglaláson olyan növendék is van, akinek nincs áthelyezendő
+ *   igénye (például más oktatóé), a foglalás kézi teendő (`shared`).
  * Több növendékes extra elméletnél a növendékenkénti foglalásokat a pillanatképből keresi.
  */
 export function openImportEntries(
-  result: Pick<PlanResult, 'proposals' | 'teams'> & Partial<Pick<PlanResult, 'plannedCancels' | 'recordedInFlightLogger'>>,
+  result: Pick<PlanResult, 'proposals' | 'teams'> & Partial<Pick<PlanResult, 'plannedCancels' | 'plannedMoves'>>,
   plan: Pick<WeekPlan, 'requests' | 'recording'>,
   bookings: readonly ExistingBooking[] = [],
 ): ImportEntry[] {
   const reqOf = new Map(plan.requests.map((r) => [r.id, r]))
   const isMove = (p: Proposal): boolean => p.change?.kind === 'move'
   const open = (p: Proposal): boolean => !p.standby && (isMove(p) || (!p.change && (plan.recording[p.requestId] ?? 'planned') !== 'recorded'))
-  // A közös foglalásból kiváló igény új foglalást kap: a régit nem írjuk át, mert a többieké is (KBR-13).
+  // Ha a foglaláson a héten nem áthelyezendő növendék is marad, a régi foglaláshoz nem nyúlunk (kézi teendő).
   const moveOf = (p: Proposal): ImportUpdate | undefined =>
     p.change?.kind === 'move' && p.change.from && !p.change.shared ? { bookingId: p.change.bookingId, from: p.change.from } : undefined
   const unitOf = new Map<string, { readonly team: PlannedTeam; readonly unit: TeamUnit }>()
   for (const t of result.teams) if (t.state === 'placed') for (const u of t.units) for (const id of u.requestIds) unitOf.set(id, { team: t, unit: u })
+  const isMultiExtraTheory = (r: BookingRequest): boolean => r.kind === 'theory' && theoryTypeOf(r) === 'extraTheory' && r.studentIds.length > 1
 
-  // Melyik meglévő foglalásra hivatkozik melyik áthelyezendő igény.
-  const refs = new Map<string, Set<string>>()
+  // Foglalásonként az igények, amelyeknek a tervbe tett változtatása (áthelyezés, lemondás) érinti.
+  const holders = new Map<string, Set<string>>()
   const fromOf = new Map<string, { readonly slot: Slot; readonly requestId: string }>()
+  const cancelling = new Set<string>()
+  const doneBookings = new Set<string>()
+  const hold = (bookingId: string, requestId: string, slot: Slot): void => {
+    holders.set(bookingId, (holders.get(bookingId) ?? new Set()).add(requestId))
+    if (!fromOf.has(bookingId)) fromOf.set(bookingId, { slot, requestId })
+  }
   for (const p of result.proposals) {
     const m = !p.standby ? moveOf(p) : undefined
-    if (!m) continue
-    refs.set(m.bookingId, (refs.get(m.bookingId) ?? new Set()).add(p.requestId))
-    if (!fromOf.has(m.bookingId)) fromOf.set(m.bookingId, { slot: m.from, requestId: p.requestId })
+    if (m) hold(m.bookingId, p.requestId, m.from)
+  }
+  // Az elengedett, még helyet nem kapott áthelyezés is a foglaláshoz tartozik: amíg nincs tétele, a
+  // foglalást nem mondjuk le.
+  for (const m of result.plannedMoves ?? []) if (m.from && !m.shared) hold(m.bookingId, m.requestId, m.from)
+  for (const c of result.plannedCancels ?? []) {
+    const request = reqOf.get(c.requestId)
+    if (c.shared || !request || isMultiExtraTheory(request)) continue
+    if (c.done) doneBookings.add(c.bookingId)
+    cancelling.add(c.requestId)
+    hold(c.bookingId, c.requestId, c.slot)
   }
   const claimed = new Set<string>()
   const handled = new Set<string>()
@@ -506,10 +495,10 @@ export function openImportEntries(
     const tu = unitOf.get(p.requestId)
     if (!tu) {
       handled.add(p.requestId)
-      // Az új foglalása már a FlightLoggerben van (a régi közösből kell még kivenni, KBR-13).
+      // Az új foglalása már a FlightLoggerben van (a régiből kell még kikerülnie).
       if (p.change?.created) continue
       const m = moveOf(p)
-      if (m && request.kind === 'theory' && theoryTypeOf(request) === 'extraTheory' && request.studentIds.length > 1) {
+      if (m && isMultiExtraTheory(request)) {
         const perStudent: Record<string, ImportUpdate> = {}
         for (const [sid, id] of extraTheorySiblings(request, m.bookingId, m.from, bookings)) {
           if (claimed.has(id) || !sid) continue
@@ -520,10 +509,9 @@ export function openImportEntries(
         continue
       }
       let update: ImportUpdate | undefined
-      // Szétvált pár (a foglaláson más is van): a FlightLogger az összetételt nem engedi átírni, ezért
-      // mindenki új foglalást kap, a régit a fölöslegessé vált foglalások lemondása viszi.
-      const others = m ? [...(refs.get(m.bookingId) ?? [])].filter((id) => id !== p.requestId) : []
-      if (m && !claimed.has(m.bookingId) && others.length === 0) {
+      // Csak akkor írható át, ha a foglalás egyedül az övé, és az összetétele nem változik.
+      const others = m ? [...(holders.get(m.bookingId) ?? [])].filter((id) => id !== p.requestId) : []
+      if (m && !p.change?.rebook && !claimed.has(m.bookingId) && others.length === 0) {
         claimed.add(m.bookingId)
         update = m
       }
@@ -538,16 +526,15 @@ export function openImportEntries(
       .filter((m): m is { request: BookingRequest; proposal: Proposal } => m.request !== undefined && m.proposal !== undefined)
     if (members.length !== tu.unit.requestIds.length || !members.every((m) => open(m.proposal))) continue
     for (const m of members) handled.add(m.request.id)
-    // Az egység egy FlightLogger-foglalás: a tagok meglévő foglalásai közül az első szabadot írjuk át.
+    // Az egység egy FlightLogger-foglalás: a tagok közös meglévő foglalását írjuk át, ha az összetétele marad.
     const own = members.map((m) => moveOf(m.proposal)).filter((u): u is ImportUpdate => u !== undefined)
     const primary = own.find((u) => !claimed.has(u.bookingId))
     let update: ImportUpdate | undefined
     if (primary) {
       const memberIds = new Set(members.map((m) => m.request.id))
-      const holders = refs.get(primary.bookingId) ?? new Set<string>()
-      const same = members.every((m) => moveOf(m.proposal)?.bookingId === primary.bookingId) && [...holders].every((id) => memberIds.has(id))
-      // Változó összetételnél (vegyes vagy szétvált pár) a FlightLogger nem engedi átírni: új foglalás,
-      // a régieket a fölöslegessé vált foglalások lemondása viszi.
+      const same =
+        members.every((m) => moveOf(m.proposal)?.bookingId === primary.bookingId && !m.proposal.change?.rebook) &&
+        [...(holders.get(primary.bookingId) ?? [])].every((id) => memberIds.has(id))
       if (same) {
         claimed.add(primary.bookingId)
         update = primary
@@ -556,57 +543,56 @@ export function openImportEntries(
     entries.push({ entry: { kind: 'unit', team: tu.team, unit: tu.unit, members, ...(update ? { update } : {}) }, start: toMs(tu.unit.flightStart) })
   }
 
-  // Fölöslegessé vált foglalások: minden igényük máshová került (új vagy másik foglalásba).
-  for (const [bookingId, holders] of refs) {
-    if (claimed.has(bookingId) || ![...holders].every((id) => handled.has(id))) continue
-    const from = fromOf.get(bookingId)
-    const request = from ? reqOf.get(from.requestId) : undefined
-    if (!from || !request) continue
+  // Lemondandó foglalások: amelyeket nem írunk át, és minden igényük máshová került (tétele megvan)
+  // vagy halasztott. A foglaláson nem maradhat olyan növendék, akinek nincs változtatása.
+  for (const [bookingId, ids] of [...holders].sort(([a], [b]) => a.localeCompare(b))) {
+    if (claimed.has(bookingId) || doneBookings.has(bookingId)) continue
+    if (![...ids].every((id) => handled.has(id) || cancelling.has(id))) continue
+    const booking = bookings.find((b) => b.id === bookingId)
+    const students = booking ? bookingStudentIds(booking) : undefined
+    const covered = new Set([...ids].flatMap((id) => reqOf.get(id)?.studentIds ?? []))
+    if (students && students.some((id) => !covered.has(id))) continue
+    const from = fromOf.get(bookingId)!
+    const requests = [...ids].sort().map((id) => reqOf.get(id)).filter((r): r is BookingRequest => r !== undefined)
+    const request = reqOf.get(from.requestId) ?? requests[0]
+    if (!request) continue
     claimed.add(bookingId)
-    entries.push({ entry: { kind: 'cancel', request, requestIds: [...holders], bookingId, slot: from.slot, planned: false }, start: toMs(from.slot.start) })
+    // Közös foglalásnál a teljes foglalás helye (nem egy növendék repülése).
+    const slot = booking && requests.length > 1 ? bookingSlot(booking) : from.slot
+    entries.push({
+      entry: { kind: 'cancel', request, ...(requests.length > 1 ? { requests } : {}), requestIds: [...ids].sort(), bookingId, slot, planned: [...ids].some((id) => cancelling.has(id)) },
+      start: toMs(slot.start),
+    })
   }
-  // Tervbe tett lemondások (még el nem végzettek); extra elméletnél növendékenként. A közös
-  // foglalásból csak a növendéket kell kivenni (a többieké marad): azt a szkript nem végzi el.
+  // Több növendékes extra elmélet tervbe tett lemondása: növendékenként a saját foglalása.
   for (const c of result.plannedCancels ?? []) {
     const request = reqOf.get(c.requestId)
-    if (c.done || c.shared || !request || claimed.has(c.bookingId)) continue
-    const ids =
-      request.kind === 'theory' && theoryTypeOf(request) === 'extraTheory' && request.studentIds.length > 1
-        ? [...new Set(extraTheorySiblings(request, c.bookingId, c.slot, bookings).values())]
-        : [c.bookingId]
-    for (const bookingId of ids) {
+    if (c.done || c.shared || !request || !isMultiExtraTheory(request)) continue
+    for (const bookingId of new Set(extraTheorySiblings(request, c.bookingId, c.slot, bookings).values())) {
       if (claimed.has(bookingId)) continue
       claimed.add(bookingId)
       entries.push({ entry: { kind: 'cancel', request, requestIds: [c.requestId], bookingId, slot: c.slot, planned: true }, start: toMs(c.slot.start) })
     }
   }
-  // Kiválás közös foglalásból (KBR-13): a közös foglalás lemondása, és a bent maradónak új foglalás.
-  const leavingBy = new Map<string, Set<string>>()
-  const addLeaving = (bookingId: string, requestId: string): void => {
-    leavingBy.set(bookingId, (leavingBy.get(bookingId) ?? new Set()).add(requestId))
+  // A régi foglalás idejére, ugyanarra a gépre szóló új foglalás (például a közös foglalásban bent
+  // maradóé) csak a régi lemondásával együtt jön, különben a FlightLoggerben átfedné a régit.
+  const cancelled = new Set(entries.flatMap((e) => (e.entry.kind === 'cancel' ? [e.entry.bookingId] : [])))
+  const overlapsOld = (p: Proposal): boolean => {
+    const c = p.change
+    if (!c?.rebook || !c.from || cancelled.has(c.bookingId) || (c.from.resourceId ?? c.from.classroomId) !== (p.slot.resourceId ?? p.slot.classroomId)) return false
+    return toMs(p.slot.start) < toMs(c.from.end) && toMs(c.from.start) < toMs(p.slot.end)
   }
-  for (const p of result.proposals) if (!p.standby && p.change?.shared && p.change.from) addLeaving(p.change.bookingId, p.requestId)
-  for (const c of result.plannedCancels ?? []) if (c.shared && !c.done) addLeaving(c.bookingId, c.requestId)
-  for (const [bookingId, leaving] of [...leavingBy].sort(([a], [b]) => a.localeCompare(b))) {
-    if (claimed.has(bookingId)) continue
-    const booking = bookings.find((b) => b.id === bookingId)
-    const stays = (result.recordedInFlightLogger ?? []).filter((l) => l.bookingId === bookingId && !leaving.has(l.requestId))
-    const stay = stays.length === 1 ? stays[0]! : undefined
-    const request = stay ? reqOf.get(stay.requestId) : undefined
-    if (!booking || !stay || !request || request.kind === 'theory' || request.studentIds.length !== 1) continue
-    // Csak ha a bent maradó igény növendékén és a kiválókon kívül senki más nincs a foglaláson.
-    const leavingStudents = new Set([...leaving].flatMap((id) => reqOf.get(id)?.studentIds ?? []))
-    const others = (bookingStudentIds(booking) ?? []).filter((id) => !leavingStudents.has(id))
-    if (others.length !== 1 || others[0] !== request.studentIds[0]) continue
-    claimed.add(bookingId)
-    const proposal: Proposal = { requestId: request.id, slot: stay.slot, score: 0, factors: [], warnings: [], standby: false, decidedBy: 'engine', assumptions: [] }
-    entries.push({ entry: { kind: 'leave', request, proposal, leaving: [...leaving].sort(), cancel: { bookingId, slot: bookingSlot(booking) } }, start: toMs(stay.slot.start) })
-  }
-  return entries.sort((a, b) => a.start - b.start).map((e) => e.entry)
+  const waiting = (e: ImportEntry): boolean => (e.kind === 'single' ? overlapsOld(e.proposal) : e.kind === 'unit' && e.members.some((m) => overlapsOld(m.proposal)))
+  // Azonos kezdésnél előbb a lemondás: a gép és az idő szabad legyen az új foglalásnak.
+  const cancelFirst = (e: ImportEntry): number => (e.kind === 'cancel' ? 0 : 1)
+  return entries
+    .filter((e) => !waiting(e.entry))
+    .sort((a, b) => a.start - b.start || cancelFirst(a.entry) - cancelFirst(b.entry))
+    .map((e) => e.entry)
 }
 
 /** Az importcsomag szövege (a vágólapra). */
-export function importPackageText(bookings: readonly FlImportBooking[], timezone: string, createdAt: string): string {
-  const pkg: FlImportPackage = { format: FL_IMPORT_FORMAT, version: FL_IMPORT_VERSION, createdAt, timezone, bookings: [...bookings] }
+export function importPackageText(bookings: readonly FlImportBooking[], timezone: string, createdAt: string, weekStart?: string): string {
+  const pkg: FlImportPackage = { format: FL_IMPORT_FORMAT, version: FL_IMPORT_VERSION, createdAt, timezone, ...(weekStart ? { weekStart } : {}), bookings: [...bookings] }
   return JSON.stringify(pkg)
 }

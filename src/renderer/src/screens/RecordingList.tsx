@@ -61,14 +61,14 @@ const STATUS = {
   done: { label: '✓ rögzítve', tone: 'ok', open: false },
   inFlightLogger: { label: '✓ a FlightLoggerben', tone: 'ok', open: false },
   move: { label: 'áthelyezendő', tone: 'warn', open: true },
-  leave: { label: 'kiválik a közös foglalásból', tone: 'warn', open: true },
+  rebook: { label: 'áthelyezendő, új foglalással', tone: 'warn', open: true },
   resized: { label: 'átírandó', tone: 'warn', open: true },
   lapsed: { label: 'a FlightLoggerben lemondták', tone: 'danger', open: true },
   gone: { label: 'nincs meg a FlightLoggerben', tone: 'danger', open: true },
   cancel: { label: 'lemondandó', tone: 'warn', open: true },
-  takeOut: { label: 'közös foglalás: lemondás + társ újra', tone: 'warn', open: true },
+  takeOut: { label: 'közös foglalás: kézi teendő', tone: 'warn', open: true },
   cancelled: { label: '✓ lemondva', tone: 'ok', open: false },
-  takenOut: { label: '✓ lemondva, társ újra felvéve', tone: 'ok', open: false },
+  takenOut: { label: '✓ elvégezve', tone: 'ok', open: false },
   dilemma: { label: 'dilemmára vár', tone: 'warn', open: true },
   standby: { label: 'standby – nem kell felvinni', tone: 'neutral', open: false },
 } as const satisfies Record<string, RowStatus>
@@ -84,25 +84,17 @@ export function RecordingList() {
   if (!result || !weekPlan || !bundle) return null
   /** Kézi mód (FLI-17): másolómezők és kézi jelölés; különben minden az importtal megy. */
   const manual = settings !== null && flBookingMode(settings) === 'manual'
-  const flContext = {
-    ...importContext(bundle, settings, timezone),
-    // A közös foglalásból kiváló növendék neve a tétel címkéjében (KBR-13).
-    leavingName: (requestId: string) =>
-      weekPlan.requests
-        .find((r) => r.id === requestId)
-        ?.studentIds.map((id) => personName(bundle, id))
-        .join(', '),
-  }
+  const flContext = importContext(bundle, settings, timezone)
   const importEntries = manual ? [] : openImportEntries(result, weekPlan, bundle.snapshot.bookings)
   const importCount = importEntries.reduce((n, e) => n + importBookingsFor(flContext, e).length, 0)
   const hasEntry = (requestId: string, kind: ImportEntry['kind']): boolean =>
-    importEntries.some((e) => e.kind === kind && (e.kind === 'single' ? [e.proposal.requestId] : e.kind === 'unit' ? e.unit.requestIds : e.kind === 'leave' ? e.leaving : e.requestIds).includes(requestId))
+    importEntries.some((e) => e.kind === kind && (e.kind === 'single' ? [e.proposal.requestId] : e.kind === 'unit' ? e.unit.requestIds : e.requestIds).includes(requestId))
 
   /** Importcsomag a vágólapra (FLI-03): a FlightLogger oldalán az Import panelbe illeszthető. */
   const copyForImport = async (): Promise<void> => {
     const bookings = importEntries.flatMap((e) => importBookingsFor(flContext, e))
     if (bookings.length === 0) return
-    if (!(await copy('fli:all', importPackageText(bookings, timezone, new Date().toISOString())))) {
+    if (!(await copy('fli:all', importPackageText(bookings, timezone, new Date().toISOString(), weekPlan.weekStart)))) {
       setImportNotice({ ok: false, text: 'A vágólapra másolás nem sikerült. Próbáld újra; ha továbbra sem megy, indítsd újra az alkalmazást.' })
       return
     }
@@ -112,10 +104,7 @@ export function RecordingList() {
         ? [{ requestId: e.proposal.requestId, slot: e.proposal.slot }]
         : e.kind === 'unit' && !e.update
           ? e.members.map((m) => ({ requestId: m.request.id, slot: m.proposal.slot }))
-          : // A közös foglalás helyett a társnak újra felvett foglalás.
-            e.kind === 'leave'
-            ? [{ requestId: e.request.id, slot: e.proposal.slot }]
-            : [],
+          : [],
     )
     app.updatePlan((plan) => markExported(plan, sent))
     app.markImportSent()
@@ -168,7 +157,7 @@ export function RecordingList() {
 
   const proposalStatus = (p: Proposal): RowStatus => {
     if (p.standby) return STATUS.standby
-    if (p.change) return p.change.shared ? STATUS.leave : STATUS.move
+    if (p.change) return p.change.shared || p.change.rebook ? STATUS.rebook : STATUS.move
     const state = stateOf(p)
     return state === 'cancelled' ? STATUS.lapsed : state === 'missing' ? STATUS.gone : state === 'resized' ? STATUS.resized : state === 'done' ? STATUS.done : STATUS.toCreate
   }
@@ -326,26 +315,40 @@ export function RecordingList() {
 
   /**
    * Tervbe tett áthelyezés (9.7): a FlightLoggerben a meglévő foglalást kell átírni az új helyre;
-   * közös foglalásból kiválásnál új foglalás kell; a közösből a növendék nem vehető ki, ezért azt le kell
-   * mondani, és a társnak újat felvenni ugyanarra az időre (KBR-13).
+   * ha a foglalás összetétele változik (közös foglalásból kiválás, KBR-13), új foglalás kell, és a régit
+   * le kell mondani. A közös foglalásban bent maradó is saját foglalást kap a repülése idejére, a
+   * briefing az igénye szerint (a kiválás jelölése hozza, `companionOf`).
    */
   const changeRow = (p: Proposal, change: NonNullable<Proposal['change']>) => {
     const w = who(p.requestId)
     const k = `chg:${p.requestId}`
-    const leaveByImport = hasEntry(p.requestId, 'leave')
+    const mark = weekPlan.flChanges?.[p.requestId]
+    const companionOf = mark?.kind === 'move' ? mark.companionOf : undefined
+    const newBooking = change.shared || change.rebook
+    const why = companionOf
+      ? `A közös foglalás megszűnik (${who(companionOf).students || 'a társa'} kiválik belőle): saját foglalást kap a repülése idejére, a briefing az igénye szerint.`
+      : 'A foglalás összetétele változik, ezt a FlightLogger nem engedi átírni: új foglalást kap.'
     const how = !change.from
       ? manual
         ? 'A FlightLogger-foglalás a legutóbbi frissítés szerint már nincs meg: vedd fel újként ide.'
         : 'A régi foglalás már nincs meg: az import újként veszi fel.'
-      : change.shared && change.created
-        ? `Az új foglalása már a FlightLoggerben van; a közös foglalást még le kell mondani, és a társának újra felvenni ugyanarra az időre.${manual ? '' : leaveByImport ? ' Ezt az import viszi.' : ' Ezt kézzel végezd el.'}`
-        : change.shared
+      : change.shared
         ? manual
-          ? 'Közös foglalásból válik ki (a növendék nem vehető ki belőle): vegyél fel neki új foglalást ide, a közös foglalást mondd le, és a társának vegyél fel újat ugyanarra az időre.'
-          : `Közös foglalásból válik ki: új foglalást kap; a közös foglalást ${leaveByImport ? 'az import lemondja, és a társának újra felveszi ugyanarra az időre' : 'kézzel mondd le, és a bent maradóknak vegyél fel újat'}.`
-        : manual
-          ? 'A FlightLoggerben a meglévő foglalást írd át az új helyre, ne vegyél fel újat.'
-          : 'Az import a meglévő foglalást írja át az új helyre.'
+          ? 'Közös foglalásból válik ki: vegyél fel neki új foglalást ide. A közös foglaláson más is van, akinek a héten nincs teendője: azt kézzel rendezd.'
+          : 'Közös foglalásból válik ki: az import új foglalást vesz fel neki. A közös foglaláson más is van, akinek a héten nincs teendője: azt kézzel rendezd.'
+        : change.rebook
+          ? `${why} ${
+              change.created
+                ? `Az új foglalás már a FlightLoggerben van; a régit ${manual ? 'mondd le' : 'az import lemondja'}.`
+                : manual
+                  ? 'Vegyél fel új foglalást ide, és a régit mondd le.'
+                  : hasEntry(p.requestId, 'single') || hasEntry(p.requestId, 'unit')
+                    ? 'Az import a régit lemondja, és újat vesz fel.'
+                    : 'A régi foglalás idejére esik: az importba a régi lemondásával együtt kerül, amikor a többiek helye is eldőlt.'
+            }`
+          : manual
+            ? 'A FlightLoggerben a meglévő foglalást írd át az új helyre, ne vegyél fel újat.'
+            : 'Az import a meglévő foglalást írja át az új helyre.'
     return rowShell({
       id: k,
       kind: 'change',
@@ -365,14 +368,14 @@ export function RecordingList() {
             <Button
               small
               variant="primary"
-              // A közös foglalásból kivált igény új foglalását a frissítés párosítja (a régi azonosító a többieké).
-              onClick={() => app.updatePlan((plan) => completeMove(plan, p.requestId, p.slot, nowIso(), change.shared ? null : undefined))}
-              title={change.shared ? 'A FlightLoggerben felvettem az új foglalást, és a közösből kivettem' : 'A FlightLoggerben átírtam a foglalást erre a helyre'}
+              // Új foglalásnál az azonosítót a frissítés párosítja (a régi foglalás azonosítója nem az övé).
+              onClick={() => app.updatePlan((plan) => completeMove(plan, p.requestId, p.slot, nowIso(), newBooking ? null : undefined))}
+              title={newBooking ? 'A FlightLoggerben felvettem az új foglalást, és a régit lemondtam' : 'A FlightLoggerben átírtam a foglalást erre a helyre'}
             >
-              {change.shared ? 'Kész a FlightLoggerben' : 'Áthelyeztem'}
+              {newBooking ? 'Kész a FlightLoggerben' : 'Áthelyeztem'}
             </Button>
           )}
-          {revertButton([p.requestId], 'A foglalás marad, ahol a FlightLoggerben van')}
+          {revertButton([p.requestId], companionOf ? 'A kiválás visszavonása: a közös foglalás marad, ahol a FlightLoggerben van' : 'A foglalás marad, ahol a FlightLoggerben van')}
         </>
       ),
       body: manual && (
@@ -418,18 +421,21 @@ export function RecordingList() {
    */
   const cancelRow = (c: PlanResult['plannedCancels'][number]) => {
     const w = who(c.requestId)
-    const leaveByImport = hasEntry(c.requestId, 'leave')
+    // A közös foglalás bent maradói saját foglalást kapnak (KBR-13); ők a saját soruknál látszanak.
+    const mates = Object.entries(weekPlan.flChanges ?? {})
+      .filter(([, x]) => x.kind === 'move' && x.companionOf === c.requestId)
+      .map(([id]) => who(id).students)
+      .filter(Boolean)
+    const matesText = mates.length > 0 ? ` A közös foglalás megszűnik: ${mates.join(', ')} saját foglalást kap a repülése idejére.` : ''
     const how = c.done
       ? 'Kész; a következő frissítés megerősíti.'
       : c.shared
-        ? manual
-          ? 'Halasztva a következő hétre. Közös foglalás, amelyből a növendék nem vehető ki: mondd le, és a társának vegyél fel újat ugyanarra az időre (az adatai a „✓ a FlightLoggerben” sorának Részletek gombjával másolhatók).'
-          : leaveByImport
-            ? 'Halasztva a következő hétre. A közös foglalásból a növendék nem vehető ki: az import lemondja, és a társának újra felveszi ugyanarra az időre.'
-            : 'Halasztva a következő hétre. Közös foglalás: kézzel mondd le, és a bent maradóknak vegyél fel újat; a következő frissítés lezárja.'
+        ? 'Halasztva a következő hétre. Közös foglalás, amelyen más is van, akinek a héten nincs teendője: a növendék nem vehető ki belőle, ezért a FlightLoggerben kézzel rendezd.'
         : manual
-          ? 'Halasztva a következő hétre: a FlightLoggerben ezt a foglalást mondd le.'
-          : 'Halasztva a következő hétre: az import megnyitja a foglalást lemondásra.'
+          ? `Halasztva a következő hétre: a FlightLoggerben ezt a foglalást mondd le.${matesText}`
+          : hasEntry(c.requestId, 'cancel')
+            ? `Halasztva a következő hétre: az import megnyitja a foglalást lemondásra.${matesText}`
+            : `Halasztva a következő hétre.${matesText} A lemondás akkor kerül az importba, amikor a társnak is megvan az új helye.`
     return rowShell({
       id: `cnc:${c.requestId}`,
       ...(c.done ? {} : { kind: 'change' as const }),
@@ -445,7 +451,7 @@ export function RecordingList() {
               small
               variant="primary"
               onClick={() => app.updatePlan((plan) => markCancelled(plan, c.requestId, nowIso()))}
-              title={c.shared ? 'A FlightLoggerben lemondtam a közös foglalást, és a társának újra felvettem' : 'A FlightLoggerben lemondtam a foglalást'}
+              title={c.shared ? 'A FlightLoggerben elvégeztem' : 'A FlightLoggerben lemondtam a foglalást'}
             >
               {c.shared ? 'Kész a FlightLoggerben' : 'Lemondtam'}
             </Button>
@@ -539,13 +545,19 @@ export function RecordingList() {
     if (!first || !change) return null
     const label = teams.find((t) => t.id === team.teamId)
     const to = { ...first.slot, flightStart: unit.flightStart, flightEnd: unit.flightEnd }
+    // Felbomló vagy új összetételű pár: a FlightLogger nem engedi átírni, új foglalás kell (KBR-13, FLI-14).
+    const rebook = members.some((m) => m.change?.rebook)
     const how = !change.from
       ? manual
         ? 'A FlightLogger-foglalás a legutóbbi frissítés szerint már nincs meg: vedd fel újként ide.'
         : 'A régi foglalás már nincs meg: az import újként veszi fel.'
-      : manual
-        ? 'A FlightLoggerben a meglévő foglalást írd át a csapat új idejére, ne vegyél fel újat.'
-        : 'Az import a meglévő foglalást írja át a csapat új idejére.'
+      : rebook
+        ? manual
+          ? 'A foglalás összetétele változik, ezt a FlightLogger nem engedi átírni: vegyél fel új foglalást ide, és a régit mondd le.'
+          : 'A foglalás összetétele változik, ezt a FlightLogger nem engedi átírni: az import új foglalást vesz fel, és a régit lemondja.'
+        : manual
+          ? 'A FlightLoggerben a meglévő foglalást írd át a csapat új idejére, ne vegyél fel újat.'
+          : 'Az import a meglévő foglalást írja át a csapat új idejére.'
     return rowShell({
       id: k,
       kind: 'change',
@@ -562,8 +574,13 @@ export function RecordingList() {
       actions: (
         <>
           {manual && (
-            <Button small variant="primary" onClick={() => app.updatePlan((plan) => members.reduce((acc, m) => completeMove(acc, m.requestId, m.slot, nowIso()), plan))} title="A FlightLoggerben átírtam a foglalást erre a helyre">
-              Áthelyeztem
+            <Button
+              small
+              variant="primary"
+              onClick={() => app.updatePlan((plan) => members.reduce((acc, m) => completeMove(acc, m.requestId, m.slot, nowIso(), rebook ? null : undefined), plan))}
+              title={rebook ? 'A FlightLoggerben felvettem az új foglalást, és a régit lemondtam' : 'A FlightLoggerben átírtam a foglalást erre a helyre'}
+            >
+              {rebook ? 'Kész a FlightLoggerben' : 'Áthelyeztem'}
             </Button>
           )}
           {revertButton(

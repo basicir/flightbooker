@@ -147,8 +147,9 @@ export const WeekPlanSchema = z.strictObject({
     .record(
       id,
       z.discriminatedUnion('kind', [
-        // A `slot` egy korábbi változat maradványa; a hely a döntésekből jön.
-        z.strictObject({ kind: z.literal('move'), bookingId: id, slot: slot.optional() }),
+        // A `slot` egy korábbi változat maradványa; a hely a döntésekből jön. `companionOf`: a közös
+        // foglalásban bent maradó igény jelölése, amelyet a kiváló igény jelölése hozott (KBR-13).
+        z.strictObject({ kind: z.literal('move'), bookingId: id, slot: slot.optional(), companionOf: id.optional() }),
         z.strictObject({ kind: z.literal('cancel'), bookingId: id, doneAt: iso.optional() }),
       ]),
     )
@@ -562,6 +563,8 @@ export function deferBooked(plan: WeekPlan, requestId: string, bookingId: string
  */
 export function revertChange(plan: WeekPlan, requestId: string): WeekPlan {
   const change = plan.flChanges?.[requestId]
+  // A közös foglalásban bent maradó jelölése a kiválóé: annak visszavonásával szűnik meg (KBR-13).
+  if (change?.kind === 'move' && change.companionOf && plan.flChanges?.[change.companionOf]) return normalizeChanges(revertChange(plan, change.companionOf))
   const reverted = withChange(plan, requestId, undefined)
   if (!change) return reverted
   return withoutPlacement(reverted, requestId, change.kind === 'cancel' ? ['defer', 'teamOff'] : ['assign', 'defer', 'teamOff'])
@@ -583,7 +586,8 @@ export function planReplan(plan: WeekPlan, requestId: string, bookingId: string,
  * A tervbe tett FlightLogger-jelölések összhangja a döntésekkel (minden módosítás után):
  * - az áthelyezendő foglalás igényét halasztották (például az újratervezés dilemmájában): a
  *   foglalást le kell mondani (a közös foglalásból kivenni);
- * - a lemondás halasztás nélkül maradt (a halasztást visszavonták): a foglalás marad, a jelölés törlődik.
+ * - a lemondás halasztás nélkül maradt (a halasztást visszavonták): a foglalás marad, a jelölés törlődik;
+ * - közös foglalásból kiválásnál a bent maradók is új foglalást kapnak ({@link withCompanions}).
  * Változás nélkül ugyanaz az objektum.
  */
 export function normalizeChanges(plan: WeekPlan): WeekPlan {
@@ -598,7 +602,63 @@ export function normalizeChanges(plan: WeekPlan): WeekPlan {
     if (fixed) next[requestId] = fixed
     else delete next[requestId]
   }
-  return next ? { ...plan, flChanges: next } : plan
+  return withCompanions(next ? { ...plan, flChanges: next } : plan)
+}
+
+/**
+ * Kiválás közös (többnövendékes) foglalásból (KBR-13), az igényektől indulva: a FlightLoggerben a
+ * növendék nem vehető ki a foglalásból, ezért az nem marad meg. Ha egy igény kiválik (áthelyezés vagy
+ * halasztás), a foglalás többi igénye is áthelyezendő lesz (`companionOf`): egyénileg tervezett, a
+ * saját repülési idejével, a briefing és a debriefing az igénye szerint (a motor a repülés kezdetéből
+ * számolja, mint minden kézi döntésnél). Így minden igény a saját foglalását kapja, a közös foglalás
+ * pedig lemondandó, mert már senki sem marad benne.
+ *
+ * A bent maradó jelölése a kiválóét követi: ha a kiválást visszavonják (a kiváló újra a foglalásban
+ * van, jelölés nélkül), a bent maradó is visszakerül oda. A kiválás elvégzése (a kiváló új helye
+ * rögzített) nem vonja vissza.
+ */
+function withCompanions(plan: WeekPlan): WeekPlan {
+  const changes = plan.flChanges ?? {}
+  const requests = new Map(plan.requests.map((r) => [r.id, r]))
+  const inBooking = (requestId: string, bookingId: string): boolean => plan.recording[requestId] === 'recorded' && plan.recordedBookings?.[requestId] === bookingId
+  let next = plan
+  for (const [requestId, c] of Object.entries(changes)) {
+    if (c.kind !== 'move' || !c.companionOf) continue
+    const origin = changes[c.companionOf]
+    const leaving = origin ? origin.bookingId === c.bookingId : requests.has(c.companionOf) && !inBooking(c.companionOf, c.bookingId)
+    if (!leaving) next = withoutPlacement(withChange(next, requestId, undefined), requestId, ['assign', 'teamOff'])
+  }
+  for (const [requestId, c] of Object.entries(next.flChanges ?? {})) {
+    const leaver = requests.get(requestId)
+    if ((c.kind === 'move' && c.companionOf) || !leaver || leaver.kind === 'theory') continue
+    for (const r of plan.requests) {
+      if (r.id === requestId || r.kind === 'theory' || next.flChanges?.[r.id] || !inBooking(r.id, c.bookingId)) continue
+      next = withCompanion(next, r, c.bookingId, requestId)
+    }
+  }
+  return next
+}
+
+/** A bent maradó igény jelölése és egyéni helye a saját repülési idejével (KBR-13). */
+function withCompanion(plan: WeekPlan, request: BookingRequest, bookingId: string, originId: string): WeekPlan {
+  const marked = withoutPlacement(withChange(plan, request.id, { kind: 'move', bookingId, companionOf: originId }), request.id, ['assign', 'defer', 'standby', 'teamOff'])
+  const added: Decision[] = []
+  const own = plan.recordedSlots?.[request.id]
+  if (own) {
+    const flightStart = toMs(own.flightStart ?? own.start)
+    const flightEnd = flightStart + request.durations.main * 60_000
+    const slot: Slot = {
+      start: toIso(flightStart - request.durations.briefing * 60_000),
+      end: toIso(flightEnd + request.durations.debriefing * 60_000),
+      flightStart: toIso(flightStart),
+      flightEnd: toIso(flightEnd),
+      ...(own.resourceId ? { resourceId: own.resourceId } : {}),
+    }
+    // A FlightLoggerben már vállalt repülés: a figyelmeztetései nem nyitnak új dilemmát.
+    added.push({ kind: 'assign', requestId: request.id, slot, acceptWarnings: true })
+  }
+  if (request.briefingTeamId) added.push({ kind: 'teamOff', requestId: request.id })
+  return { ...marked, decisions: [...marked.decisions, ...added] }
 }
 
 /**

@@ -167,8 +167,12 @@ export function FlImportGuide() {
         <li>
           <strong>Változó összetétel</strong>: a FlightLogger a meglévő foglalás típusát és növendékeit nem engedi átírni (például növendéket kivenni a közös
           foglalásból). Ilyenkor – két egyéni repülésből közös briefinges pár, szétvált pár, vagy egy növendék kiválik a közös foglalásból – a szkript a régi
-          foglalást lemondásra nyitja meg, és utána újat vesz fel; kiválásnál a bent maradó társnak ugyanarra az időre. Az azonos időpontú lemondás mindig az
-          új foglalás előtt jön.
+          foglalást lemondásra nyitja meg, és mindenki új foglalást kap a saját igénye szerint. Kiválásnál a bent maradó társ is: a saját repülési idejével, a
+          briefing az igénye szerint (nem a közös briefing kezdése). Egy napon belül mindig a lemondások jönnek előbb.
+        </li>
+        <li>
+          <strong>Új csomag</strong>: a „Mind a FlightLoggerbe” csomagja a hét teljes nyitott listája. Beillesztéskor a hét korábbi, még várakozó vagy kihagyott
+          tételei, amelyek már nincsenek benne, lekerülnek a listáról, így egy régi tétel nem fut le újra.
         </li>
         <li>
           <strong>Lemondás</strong>: a lemondandó foglalást a szkript megnyitja, és kiemeli a <strong>Cancel</strong> gombot. A lemondást és amit a FlightLogger

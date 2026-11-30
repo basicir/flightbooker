@@ -216,6 +216,9 @@ describe('FlightLogger-import: nyitott tételek és csomag (FLI-03)', () => {
     expect(parsed.success).toBe(true)
     expect(parsed.data?.bookings).toHaveLength(3)
     expect(parsed.data?.version).toBe(2)
+    // A hét megadásával a szkript a hét elavult, még várakozó tételeit leveszi (1.10.0).
+    const withWeek = FlImportPackageSchema.safeParse(JSON.parse(importPackageText(bookings, TZ, NOW, '2026-11-16')))
+    expect(withWeek.data?.weekStart).toBe('2026-11-16')
   })
 })
 
@@ -229,7 +232,7 @@ describe('FlightLogger-import: átírás, lemondás, vegyes csapat (FLI-14, FLI-
   const plan: WeekPlan = { ...createWeekPlan('2026-11-16', NOW), requests }
   const move = (bookingId: string, from: Slot): Partial<Proposal> => ({ change: { kind: 'move', bookingId, from } })
   const kinds = (entries: ReturnType<typeof openImportEntries>) =>
-    entries.map((e) => (e.kind === 'cancel' ? `lemond:${e.bookingId}` : e.kind === 'leave' ? `kivál:${e.cancel.bookingId}` : `${e.kind}:${e.update ? `${e.update.bookingId}${e.update.full ? '!' : ''}` : 'új'}`))
+    entries.map((e) => (e.kind === 'cancel' ? `lemond:${e.bookingId}` : `${e.kind}:${e.update ? `${e.update.bookingId}${e.update.full ? '!' : ''}` : 'új'}`))
 
   // A FlightLogger a meglévő foglalás típusát és növendékeit nem engedi átírni: változó
   // összetételnél új foglalás, a régi lemondásra kerül (előbb a lemondás).

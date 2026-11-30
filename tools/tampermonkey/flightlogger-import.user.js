@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Foglalástervező – FlightLogger-import
 // @namespace    flightbooker
-// @version      1.9.0
+// @version      1.10.0
 // @description  A Foglalástervező rögzítési listájából másolt foglalásokat a FlightLogger saját foglalási ablakában tölti ki, egyenként. A mentést (Create) mindig te nyomod meg; a szkript nem használ API-t és hálózatot.
 // @match        https://*.flightlogger.net/*
 // @grant        none
@@ -23,12 +23,14 @@
  *    ismeri fel a felvitt, átírt és lemondott foglalásokat.
  *
  * A szkript csak a FlightLogger saját felületét kezeli: nem küld kérést, nem nyomja meg a mentést.
- * A lista a böngésző helyi tárában van ezen az oldalon; a panel „Lista törlése” gombja törli.
+ * A lista a böngésző helyi tárában van ezen az oldalon; a panel „Lista törlése” gombja törli. Az
+ * app csomagja a hét teljes nyitott listája: beillesztéskor a hét korábbi, még várakozó (vagy
+ * kihagyott) tételei, amelyek már nincsenek benne, lekerülnek (az app szerint már nincs teendőjük).
  */
 ;(function () {
   'use strict'
   if (window.top !== window) return
-  const VERSION = '1.9.0'
+  const VERSION = '1.10.0'
   {
     const prev = window.flightbookerImport
     const newer = (a, b) => {
@@ -188,6 +190,8 @@
     const found = []
     const errors = []
     const chunks = []
+    /** A csomagok hetei (ÉÉÉÉ-HH-NN, hétfő): a hét elavult tételei ezek alapján kerülnek le. */
+    const weeks = []
     // Több egymás után beillesztett csomag is lehet: a legfelső szintű JSON-objektumokat bontjuk.
     let depth = 0
     let start = -1
@@ -226,24 +230,60 @@
         errors.push(`Ismeretlen csomagváltozat (${pkg.version}); frissítsd a szkriptet a Foglalástervező beállításaiból.`)
         continue
       }
+      if (typeof pkg.weekStart === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(pkg.weekStart)) weeks.push(pkg.weekStart)
       for (const b of Array.isArray(pkg.bookings) ? pkg.bookings : []) {
         if (b && typeof b.id === 'string' && typeof b.flType === 'string' && b.times && b.times.start && b.times.end) found.push(b)
         else errors.push('Hiányos foglalás a csomagban.')
       }
     }
     if (chunks.length === 0) errors.push('A beillesztett szövegben nincs importcsomag.')
-    return { bookings: found, errors }
+    return { bookings: found, errors, weeks }
   }
-  function addBookings(bookings) {
+  /** A hét napjai (hétfőtől vasárnapig, ÉÉÉÉ-HH-NN). */
+  function weekDays(monday) {
+    const [y, m, d] = monday.split('-').map(Number)
+    return Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(y, m - 1, d + i)).toISOString().slice(0, 10))
+  }
+  /**
+   * Ugyanaz a FlightLogger-teendő-e (a felirat, a komment és a szín nem számít): a már mentett tétel
+   * csak akkor jön újra, ha a helye vagy az összetétele más (például a pár felbomlása után ugyanannak
+   * az igénynek új foglalás kell).
+   */
+  function sameTask(a, b) {
+    const key = (x) =>
+      JSON.stringify([
+        x.flType,
+        x.date,
+        x.times,
+        x.aircraft && x.aircraft.id,
+        x.classroom && x.classroom.id,
+        (x.students || []).map((p) => p.name),
+        (x.participants || []).map((p) => p.name),
+        x.update || null,
+        x.cancel || null,
+      ])
+    return key(a) === key(b)
+  }
+  function addBookings(bookings, weeks) {
     let added = 0
     let updated = 0
+    let removed = 0
     const withInstructor = bookings.find((b) => b.instructor)
     if (withInstructor) S.instructor = withInstructor.instructor
+    // A csomag a hét teljes nyitott listája: a hét még várakozó vagy kihagyott tételei, amelyek nincsenek
+    // benne, elavultak (az app szerint már nincs teendőjük) – különben egy régi tétel újra lefutna.
+    const days = new Set((weeks || []).flatMap(weekDays))
+    if (days.size > 0) {
+      const ids = new Set(bookings.map((b) => b.id))
+      const before = S.items.length
+      S.items = S.items.filter((x) => !(days.has(x.data.date) && (x.status === 'pending' || x.status === 'skipped') && !ids.has(x.data.id)))
+      removed = before - S.items.length
+    }
     for (const b of bookings) {
       const existing = S.items.find((x) => x.data.id === b.id)
       if (existing) {
-        // A már mentett tétel csak akkor jön újra, ha most a meglévő foglalás átírása (áthelyezés).
-        if (existing.status === 'created' && !(b.update && JSON.stringify(b) !== JSON.stringify(existing.data))) continue
+        // A már mentett tétel csak akkor jön újra, ha most más a teendő (más hely vagy összetétel).
+        if (existing.status === 'created' && sameTask(b, existing.data)) continue
         existing.data = b
         existing.status = 'pending'
         existing.notes = []
@@ -253,13 +293,13 @@
         added++
       }
     }
-    // Időrendben; azonos kezdésnél előbb a lemondás (például közös foglalás lemondása, utána a bent
-    // maradó új foglalása ugyanarra az időre – különben a gép foglaltnak látszana).
-    // A perc négy jegyre töltve (a 16:40 utáni, 1000 feletti percek se kerüljenek a reggeliek elé).
-    const order = (x) => x.data.date + String(x.data.minutes.start).padStart(4, '0') + (x.data.cancel ? '0' : '1')
+    // Naponként előbb a lemondások (például a felbomló közös foglalásé, hogy a gép és az idő szabad
+    // legyen az új foglalásoknak), utána időrendben. A perc négy jegyre töltve (a 16:40 utáni, 1000
+    // feletti percek se kerüljenek a reggeliek elé).
+    const order = (x) => x.data.date + (x.data.cancel ? '0' : '1') + String(x.data.minutes.start).padStart(4, '0')
     S.items.sort((a, b) => order(a).localeCompare(order(b)))
     save()
-    return { added, updated }
+    return { added, updated, removed }
   }
 
   // ------------------------------------------------------------------ a FlightLogger oldala
@@ -902,10 +942,21 @@
     while (formModal() || flDialogs().some((el) => !before.has(el))) await sleep(300)
     run.waiting = false
     run.item = null
-    const gone = await until(() => {
-      const b = document.getElementById(id)
-      return !b || isCancelled(b) ? true : null
-    }, 6000)
+    // Csak a foglalás napján, és tartósan: az ablak bezárása után a FlightLogger újrarajzolhatja a
+    // naptárt, és közben a blokk egy pillanatra hiányozhat – ez még nem lemondás.
+    const date = item.data.cancel.from && item.data.cancel.from.date
+    const gone = await (async () => {
+      const deadline = Date.now() + 8000
+      let streak = 0
+      while (Date.now() < deadline) {
+        const b = document.getElementById(id)
+        const ok = (!date || displayedDate() === date) && (!b || isCancelled(b))
+        streak = ok ? streak + 1 : 0
+        if (streak >= 5) return true
+        await sleep(300)
+      }
+      return false
+    })()
     if (!gone) {
       item.status = 'pending'
       item.notes = ['A foglalás nem lett lemondva (az ablak lemondás nélkül zárult be).']
@@ -1524,13 +1575,16 @@ textarea { width: 100%; box-sizing: border-box; height: 64px; font: 12px/1.3 ui-
     document.documentElement.appendChild(host)
   }
   function importText(text) {
-    const { bookings, errors } = parsePackages(text)
+    const { bookings, errors, weeks } = parsePackages(text)
     if (!bookings.length) return setMessage(errors[0] || 'Nincs beilleszthető foglalás.', 'error')
-    const { added, updated } = addBookings(bookings)
+    const { added, updated, removed } = addBookings(bookings, weeks)
     S.panelOpen = true
     save()
     buildPanel()
-    setMessage(`${added} új foglalás a listán${updated ? `, ${updated} frissítve` : ''}${errors.length ? ` (${errors.length} hibás kimaradt)` : ''}.`, errors.length ? 'warn' : 'ok')
+    setMessage(
+      `${added} új foglalás a listán${updated ? `, ${updated} frissítve` : ''}${removed ? `, ${removed} elavult tétel levéve` : ''}${errors.length ? ` (${errors.length} hibás kimaradt)` : ''}.`,
+      errors.length ? 'warn' : 'ok',
+    )
     scheduleGhosts()
   }
 
