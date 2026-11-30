@@ -78,7 +78,7 @@ export function RecordingList() {
     const parts = [
       created > 0 ? `${created} tétel rögzítettnek jelölve` : '',
       outcome.moved.length > 0 ? `${outcome.moved.length} áthelyezés a FlightLoggerben átírva` : '',
-      outcome.cancelled.length > 0 ? `${outcome.cancelled.length} foglalás lemondva` : '',
+      outcome.cancelled.length > 0 ? `${outcome.cancelled.length} lemondás vagy kivétel a közös foglalásból kész` : '',
       outcome.recorded.length === 0 && outcome.cancelled.length === 0 ? 'nincs új rögzítendő tétel' : '',
       outcome.skipped.length > 0 ? `${outcome.skipped.length} kihagyva a FlightLoggerben` : '',
       outcome.pending.length > 0 ? `${outcome.pending.length} még nem teljes vagy már nincs a tervben` : '',
@@ -99,7 +99,15 @@ export function RecordingList() {
     return () => window.removeEventListener('focus', onFocus)
   }, [])
   if (!result || !weekPlan || !bundle) return null
-  const flContext = importContext(bundle, settings, timezone)
+  const flContext = {
+    ...importContext(bundle, settings, timezone),
+    // A közös foglalásból kiváló növendék neve a tétel címkéjében (KBR-13).
+    leavingName: (requestId: string) =>
+      weekPlan.requests
+        .find((r) => r.id === requestId)
+        ?.studentIds.map((id) => personName(bundle, id))
+        .join(', '),
+  }
   const importEntries = openImportEntries(result, weekPlan, bundle.snapshot.bookings)
   const importCount = importEntries.reduce((n, e) => n + importBookingsFor(flContext, e).length, 0)
 
@@ -126,7 +134,9 @@ export function RecordingList() {
    * másolja, így a csapat átírásával járó lemondás is vele megy.
    */
   const importEntriesOf = (requestIds: readonly string[]): ImportEntry[] =>
-    importEntries.filter((e) => (e.kind === 'single' ? [e.proposal.requestId] : e.kind === 'unit' ? e.unit.requestIds : e.requestIds).some((id) => requestIds.includes(id)))
+    importEntries.filter((e) =>
+      (e.kind === 'single' ? [e.proposal.requestId] : e.kind === 'unit' ? e.unit.requestIds : e.kind === 'leave' ? e.leaving : e.requestIds).some((id) => requestIds.includes(id)),
+    )
 
   /** Egy tétel importcsomagja (FLI-03) gombként; ha nincs mit vinni, semmi. */
   const importButton = (key: string, entries: readonly ImportEntry[]) =>
@@ -252,7 +262,10 @@ export function RecordingList() {
                 <MoveDates from={change.from} to={p.slot} bundle={bundle} tz={timezone} />
                 <span className="small">
                   Közös (többnövendékes) foglalásból válik ki. A FlightLoggerben <strong>vegyél fel neki új foglalást ide</strong>, és a régi foglalásból{' '}
-                  <strong>csak őt vedd ki</strong>: a többi növendék benne marad, ezért a régit ne írd át és ne mondd le.
+                  <strong>csak őt vedd ki</strong>: a többi növendék benne marad, ezért a régit ne mondd le.
+                  {importEntriesOf([p.requestId]).some((e) => e.kind === 'leave')
+                    ? ' A FlightLoggerbe gomb mindkettőt viszi: az új foglalást, és a régi átírását a bent maradó növendékre.'
+                    : ' A kivételt kézzel végezd el (a FlightLoggerbe gomb csak az új foglalást viszi).'}
                 </span>
               </>
             ) : change.from ? (
@@ -341,7 +354,9 @@ export function RecordingList() {
               {c.shared
                 ? c.done
                   ? 'Kivetted a közös foglalásból; a következő frissítés megerősíti.'
-                  : 'A következő hétre halasztva a tervben. Ez közös (többnövendékes) foglalás: a FlightLoggerben csak őt vedd ki belőle, a többi növendék marad – a foglalást ne mondd le.'
+                  : `A következő hétre halasztva a tervben. Ez közös (többnövendékes) foglalás: a FlightLoggerben csak őt vedd ki belőle, a többi növendék marad – a foglalást ne mondd le.${
+                      importEntriesOf([c.requestId]).some((e) => e.kind === 'leave') ? ' A FlightLoggerbe gomb a foglalást a bent maradó növendékre írja át (egynövendékes, az ő eddigi idejével).' : ''
+                    }`
                 : c.done
                   ? 'Lemondtad; a következő frissítés megerősíti.'
                   : 'A következő hétre halasztva a tervben: a FlightLoggerben ezt a foglalást mondd le.'}
@@ -353,7 +368,7 @@ export function RecordingList() {
             ) : (
               <>
                 <Badge tone="warn">{c.shared ? 'kiveendő a közös foglalásból' : 'lemondandó a FlightLoggerben'}</Badge>
-                {importButton(`cnc:${c.requestId}`, importEntriesOf([c.requestId]).filter((e) => e.kind === 'cancel'))}
+                {importButton(`cnc:${c.requestId}`, importEntriesOf([c.requestId]).filter((e) => e.kind === 'cancel' || e.kind === 'leave'))}
                 <Button
                   small
                   variant="primary"

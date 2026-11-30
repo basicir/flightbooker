@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { changesInput, createWeekPlan, normalizeChanges, planCancel, planReplan, recordedInput, revertChange, type WeekPlan } from '../../../src/core/draft/weekPlan'
-import { openImportEntries } from '../../../src/core/flImport/importBookings'
+import { applyReceipt, importBookingsFor, openImportEntries, type ImportContext } from '../../../src/core/flImport/importBookings'
 import { effectiveChanges, plan, type PlanInput } from '../../../src/core/engine/plan'
 import { watchWeek, type WatchItem } from '../../../src/core/engine/weekWatch'
 import type { AvailabilityEvent } from '../../../src/core/model/snapshot'
@@ -45,6 +45,17 @@ function week(): WeekPlan {
   }
 }
 
+const NOW = '2026-11-15T10:00:00.000Z'
+const ctx: ImportContext = {
+  timezone: 'Europe/Budapest',
+  person: (id) => ({ n1: { name: 'Teszt Aladár' }, n2: { name: 'Teszt Dóra' } })[id] ?? { name: id },
+  program: () => 'Teszt program',
+  lesson: (id) => (id === 'L7' ? 'III./4. Útvonal' : undefined),
+  aircraft: (id) => ({ id, callSign: id === 'p1' ? 'HA-XPA' : 'HA-XPB' }),
+  classroom: () => undefined,
+  leavingName: (id) => (id === 'a' ? 'Teszt Aladár' : undefined),
+}
+
 /** n1 csak csütörtökre adott meg ráérést, és arra is nem elérhető: máshol csak figyelmeztetéssel fér be. */
 const onlyThursday: AvailabilityEvent[] = [
   { start: at(THU, '08:00'), end: at(THU, '16:00'), unavailable: false },
@@ -70,7 +81,39 @@ describe('a rögzített csapattag halasztása (KBR-05, 9.7)', () => {
     expect(r.recordedInFlightLogger.map((l) => [l.requestId, l.bookingId])).toEqual([['d', 'B1']])
     // A közös foglalást nem kell lemondani, csak a növendéket kivenni belőle.
     expect(r.plannedCancels).toEqual([{ requestId: 'a', bookingId: 'B1', slot: expect.anything(), done: false, shared: true }])
-    expect(openImportEntries(r, deferred, [B1])).toEqual([])
+  })
+
+  it('az import a közös foglalást nem mondja le, hanem a bent maradó növendékre írja át; a visszaigazolás lezárja a kivételt', () => {
+    const deferred = normalizeChanges(planCancel(week(), 'a', 'B1'))
+    const r = plan(inputOf(deferred))
+    const entries = openImportEntries(r, deferred, [B1])
+    expect(entries.map((e) => e.kind)).toEqual(['leave'])
+    const [b] = importBookingsFor(ctx, entries[0]!)
+    expect(b).toMatchObject({
+      id: 'leave:B1',
+      requestIds: ['a'],
+      flType: 'Single student',
+      students: [{ name: 'Teszt Dóra', lesson: 'III./4. Útvonal' }],
+      update: { bookingId: 'B1', full: true, from: { start: '10:00', end: '15:00' } },
+      // A bent maradó növendék ideje marad: közös kezdés, az ő repülése, közös vég.
+      times: { briefing: { time: '10:00' }, start: { time: '12:55' }, end: { time: '15:00' }, debriefing: { time: '15:00' } },
+    })
+    expect(b!.label).toContain('kivétel a közös foglalásból: Teszt Aladár')
+    expect(b!.cancel).toBeUndefined()
+
+    const receipt = { format: 'flightbooker-fl-receipt' as const, version: 2 as const, createdAt: NOW, items: [{ id: 'leave:B1', requestIds: ['a'], status: 'created' as const, update: true, bookingId: 'B1', at: NOW }] }
+    const outcome = applyReceipt(deferred, receipt, r.proposals, NOW)
+    expect(outcome.cancelled).toEqual(['a'])
+    expect(outcome.pending).toEqual([])
+    expect(outcome.plan.flChanges?.['a']).toMatchObject({ kind: 'cancel', bookingId: 'B1', doneAt: NOW })
+    expect(outcome.plan.recording['d']).toBe('recorded')
+  })
+
+  it('ha a közös foglaláson más is marad, aki nem a hét igénye, az átírás kézi teendő', () => {
+    const deferred = normalizeChanges(planCancel(week(), 'a', 'B1'))
+    const three = { ...B1, participantIds: ['n1', 'n2', 'n3'], lessons: [...B1.lessons!, { studentId: 'n3', lectureId: 'L7', flightMinutes: 120 }] }
+    const r = plan(inputOf(deferred, [three]))
+    expect(openImportEntries(r, deferred, [three])).toEqual([])
   })
 
   it('a kivétel kész, amikor a frissítés szerint a növendék már nincs a foglaláson', () => {
@@ -123,9 +166,29 @@ describe('kockázatos csapattag: leválasztás és újratervezés (TRV-15, KBR-1
     const p = after.proposals.find((x) => x.requestId === 'a')!
     expect(p.change).toMatchObject({ kind: 'move', bookingId: 'B1', shared: true })
     const entries = openImportEntries(after, accepted, [B1])
-    expect(entries).toHaveLength(1)
-    expect(entries[0]).toMatchObject({ kind: 'single', proposal: { requestId: 'a' } })
-    expect(entries[0]!.kind === 'single' && entries[0]!.update).toBeUndefined()
+    expect(entries.map((e) => e.kind).sort()).toEqual(['leave', 'single'])
+    const single = entries.find((e) => e.kind === 'single')!
+    expect(single).toMatchObject({ proposal: { requestId: 'a' } })
+    expect(single.kind === 'single' && single.update).toBeUndefined()
+    expect(entries.find((e) => e.kind === 'leave')).toMatchObject({ request: { id: 'd' }, leaving: ['a'], update: { bookingId: 'B1', full: true } })
+
+    // Visszaigazolás: az új foglalás az áthelyezést zárja (azonosító nélkül: a frissítés párosítja),
+    // az átírás nem keveredik bele (a régi foglalás a társé marad).
+    const receipt = {
+      format: 'flightbooker-fl-receipt' as const,
+      version: 2 as const,
+      createdAt: NOW,
+      items: [
+        { id: 'leave:B1', requestIds: ['a'], status: 'created' as const, update: true, bookingId: 'B1', at: NOW },
+        { id: 'a', requestIds: ['a'], status: 'created' as const, at: NOW },
+      ],
+    }
+    const outcome = applyReceipt(accepted, receipt, after.proposals, NOW)
+    expect(outcome.moved).toEqual(['a'])
+    expect(outcome.cancelled).toEqual([])
+    expect(outcome.plan.flChanges?.['a']).toBeUndefined()
+    expect(outcome.plan.recordedBookings?.['a']).toBeUndefined()
+    expect(outcome.plan.recordedSlots?.['a']).toEqual(p.slot)
   })
 
   it('újratervezés után a dilemmában halasztva: lemondás lesz belőle (a közös foglalásból kivétel)', () => {
