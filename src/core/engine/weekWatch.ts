@@ -30,7 +30,7 @@ import { betterTeamCandidate, flightLoggerTeams, teamCandidates, type ActiveTeam
  *   tervezi, figyelmeztetésnél a Dilemmáknál dönt az oktató; csapattagnál leválasztással), halasztás,
  *   vagy marad.
  * - **Közös foglalásban maradt:** a többnövendékes foglalásból kivált növendék a régiben is
- *   szerepel még (KBR-13): onnan ki kell venni.
+ *   szerepel még (KBR-13): a közös foglalást le kell mondani, és a többieknek újat felvenni.
  * - **Visszahozás:** ha a halasztás nélkül a motor a következő `WATCH_RESTORE_DAYS` napban (a
  *   megbízható előrejelzés távján, 7.4) tiszta helyre tenné a halasztott igényt (TRV-17),
  *   repülésnél repülhető időre. A még nem rögzített tervezett igények ehhez a motor szabályai

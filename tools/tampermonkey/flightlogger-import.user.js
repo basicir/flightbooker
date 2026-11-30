@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Foglalástervező – FlightLogger-import
 // @namespace    flightbooker
-// @version      1.8.0
+// @version      1.9.0
 // @description  A Foglalástervező rögzítési listájából másolt foglalásokat a FlightLogger saját foglalási ablakában tölti ki, egyenként. A mentést (Create) mindig te nyomod meg; a szkript nem használ API-t és hálózatot.
 // @match        https://*.flightlogger.net/*
 // @grant        none
@@ -28,7 +28,7 @@
 ;(function () {
   'use strict'
   if (window.top !== window) return
-  const VERSION = '1.8.0'
+  const VERSION = '1.9.0'
   {
     const prev = window.flightbookerImport
     const newer = (a, b) => {
@@ -253,7 +253,11 @@
         added++
       }
     }
-    S.items.sort((a, b) => (a.data.date + pad(a.data.minutes.start)).localeCompare(b.data.date + pad(b.data.minutes.start)))
+    // Időrendben; azonos kezdésnél előbb a lemondás (például közös foglalás lemondása, utána a bent
+    // maradó új foglalása ugyanarra az időre – különben a gép foglaltnak látszana).
+    // A perc négy jegyre töltve (a 16:40 utáni, 1000 feletti percek se kerüljenek a reggeliek elé).
+    const order = (x) => x.data.date + String(x.data.minutes.start).padStart(4, '0') + (x.data.cancel ? '0' : '1')
+    S.items.sort((a, b) => order(a).localeCompare(order(b)))
     save()
     return { added, updated }
   }
@@ -696,23 +700,9 @@
     }
     await sleep(300)
     for (const label of times) add(checkTimeRow(modal, label, data.times[keyOf[label]]))
-    // Ellenőrzés: a kikerülő növendék már nincs a foglaláson (KBR-13). Ha mégis, a mezőjét kiemeli,
-    // és a panel szól – nem jelzi késznek.
-    const leaving = (data.update && data.update.leaving) || []
-    if (leaving.length) {
-      for (const p of leaving) {
-        const still = [...modal.querySelectorAll('[id^="student"][id$="btn"] > button, [id^="student"][id$="btn"] button')].filter((b) => visible(b) && personScore(clean(b.textContent), p) > 0)
-        if (!still.length) continue
-        for (const b of still) {
-          b.style.outline = '3px solid #dc2626'
-          b.style.outlineOffset = '2px'
-        }
-        notes.push(`${p.callSign || p.name} még benne van a foglalásban (pirossal kiemelve) – vedd ki kézzel: állítsd a típust ${t}-ra, vagy cseréld/töröld a növendékét, és csak utána nyomd meg az Update gombot`)
-      }
-    }
     // Egynövendékes lett volna, de a második növendék mezője még ki van töltve.
     const second = modal.querySelector('#student2btn button')
-    if (flight && data.update && data.update.full && t === 'Single student' && second && visible(second) && clean(second.textContent) && !notes.some((n) => / még benne van a foglalásban/.test(n))) {
+    if (flight && data.update && data.update.full && t === 'Single student' && second && visible(second) && clean(second.textContent)) {
       second.style.outline = '3px solid #dc2626'
       second.style.outlineOffset = '2px'
       notes.push('A foglalás még többnövendékes (a Student 2 mező ki van töltve) – állítsd a típust Single studentre, vagy vedd ki a második növendéket, és csak utána nyomd meg az Update gombot')

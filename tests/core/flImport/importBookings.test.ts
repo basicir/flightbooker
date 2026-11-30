@@ -189,7 +189,7 @@ describe('FlightLogger-import: nyitott tételek és csomag (FLI-03)', () => {
   it('a standby és a rögzített tétel kimarad, az áthelyezendő átírásként jön; időrendben', () => {
     const entries = openImportEntries({ proposals, teams: [] }, plan)
     expect(entries.map((e) => (e.kind === 'single' ? e.request.id : 'unit'))).toEqual(['r1', 'r4', 'r2'])
-    expect(entries.map((e) => (e.kind !== 'cancel' ? e.update?.bookingId : 'x'))).toEqual([undefined, 'b1', undefined])
+    expect(entries.map((e) => (e.kind === 'single' || e.kind === 'unit' ? e.update?.bookingId : 'x'))).toEqual([undefined, 'b1', undefined])
     const recorded = setRecordingStatus(plan, 'r1', 'recorded', flightSlot, NOW)
     expect(openImportEntries({ proposals, teams: [] }, recorded).map((e) => (e.kind === 'single' ? e.request.id : ''))).toEqual(['r4', 'r2'])
   })
@@ -229,34 +229,35 @@ describe('FlightLogger-import: átírás, lemondás, vegyes csapat (FLI-14, FLI-
   const plan: WeekPlan = { ...createWeekPlan('2026-11-16', NOW), requests }
   const move = (bookingId: string, from: Slot): Partial<Proposal> => ({ change: { kind: 'move', bookingId, from } })
   const kinds = (entries: ReturnType<typeof openImportEntries>) =>
-    entries.map((e) => (e.kind === 'cancel' ? `lemond:${e.bookingId}` : `${e.kind}:${e.update ? `${e.update.bookingId}${e.update.full ? '!' : ''}` : 'új'}`))
+    entries.map((e) => (e.kind === 'cancel' ? `lemond:${e.bookingId}` : e.kind === 'leave' ? `kivál:${e.cancel.bookingId}` : `${e.kind}:${e.update ? `${e.update.bookingId}${e.update.full ? '!' : ''}` : 'új'}`))
 
-  it('vegyes pár: az egyik tag meglévő foglalása a pár foglalása lesz (típus és növendékek is)', () => {
+  // A FlightLogger a meglévő foglalás típusát és növendékeit nem engedi átírni: változó
+  // összetételnél új foglalás, a régi lemondásra kerül (előbb a lemondás).
+  it('vegyes pár: új pár-foglalás, az egyik tag régi foglalása lemondásra kerül', () => {
     const proposals = [proposal('a', { ...team, flightStart: pairUnit.flightStart, flightEnd: '2026-11-19T08:45:00.000Z' }, { teamId: 'k1', ...move('X', oldA) }), proposal('b', { ...team, flightStart: '2026-11-19T08:55:00.000Z', flightEnd: pairUnit.flightEnd }, { teamId: 'k1' })]
     const entries = openImportEntries({ proposals, teams: [pairTeam] }, plan)
-    expect(kinds(entries)).toEqual(['unit:X!'])
-    const [b] = importBookingsFor(ctx, entries[0]!)
-    expect(b).toMatchObject({ flType: 'Multi student', update: { bookingId: 'X', full: true, from: { date: '2026-11-18', start: '08:00' } } })
+    expect(kinds(entries)).toEqual(['lemond:X', 'unit:új'])
+    const [b] = importBookingsFor(ctx, entries[1]!)
+    expect(b).toMatchObject({ flType: 'Multi student' })
+    expect(b?.update).toBeUndefined()
   })
 
-  it('két egyéni foglalásból pár: az elsőt átírja, a másikat lemondja', () => {
+  it('két egyéni foglalásból pár: mindkettő lemondásra kerül, a pár új foglalás', () => {
     const proposals = [
       proposal('a', { ...team, flightStart: pairUnit.flightStart, flightEnd: '2026-11-19T08:45:00.000Z' }, { teamId: 'k1', ...move('X', oldA) }),
       proposal('b', { ...team, flightStart: '2026-11-19T08:55:00.000Z', flightEnd: pairUnit.flightEnd }, { teamId: 'k1', ...move('Y', oldB) }),
     ]
     const entries = openImportEntries({ proposals, teams: [pairTeam] }, plan)
-    expect(kinds(entries)).toEqual(['lemond:Y', 'unit:X!'])
-    const cancel = importBookingsFor(ctx, entries[0]!)[0]
+    expect(kinds(entries)).toEqual(['lemond:X', 'lemond:Y', 'unit:új'])
+    const cancel = importBookingsFor(ctx, entries[1]!)[0]
     expect(cancel).toMatchObject({ id: 'cancel:Y', requestIds: ['b'], cancel: { bookingId: 'Y', from: { date: '2026-11-18', start: '11:00', end: '13:00' } } })
     expect(cancel?.color).toBeUndefined()
   })
 
-  it('szétvált pár: az első tag átírja (növendékkel együtt), a második újat kap', () => {
+  it('szétvált pár: mindkét tag új foglalást kap, a közös foglalás lemondásra kerül', () => {
     const proposals = [proposal('a', flightSlot, move('X', oldA)), proposal('b', { ...flightSlot, start: '2026-11-17T10:00:00.000Z', end: '2026-11-17T12:00:00.000Z' }, move('X', oldA))]
     const entries = openImportEntries({ proposals, teams: [] }, plan)
-    expect(kinds(entries)).toEqual(['single:X!', 'single:új'])
-    // A szkript ellenőrzi, hogy a másik növendék kikerült-e az átírt foglalásból (KBR-13).
-    expect(importBookingsFor(ctx, entries[0]!)[0]?.update).toMatchObject({ bookingId: 'X', full: true, leaving: [{ callSign: '12_MIN', name: 'Minta Anna' }] })
+    expect(kinds(entries).sort()).toEqual(['lemond:X', 'single:új', 'single:új'])
   })
 
   it('a tervbe tett lemondás lemondási tétel; a kész lemondás nem', () => {

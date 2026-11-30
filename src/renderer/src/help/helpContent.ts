@@ -581,11 +581,11 @@ export const HELP: readonly HelpChapter[] = [
           p('A közös briefing csapat egy többnövendékes foglalásként jelenik meg, a tagok adataival.'),
           h('Automatikus mód (alap): FlightLogger-import'),
           p(
-            'Egyetlen fő lépés: **Mind a FlightLoggerbe**. A gomb importcsomagot másol: a FlightLogger foglalási oldalán az Import panelbe illesztve a szkript egyenként kitölti a FlightLogger saját ablakát (új foglalás, átírás, lemondás, kivétel a közös foglalásból), a mentést te nyomod meg. Ide visszatérve az adatok azonnal frissülnek, és a FlightLoggerben elvégzett tételek maguktól készre váltanak – gombot nem kell nyomni. Amit közvetlenül a FlightLoggerben intézel, azt is a frissítés ismeri fel. A telepítés leírása: Beállítások → FlightLogger-import.',
+            'Egyetlen fő lépés: **Mind a FlightLoggerbe**. A gomb importcsomagot másol: a FlightLogger foglalási oldalán az Import panelbe illesztve a szkript egyenként kitölti a FlightLogger saját ablakát (új foglalás, átírás, lemondás; ha egy növendék kiválik a közös foglalásból, a közös lemondása és a társ újrafelvétele ugyanarra az időre, mert a FlightLoggerben a növendék nem vehető ki belőle), a mentést te nyomod meg. Ide visszatérve az adatok azonnal frissülnek, és a FlightLoggerben elvégzett tételek maguktól készre váltanak – gombot nem kell nyomni. Amit közvetlenül a FlightLoggerben intézel, azt is a frissítés ismeri fel. A telepítés leírása: Beállítások → FlightLogger-import.',
           ),
           h('Kézi mód'),
           p(
-            'Beállítások → FlightLogger-import → **Kézi**. Ekkor a tételek mezői a FlightLogger űrlapjának sorrendjében másolhatók (növendék, program, foglalástípus, feladat, kezdés, repülés kezdete és vége, vége, gép vagy terem), és a felvitel után a tételt kézzel jelölöd: **Rögzítettnek jelölöm**, **Átírtam**, **Áthelyeztem**, **Lemondtam**, **Kivettem**. A **Visszavonás** újranyitja a rögzített tételt.',
+            'Beállítások → FlightLogger-import → **Kézi**. Ekkor a tételek mezői a FlightLogger űrlapjának sorrendjében másolhatók (növendék, program, foglalástípus, feladat, kezdés, repülés kezdete és vége, vége, gép vagy terem), és a felvitel után a tételt kézzel jelölöd: **Rögzítettnek jelölöm**, **Átírtam**, **Áthelyeztem**, **Lemondtam**, közös foglalásnál **Kész a FlightLoggerben**. A **Visszavonás** újranyitja a rögzített tételt.',
           ),
           important('A „figyelmeztetés” címkés tételt a FlightLogger elutasíthatja, ha az iskola tiltja a figyelmeztetéses foglalást.'),
         ],

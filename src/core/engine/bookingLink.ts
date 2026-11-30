@@ -54,10 +54,11 @@ export type PlannedChange =
 
 /**
  * Kiválás közös foglalásból (KBR-13, KBR-10, 9.7): a többnövendékes repülés egy növendéke áthelyezendő vagy
- * halasztott, a többi növendék a foglalásban marad. Ilyenkor a FlightLoggerben a foglalást nem
- * szabad sem lemondani, sem átírni (a többieké is), csak a növendéket kell kivenni belőle, és
- * áthelyezésnél neki új foglalást felvenni. A kivétel akkor kész, amikor a frissítés szerint a
- * növendék már nincs a foglaláson.
+ * halasztott, a többi növendék marad. A FlightLoggerben a növendék nem vehető ki a foglalásból
+ * (és a típusa sem írható át), ezért a közös foglalást le kell mondani, és a bent maradóknak újat
+ * felvenni ugyanarra az időre; áthelyezésnél a kiválónak is új foglalás kell. A régi foglalást
+ * tehát nem szabad átírni. A kiválás akkor kész, amikor a frissítés szerint a növendék már nincs
+ * a foglaláson (lemondták, vagy nincs rajta).
  */
 
 /** A rögzítési lista egy tétele a motor bemenetében. */

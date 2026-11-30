@@ -29,6 +29,18 @@ const pairBooking = (students: readonly string[]): ExistingBooking =>
     lessons: students.map((studentId) => ({ studentId, lectureId: 'L7', flightMinutes: 120 })),
   })
 const B1 = pairBooking(['n1', 'n2'])
+/** Az import után: a közös foglalás lemondva, a társ (n2) új, egynövendékes foglalása ugyanarra az időre. */
+const B1cancelled: ExistingBooking = { ...B1, status: 'CANCELLED' }
+const B3: ExistingBooking = existing('B3', {
+  start: at(THU, '10:00'),
+  end: at(THU, '15:00'),
+  flightStart: at(THU, '12:55'),
+  flightEnd: at(THU, '15:00'),
+  resourceId: 'p1',
+  instructorId: INSTRUCTOR,
+  participantIds: ['n2'],
+  lessons: [{ studentId: 'n2', lectureId: 'L7', flightMinutes: 120 }],
+})
 const slotA: Slot = { start: at(THU, '10:00'), end: at(THU, '15:00'), flightStart: at(THU, '10:50'), flightEnd: at(THU, '12:55'), resourceId: 'p1' }
 const slotD: Slot = { start: at(THU, '10:00'), end: at(THU, '15:00'), flightStart: at(THU, '12:55'), flightEnd: at(THU, '15:00'), resourceId: 'p1' }
 
@@ -84,32 +96,40 @@ describe('a rögzített csapattag halasztása (KBR-05, 9.7)', () => {
     expect(r.plannedCancels).toEqual([{ requestId: 'a', bookingId: 'B1', slot: expect.anything(), done: false, shared: true }])
   })
 
-  it('az import a közös foglalást nem mondja le, hanem a bent maradó növendékre írja át; a frissítés lezárja a kivételt', () => {
+  it('az import a közös foglalást lemondja, és a bent maradónak újra felveszi; a frissítés lezárja', () => {
     const deferred = normalizeChanges(planCancel(week(), 'a', 'B1'))
     const r = plan(inputOf(deferred))
     const entries = openImportEntries(r, deferred, [B1])
     expect(entries.map((e) => e.kind)).toEqual(['leave'])
-    const [b] = importBookingsFor(ctx, entries[0]!)
-    expect(b).toMatchObject({
+    // A FlightLoggerben a növendék nem vehető ki: előbb a közös foglalás lemondása, utána a társnak új,
+    // egynövendékes foglalás ugyanarra az időre.
+    const [cancel, recreate] = importBookingsFor(ctx, entries[0]!)
+    expect(cancel).toMatchObject({ id: 'cancel:B1', requestIds: ['a'], cancel: { bookingId: 'B1', from: { start: '10:00', end: '15:00' } } })
+    expect(cancel!.label).toContain('Teszt Aladár kiválik')
+    expect(recreate).toMatchObject({
       id: 'leave:B1',
-      requestIds: ['a'],
+      requestIds: ['d'],
       flType: 'Single student',
       students: [{ name: 'Teszt Dóra', lesson: 'III./4. Útvonal' }],
-      // A szkript ezzel ellenőrzi, hogy a kiváló növendék tényleg kikerült-e.
-      update: { bookingId: 'B1', full: true, from: { start: '10:00', end: '15:00' }, leaving: [{ name: 'Teszt Aladár' }] },
       // A bent maradó növendék ideje marad: közös kezdés, az ő repülése, közös vég.
       times: { briefing: { time: '10:00' }, start: { time: '12:55' }, end: { time: '15:00' }, debriefing: { time: '15:00' } },
     })
-    expect(b!.label).toContain('kivétel a közös foglalásból: Teszt Aladár')
-    expect(b!.cancel).toBeUndefined()
+    expect(recreate!.update).toBeUndefined()
+    expect(recreate!.cancel).toBeUndefined()
+    // A lemondás és az új foglalás ugyanakkor kezdődik: a szkript a lemondást veszi előre.
+    expect(cancel!.minutes.start).toBe(recreate!.minutes.start)
 
-    // A FlightLoggerben átírva (csak a társ maradt): a frissítés lezárja, és nincs több importtétel.
-    const after = plan(inputOf(deferred, [pairBooking(['n2'])]))
+    // A FlightLoggerben lemondva, és a társnak újra felvéve: a frissítés lezárja, a társ az új
+    // foglalásához kerül, és nincs több importtétel.
+    const after = plan(inputOf(deferred, [B1cancelled, B3]))
     expect(after.completedChanges).toEqual([{ requestId: 'a', kind: 'cancel', bookingId: 'B1' }])
+    expect(after.recordedInFlightLogger.map((l) => [l.requestId, l.bookingId])).toEqual([['d', 'B3']])
     const closed = applyCompletedChanges(deferred, after.completedChanges, NOW)
     expect(closed.flChanges).toEqual({})
     expect(closed.recording['d']).toBe('recorded')
-    expect(openImportEntries(plan(inputOf(closed, [pairBooking(['n2'])])), closed, [pairBooking(['n2'])])).toEqual([])
+    const again = plan(inputOf(closed, [B1cancelled, B3]))
+    expect(again.recordedInFlightLogger.map((l) => [l.requestId, l.bookingId])).toEqual([['d', 'B3']])
+    expect(openImportEntries(again, closed, [B1cancelled, B3])).toEqual([])
   })
 
   it('ha a közös foglaláson más is marad, aki nem a hét igénye, az átírás kézi teendő', () => {
@@ -173,7 +193,7 @@ describe('kockázatos csapattag: leválasztás és újratervezés (TRV-15, KBR-1
     const single = entries.find((e) => e.kind === 'single')!
     expect(single).toMatchObject({ proposal: { requestId: 'a' } })
     expect(single.kind === 'single' && single.update).toBeUndefined()
-    expect(entries.find((e) => e.kind === 'leave')).toMatchObject({ request: { id: 'd' }, leaving: ['a'], update: { bookingId: 'B1', full: true } })
+    expect(entries.find((e) => e.kind === 'leave')).toMatchObject({ request: { id: 'd' }, leaving: ['a'], cancel: { bookingId: 'B1' } })
 
     // Kiküldve: az új foglalás helye megjegyezve (FLI-08).
     const sent = markExported(accepted, [{ requestId: 'a', slot: p.slot }])
@@ -193,22 +213,23 @@ describe('kockázatos csapattag: leválasztás és újratervezés (TRV-15, KBR-1
     expect(half.proposals.find((x) => x.requestId === 'a')?.change).toMatchObject({ shared: true, created: true })
     expect(openImportEntries(half, sent, [B1, B2]).map((e) => e.kind)).toEqual(['leave'])
 
-    // Mindkettő kész: a frissítés lezárja az áthelyezést az új foglalással; nincs több importtétel.
-    const done = plan(inputOf(sent, [pairBooking(['n2']), B2]))
+    // Mindkettő kész (a közös lemondva, a társnak újra felvéve): a frissítés lezárja az áthelyezést az
+    // új foglalással; nincs több importtétel.
+    const done = plan(inputOf(sent, [B1cancelled, B3, B2]))
     expect(done.completedChanges).toEqual([{ requestId: 'a', kind: 'move', bookingId: 'B1', slot: expect.anything(), newBookingId: 'B2' }])
     expect(done.recordedInFlightLogger.map((l) => [l.requestId, l.bookingId]).sort()).toEqual([
       ['a', 'B2'],
-      ['d', 'B1'],
+      ['d', 'B3'],
     ])
     const closed = applyCompletedChanges(sent, done.completedChanges, NOW)
     expect(closed.flChanges).toEqual({})
     expect(closed.recordedBookings?.['a']).toBe('B2')
-    const again = plan(inputOf(closed, [pairBooking(['n2']), B2]))
+    const again = plan(inputOf(closed, [B1cancelled, B3, B2]))
     expect(again.recordedInFlightLogger.map((l) => [l.requestId, l.bookingId]).sort()).toEqual([
       ['a', 'B2'],
-      ['d', 'B1'],
+      ['d', 'B3'],
     ])
-    expect(openImportEntries(again, closed, [pairBooking(['n2']), B2])).toEqual([])
+    expect(openImportEntries(again, closed, [B1cancelled, B3, B2])).toEqual([])
   })
 
   it('újratervezés után a dilemmában halasztva: lemondás lesz belőle (a közös foglalásból kivétel)', () => {
