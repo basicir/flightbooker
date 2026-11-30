@@ -513,13 +513,48 @@ export function deferBooked(plan: WeekPlan, requestId: string, bookingId: string
 
 /**
  * A jelölés visszavonása: a foglalás marad, ahol a FlightLoggerben van (az áthelyezés kézi
- * döntése, illetve a halasztás is megszűnik).
+ * döntése, illetve a halasztás is megszűnik; az újratervezés utáni halasztás és csapatból
+ * kiválás is).
  */
 export function revertChange(plan: WeekPlan, requestId: string): WeekPlan {
   const change = plan.flChanges?.[requestId]
   const reverted = withChange(plan, requestId, undefined)
   if (!change) return reverted
-  return withoutPlacement(reverted, requestId, change.kind === 'cancel' ? ['defer'] : ['assign'])
+  return withoutPlacement(reverted, requestId, change.kind === 'cancel' ? ['defer', 'teamOff'] : ['assign', 'defer', 'teamOff'])
+}
+
+/**
+ * Újratervezés a héten (9.7, a hét közbeni figyelés „kockázatos” javaslatából): a FlightLogger-
+ * foglalás helye elengedve (áthelyezendő jelölés, célhely nélkül), és az igényt a motor rendes
+ * tervezett tételként helyezi el. Ha csak figyelmeztetéssel fér be, vagy sehol, a Dilemmáknál
+ * dönt az oktató (vállalás, csere, erőltetés, halasztás). `leaveTeam`: ezen a héten kiválik a közös
+ * briefing csapatból (`teamOff`, KBR-07), a csapat a többiekkel marad; a „Mégsem” ezt is visszavonja.
+ */
+export function planReplan(plan: WeekPlan, requestId: string, bookingId: string, leaveTeam: boolean): WeekPlan {
+  const marked = withoutPlacement(withChange(plan, requestId, { kind: 'move', bookingId }), requestId, ['assign', 'defer', 'standby', 'teamOff', 'avoidSlot'])
+  return leaveTeam ? { ...marked, decisions: [...marked.decisions, { kind: 'teamOff', requestId }] } : marked
+}
+
+/**
+ * A tervbe tett FlightLogger-jelölések összhangja a döntésekkel (minden módosítás után):
+ * - az áthelyezendő foglalás igényét halasztották (például az újratervezés dilemmájában): a
+ *   foglalást le kell mondani (a közös foglalásból kivenni);
+ * - a lemondás halasztás nélkül maradt (a halasztást visszavonták): a foglalás marad, a jelölés törlődik.
+ * Változás nélkül ugyanaz az objektum.
+ */
+export function normalizeChanges(plan: WeekPlan): WeekPlan {
+  const changes = plan.flChanges
+  if (!changes) return plan
+  const deferred = new Set(plan.decisions.filter((d) => d.kind === 'defer').map((d) => d.requestId))
+  let next: Record<string, NonNullable<WeekPlan['flChanges']>[string]> | undefined
+  for (const [requestId, c] of Object.entries(changes)) {
+    const fixed = c.kind === 'move' && deferred.has(requestId) ? { kind: 'cancel' as const, bookingId: c.bookingId } : c.kind === 'cancel' && !deferred.has(requestId) && !c.doneAt ? undefined : c
+    if (fixed === c) continue
+    next ??= { ...changes }
+    if (fixed) next[requestId] = fixed
+    else delete next[requestId]
+  }
+  return next ? { ...plan, flChanges: next } : plan
 }
 
 /**

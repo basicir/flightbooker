@@ -97,6 +97,8 @@ export function watchBadge(item: WatchItem) {
       return <Badge tone="warn">nincs a FlightLoggerben</Badge>
     case 'stillBooked':
       return <Badge tone="warn">még foglalva</Badge>
+    case 'leftInShared':
+      return <Badge tone="warn">közös foglalásban maradt</Badge>
   }
 }
 
@@ -109,13 +111,15 @@ export function watchSummary(item: WatchItem, tz: string): string {
       return `${team}${slotShort(item.from, tz)} → ${slotShort(item.to, tz)}${w}${item.leavesTeam ? ' (kiválva a csapatból)' : ''}`
     }
     case 'atRisk':
-      return `${slotShort(item.from, tz)}: a héten nincs jobb hely`
+      return `${slotShort(item.from, tz)}: a héten nincs tiszta hely${item.detached ? ' (a csapattal sem, egyénileg sem)' : ''}`
     case 'restore':
       return `halasztva → ${slotShort(item.to, tz)}${item.weather ? ` (${watchWeatherText(item.weather)} idő)` : ''}`
     case 'missing':
       return `rögzítettnek jelölted (${slotShort(item.slot, tz)}), de nem találom`
     case 'stillBooked':
       return `halasztva, de a FlightLoggerben még foglalva (${slotShort(item.slot, tz)})`
+    case 'leftInShared':
+      return `máshol van a foglalása, de a közös foglalásban is szerepel (${slotShort(item.slot, tz)})`
   }
 }
 

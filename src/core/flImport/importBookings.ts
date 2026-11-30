@@ -446,7 +446,9 @@ function extraTheorySiblings(request: BookingRequest, known: string, from: Slot,
  *   Egy foglalást csak egy tétel írhat át (időrendben az első); a többi újat kap. Ha a foglalás
  *   a frissítés szerint már nincs meg, új foglalás;
  * - lemondás: a tervbe tett lemondás, és az átírás miatt fölöslegessé vált foglalás (amelynek
- *   minden igénye máshová került).
+ *   minden igénye máshová került);
+ * - közös foglalásból kiváló igény (KBR-13): áthelyezésnél új foglalás, a régi foglalásból
+ *   a kivétel kézi teendő (a csomagba nem kerül, mert a foglalás a többieké is).
  * Több növendékes extra elméletnél a növendékenkénti foglalásokat a pillanatképből keresi.
  */
 export function openImportEntries(
@@ -457,7 +459,9 @@ export function openImportEntries(
   const reqOf = new Map(plan.requests.map((r) => [r.id, r]))
   const isMove = (p: Proposal): boolean => p.change?.kind === 'move'
   const open = (p: Proposal): boolean => !p.standby && (isMove(p) || (!p.change && (plan.recording[p.requestId] ?? 'planned') !== 'recorded'))
-  const moveOf = (p: Proposal): ImportUpdate | undefined => (p.change?.kind === 'move' && p.change.from ? { bookingId: p.change.bookingId, from: p.change.from } : undefined)
+  // A közös foglalásból kiváló igény új foglalást kap: a régit nem írjuk át, mert a többieké is (KBR-13).
+  const moveOf = (p: Proposal): ImportUpdate | undefined =>
+    p.change?.kind === 'move' && p.change.from && !p.change.shared ? { bookingId: p.change.bookingId, from: p.change.from } : undefined
   const unitOf = new Map<string, { readonly team: PlannedTeam; readonly unit: TeamUnit }>()
   for (const t of result.teams) if (t.state === 'placed') for (const u of t.units) for (const id of u.requestIds) unitOf.set(id, { team: t, unit: u })
 
@@ -532,10 +536,11 @@ export function openImportEntries(
     claimed.add(bookingId)
     entries.push({ entry: { kind: 'cancel', request, requestIds: [...holders], bookingId, slot: from.slot, planned: false }, start: toMs(from.slot.start) })
   }
-  // Tervbe tett lemondások (még el nem végzettek); extra elméletnél növendékenként.
+  // Tervbe tett lemondások (még el nem végzettek); extra elméletnél növendékenként. A közös
+  // foglalásból csak a növendéket kell kivenni (a többieké marad): azt a szkript nem végzi el.
   for (const c of result.plannedCancels ?? []) {
     const request = reqOf.get(c.requestId)
-    if (c.done || !request || claimed.has(c.bookingId)) continue
+    if (c.done || c.shared || !request || claimed.has(c.bookingId)) continue
     const ids =
       request.kind === 'theory' && theoryTypeOf(request) === 'extraTheory' && request.studentIds.length > 1
         ? [...new Set(extraTheorySiblings(request, c.bookingId, c.slot, bookings).values())]

@@ -52,6 +52,14 @@ export type PlannedChange =
       readonly doneAt?: IsoDateTime
     }
 
+/**
+ * Kiválás közös foglalásból (KBR-13, KBR-10, 9.7): a többnövendékes repülés egy növendéke áthelyezendő vagy
+ * halasztott, a többi növendék a foglalásban marad. Ilyenkor a FlightLoggerben a foglalást nem
+ * szabad sem lemondani, sem átírni (a többieké is), csak a növendéket kell kivenni belőle, és
+ * áthelyezésnél neki új foglalást felvenni. A kivétel akkor kész, amikor a frissítés szerint a
+ * növendék már nincs a foglaláson.
+ */
+
 /** A rögzítési lista egy tétele a motor bemenetében. */
 export interface RecordedEntry {
   readonly requestId: string
@@ -93,10 +101,21 @@ export interface LinkResult {
   readonly superseded: readonly string[]
   /** Halasztott igény, amelynek a foglalása még megvan (és még nem kezdődött el). */
   readonly deferredStillBooked: readonly BookingLink[]
-  /** Áthelyezendőnek jelölt igény; `from`: a foglalás mostani helye (ha még megvan). */
-  readonly plannedMoves: ReadonlyArray<{ readonly requestId: string; readonly bookingId: string; readonly from?: Slot }>
-  /** Tervbe tett lemondás; `done`: az oktató jelezte, hogy lemondta, a frissítés még nem hozta le. */
-  readonly plannedCancels: ReadonlyArray<{ readonly requestId: string; readonly bookingId: string; readonly slot: Slot; readonly done: boolean }>
+  /**
+   * Áthelyezendőnek jelölt igény; `from`: a foglalás mostani helye (ha még megvan). `shared`: a
+   * foglalás többnövendékes, és más növendék benne marad (KBR-13).
+   */
+  readonly plannedMoves: ReadonlyArray<{ readonly requestId: string; readonly bookingId: string; readonly from?: Slot; readonly shared?: true }>
+  /**
+   * Tervbe tett lemondás; `done`: az oktató jelezte, hogy lemondta, a frissítés még nem hozta le.
+   * `shared`: nem a foglalást kell lemondani, csak a növendéket kivenni belőle.
+   */
+  readonly plannedCancels: ReadonlyArray<{ readonly requestId: string; readonly bookingId: string; readonly slot: Slot; readonly done: boolean; readonly shared?: true }>
+  /**
+   * Közös (többnövendékes) foglalásban maradt növendék, akinek az igénye már egy másik foglalásé
+   * (például kiválva máshová került, de a régiből nem vették ki).
+   */
+  readonly leftInShared: readonly BookingLink[]
   /** A frissítés szerint már elvégzett tervbe tett változtatások (a tervezetből törölhetők). */
   readonly completedChanges: ReadonlyArray<{ readonly requestId: string; readonly kind: PlannedChange['kind']; readonly bookingId: string; readonly slot?: Slot }>
 }
@@ -162,6 +181,12 @@ export function linkBookings(input: LinkInput): LinkResult {
     const seat = seatOf(b, request)
     return seat !== '*' && !taken.has('*') && !taken.has(seat)
   }
+  /**
+   * A növendék még a foglaláson van-e: többnövendékes repülésnél a kivett növendék foglalása
+   * már nem az övé (a többieké megmarad); más foglalásnál nincs mit nézni.
+   */
+  const seatedOn = (b: ExistingBooking, request: BookingRequest): boolean =>
+    seatOf(b, request) === '*' || (bookingStudentIds(b) ?? []).includes(seatOf(b, request))
   const claim = (b: ExistingBooking, request: BookingRequest): void => {
     const taken = claims.get(b.id) ?? new Set<string>()
     taken.add(seatOf(b, request))
@@ -247,12 +272,16 @@ export function linkBookings(input: LinkInput): LinkResult {
   const plannedMoves: Array<LinkResult['plannedMoves'][number]> = []
   const plannedCancels: Array<LinkResult['plannedCancels'][number]> = []
   const completedChanges: Array<LinkResult['completedChanges'][number]> = []
+  /** Foglalásonként a kiváló (áthelyezendő vagy halasztott) igények növendékei. */
+  const leaving = new Map<string, Set<string>>()
   for (const c of [...(input.changes ?? [])].sort((a, b) => a.requestId.localeCompare(b.requestId))) {
     const request = requestById.get(c.requestId)
     if (!request || changed.has(request.id)) continue
     changed.add(request.id)
     const b = byBookingId.get(c.bookingId)
-    const current = b && isFree(b, request) ? b : undefined
+    // A közös foglalásból már kivett növendéknek ott nincs foglalása (a többieké megmaradt).
+    const current = b && isFree(b, request) && seatedOn(b, request) ? b : undefined
+    if (current) leaving.set(current.id, new Set([...(leaving.get(current.id) ?? []), seatOf(current, request)]))
     if (c.kind === 'move') {
       // A terv szerinti hely csak a tervezés után ismert; ott dől el, hogy kell-e még átírni.
       if (current) supersede(current, request)
@@ -267,6 +296,19 @@ export function linkBookings(input: LinkInput): LinkResult {
     supersede(current, request)
     plannedCancels.push({ requestId: request.id, bookingId: current.id, slot: bookingSlotFor(current, request), done: c.doneAt !== undefined && generatedMs < toMs(c.doneAt) })
   }
+  // Kiválás közös foglalásból: más növendék is marad benne (KBR-13).
+  const isShared = (bookingId: string): boolean => {
+    const b = byBookingId.get(bookingId)
+    const out = leaving.get(bookingId)
+    if (!b || b.type !== 'multiStudent' || !out || out.has('*')) return false
+    return (bookingStudentIds(b) ?? []).some((id) => !out.has(id))
+  }
+  plannedMoves.forEach((m, i) => {
+    if (m.from && isShared(m.bookingId)) plannedMoves[i] = { ...m, shared: true }
+  })
+  plannedCancels.forEach((c, i) => {
+    if (isShared(c.bookingId)) plannedCancels[i] = { ...c, shared: true }
+  })
   // A kész lemondás igénye halasztott marad (a tervezet ezt rögzíti), ezért nem ismerjük fel újra.
   const handled = new Set([...plannedMoves.map((m) => m.requestId), ...plannedCancels.map((m) => m.requestId), ...completedChanges.map((m) => m.requestId)])
 
@@ -284,7 +326,7 @@ export function linkBookings(input: LinkInput): LinkResult {
   for (const x of entries) {
     const { entry, request, stale } = x
     const known = entry.bookingId ? byBookingId.get(entry.bookingId) : undefined
-    if (known && isFree(known, request) && (!stale || atSlot(request, entry.slot)(known))) {
+    if (known && isFree(known, request) && seatedOn(known, request) && (!stale || atSlot(request, entry.slot)(known))) {
       links.push(link(request, known, 'id', entry.slot))
       continue
     }
@@ -330,7 +372,25 @@ export function linkBookings(input: LinkInput): LinkResult {
     if (found) stillBooked.push(link(request, found, 'lecture'))
   }
 
-  return { links, pending, missing, cancelled: cancelled.sort(), superseded: [...superseded].sort(), deferredStillBooked: stillBooked, plannedMoves, plannedCancels, completedChanges }
+  // 4. Közös foglalásban maradt növendék (KBR-13): az igénye már egy másik foglalásé, de a
+  // többnövendékes foglalásban még ugyanazzal a feladattal szerepel.
+  const elsewhere = new Map(links.map((l) => [l.requestId, l.bookingId]))
+  const leftInShared: BookingLink[] = []
+  for (const b of active) {
+    if (b.type !== 'multiStudent' || b.instructorId !== me || toMs(b.start) < generatedMs) continue
+    const taken = claims.get(b.id)
+    if (taken?.has('*')) continue
+    for (const studentId of bookingStudentIds(b) ?? []) {
+      const lectureId = bookingLessonOf(b, studentId)?.lectureId
+      if (taken?.has(studentId) || !lectureId) continue
+      const request = input.requests.find(
+        (r) => r.kind !== 'theory' && r.studentIds.length === 1 && r.studentIds[0] === studentId && r.lectureId === lectureId && elsewhere.has(r.id) && elsewhere.get(r.id) !== b.id,
+      )
+      if (request) leftInShared.push({ requestId: request.id, bookingId: b.id, slot: bookingSlotFor(b, request), recorded: false, how: 'lecture', moved: false })
+    }
+  }
+
+  return { links, pending, missing, cancelled: cancelled.sort(), superseded: [...superseded].sort(), deferredStillBooked: stillBooked, plannedMoves, plannedCancels, completedChanges, leftInShared }
 }
 
 /** A tervezés pillanatképe az áthelyezett foglalások régi helye nélkül. */

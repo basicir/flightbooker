@@ -4,8 +4,8 @@ import type { IsoDateTime } from '../model/time'
 import { MINUTE_MS, toMs } from '../time/zoned'
 import { MARGINAL_RAW } from '../weather/rating'
 import { linkBookings, withoutSuperseded } from './bookingLink'
-import { PlanningContext, type Evaluation, type Times } from './context'
-import { deferredRequestIds, differences, effectiveChanges, type PlanInput } from './plan'
+import { HARD_CODE_LABELS, PlanningContext, type Evaluation, type Times } from './context'
+import { deferredRequestIds, differences, effectiveChanges, warningSeverity, type PlanInput } from './plan'
 import { criteriaFor } from './scoring'
 import { trialPlan, withoutDeferral } from './trial'
 import { betterTeamCandidate, flightLoggerTeams, teamCandidates, type ActiveTeam, type TeamCandidate } from './teams'
@@ -25,7 +25,12 @@ import { betterTeamCandidate, flightLoggerTeams, teamCandidates, type ActiveTeam
  *   máshol pedig repülhető, és az időjárás részpontja (a távolság szerinti megbízhatósággal) legalább
  *   `WATCH_MIN_WEATHER_GAIN`-nel jobb. A „sokkal jobb lett az idő” így csak akkor mozdít, ha a
  *   mostani hely kockázatos; jó helyen lévő foglalást nem mozgat.
- * - **Kockázat:** a sürgős esetben nincs tiszta hely a héten: lemondás és halasztás, vagy marad.
+ * - **Kockázat:** a sürgős esetben nincs tiszta hely a héten. A javaslat megmutatja a legközelebbi
+ *   lehetőséget és ami ott akadályoz; a választás: újratervezés (a foglalás helye elengedve, a motor
+ *   tervezi, figyelmeztetésnél a Dilemmáknál dönt az oktató; csapattagnál leválasztással), halasztás,
+ *   vagy marad.
+ * - **Közös foglalásban maradt:** a többnövendékes foglalásból kivált növendék a régiben is
+ *   szerepel még (KBR-13): onnan ki kell venni.
  * - **Visszahozás:** ha a halasztás nélkül a motor a következő `WATCH_RESTORE_DAYS` napban (a
  *   megbízható előrejelzés távján, 7.4) tiszta helyre tenné a halasztott igényt (TRV-17),
  *   repülésnél repülhető időre. A még nem rögzített tervezett igények ehhez a motor szabályai
@@ -89,6 +94,15 @@ export type WatchItem =
       readonly from: Slot
       readonly reasons: readonly string[]
       readonly weather?: WatchWeather
+      /**
+       * A közös briefing csapatból kiválva vizsgálta, mert a csapat egyben sehol nem fér be;
+       * `teamId`: a terv csapata (ha a FlightLoggerben közös kezdéssel vették fel, nincs).
+       */
+      readonly detached?: { readonly teamId?: string }
+      /** A legközelebbi lehetőség és ami ott akadályoz (figyelmeztetés vagy nem repülhető idő). */
+      readonly closest?: { readonly slot: Slot; readonly reasons: readonly string[] }
+      /** Ha figyelmeztetéssel sem fér be sehol: a kizáró akadályok összesítve. */
+      readonly blockers?: string
     }
   | {
       readonly kind: 'restore'
@@ -104,6 +118,8 @@ export type WatchItem =
   /** `cancelled`: a foglalást a FlightLoggerben lemondták (nem csak nem található). */
   | { readonly kind: 'missing'; readonly requestId: string; readonly slot: Slot; readonly cancelled?: true }
   | { readonly kind: 'stillBooked'; readonly requestId: string; readonly bookingId: string; readonly slot: Slot }
+  /** Közös (többnövendékes) foglalásban maradt, pedig az igénye már máshol van (KBR-13). */
+  | { readonly kind: 'leftInShared'; readonly requestId: string; readonly bookingId: string; readonly slot: Slot }
 
 export interface WatchDismissal {
   readonly requestId: string
@@ -185,7 +201,7 @@ const bestOf = (list: readonly Evaluation[]): Evaluation | undefined => (list.le
 
 const samePlace = (a: Times, b: Times): boolean => a.flightStartMs === b.flightStartMs && a.resourceId === b.resourceId && a.classroomId === b.classroomId
 
-const ORDER: Readonly<Record<WatchItem['kind'], number>> = { move: 0, atRisk: 0, missing: 1, stillBooked: 2, restore: 4 }
+const ORDER: Readonly<Record<WatchItem['kind'], number>> = { move: 0, atRisk: 0, missing: 1, stillBooked: 2, leftInShared: 2, restore: 4 }
 const rank = (i: WatchItem): number => (i.kind === 'move' && !i.urgent ? 3 : ORDER[i.kind])
 const startOf = (i: WatchItem): string => (i.kind === 'move' || i.kind === 'atRisk' ? i.from.start : i.kind === 'restore' ? i.to.start : i.slot.start)
 
@@ -204,6 +220,7 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
     if (slot && (cancelled.has(id) || !dismissed(id, 'missing', slot.start))) items.push({ kind: 'missing', requestId: id, slot, ...(cancelled.has(id) ? { cancelled: true as const } : {}) })
   }
   for (const s of base.deferredStillBooked) items.push({ kind: 'stillBooked', requestId: s.requestId, bookingId: s.bookingId, slot: s.slot })
+  for (const s of base.leftInShared) items.push({ kind: 'leftInShared', requestId: s.requestId, bookingId: s.bookingId, slot: s.slot })
 
   const linked = linkBookings({ snapshot: input.snapshot, requests: input.requests, recorded: input.recorded ?? [], deferred: deferredRequestIds(input), changes: effectiveChanges(input) })
   const nowMs = Math.max(toMs(input.snapshot.generatedAt), input.options?.now ? toMs(input.options.now) : Number.NEGATIVE_INFINITY)
@@ -256,10 +273,14 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
     ctx.place({ request, times: ctx.timesOfSlot(p.slot), standby: true, ...(p.pairedRequestId ? { pairedRequestId: p.pairedRequestId } : {}) })
   }
 
-  /** Az igény tiszta helyei a héten, legkorábban a figyelmeztetési idő után. */
-  const cleanSlots = (request: BookingRequest): Evaluation[] => {
+  /**
+   * Az igény kizáró akadály nélküli helyei a héten, legkorábban a figyelmeztetési idő után:
+   * tisztán, illetve csak jóváhagyandó figyelmeztetéssel (a legközelebbi lehetőséghez).
+   */
+  const candidateSlots = (request: BookingRequest): { readonly clean: Evaluation[]; readonly warned: Evaluation[] } => {
     const anchors = ctx.anchorsFor(request)
-    const result: Evaluation[] = []
+    const clean: Evaluation[] = []
+    const warned: Evaluation[] = []
     for (const r of ctx.resourcesFor(request)) {
       const extra = r.resourceId ? ctx.gapAnchorsFor(request, r.resourceId) : []
       const list = extra.length > 0 ? [...new Set([...anchors, ...extra])].sort((a, b) => a - b) : anchors
@@ -267,10 +288,30 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
         const times = ctx.timesAt(request, anchor, r.resourceId, r.classroomId)
         if (times.startMs < noticeMs) continue
         const e = ctx.evaluateCandidate(request, times)
-        if (e && !e.needsApproval) result.push(e)
+        if (e) (e.needsApproval ? warned : clean).push(e)
       }
     }
-    return result
+    return { clean, warned }
+  }
+
+  /**
+   * Miért nincs tiszta hely (a „kockázatos” javaslathoz): a legközelebbi lehetőség és ami ott
+   * akadályoz. Előbb a tiszta, de nem repülhető idejű hely, aztán a legenyhébb figyelmeztetéses;
+   * ha ilyen sincs, a kizáró akadályok összesítése.
+   */
+  const whyNoPlace = (request: BookingRequest, clean: readonly Evaluation[], warned: readonly Evaluation[]): { closest?: { slot: Slot; reasons: string[] }; blockers?: string } => {
+    const unflyable = bestOf(clean.filter((e) => weatherOf(e) === 'unflyable'))
+    if (unflyable) return { closest: { slot: ctx.slotOf(unflyable.times, request), reasons: ['az előrejelzés szerint nem repülhető idő'] } }
+    if (warned.length > 0) {
+      const least = Math.min(...warned.map(warningSeverity))
+      const mildest = bestOf(warned.filter((e) => warningSeverity(e) === least))!
+      return { closest: { slot: ctx.slotOf(mildest.times, request), reasons: [...new Set(mildest.warnings.filter((w) => APPROVAL.has(w.kind)).map((w) => w.message))] } }
+    }
+    const d = ctx.diagnoseNoSlot(request)
+    if (d.kind === 'noResource') return { blockers: 'nincs hozzá engedélyezett aktív gép, szimulátor vagy terem' }
+    if (d.kind === 'noTime') return { blockers: 'a héten egyik napon sem fér a nyitvatartás és a munkaidő metszetébe' }
+    if (d.counts.length === 0) return {}
+    return { blockers: d.counts.map(([code, n]) => `${HARD_CODE_LABELS[code]} (${n}×)`).join('; ') }
   }
   const criteria = (r: BookingRequest) => criteriaFor(r.kind, true)
 
@@ -297,8 +338,9 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
     if (!detach && dismissed(request.id, urgent ? 'problem' : 'improve', b.slot.start)) return
 
     ctx.unplace(request.id)
-    const options = cleanSlots(request).filter((e) => !samePlace(e.times, currentTimes))
-    ctx.place({ request, times: currentTimes, standby: false, keep: 'start' })
+    const found = candidateSlots(request)
+    const options = found.clean.filter((e) => !samePlace(e.times, currentTimes))
+    const warned = found.warned.filter((e) => !samePlace(e.times, currentTimes))
 
     let target: Evaluation | undefined
     if (urgent) {
@@ -314,10 +356,24 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
     } else {
       target = bestOf(options.filter((e) => weatherOf(e) === 'flyable' && weatherSub(e) - weatherSub(current) >= WATCH_MIN_WEATHER_GAIN))
     }
+    // A kockázat indoklása még a régi hely nélkül (a diagnózis a többi helyet nézi).
+    const why = !target && urgent ? whyNoPlace(request, options, warned) : undefined
+    ctx.place({ request, times: currentTimes, standby: false, keep: 'start' })
 
     const reasons = urgent ? problems : [`A foglalás idejére ${WEATHER_TEXT[weatherNow!]} az idő az előrejelzés szerint.`]
     if (!target) {
-      if (urgent) items.push({ kind: 'atRisk', requestId: request.id, bookingId: b.bookingId, from: b.slot, reasons, ...(weatherNow ? { weather: weatherNow } : {}) })
+      if (urgent)
+        items.push({
+          kind: 'atRisk',
+          requestId: request.id,
+          bookingId: b.bookingId,
+          from: b.slot,
+          reasons,
+          ...(weatherNow ? { weather: weatherNow } : {}),
+          ...(detach ? { detached: detach.teamId !== undefined ? { teamId: detach.teamId } : {} } : {}),
+          ...(why?.closest ? { closest: why.closest } : {}),
+          ...(why?.blockers ? { blockers: why.blockers } : {}),
+        })
       return
     }
     const diff = differences(target, current, criteria(request), input.settings.weights)
@@ -491,6 +547,7 @@ export function dismissalOf(item: WatchItem): { readonly kind: WatchDismissal['k
     case 'missing':
       return { kind: 'missing', from: item.slot.start }
     case 'stillBooked':
+    case 'leftInShared':
       return undefined
   }
 }

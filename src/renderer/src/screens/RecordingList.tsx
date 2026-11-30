@@ -1,7 +1,7 @@
-import { acceptPlan, completeMove, deferBooked, dismissWatch, markCancelled, planCancel, planMove, planTeamMove, removeFromTeam, replanRequest, restoreDeferred, revertChange, setRecordingStatus, teamsOf, type RecordingStatus } from '@core/draft/weekPlan'
+import { acceptPlan, completeMove, deferBooked, dismissWatch, markCancelled, planCancel, planMove, planReplan, planTeamMove, removeFromTeam, replanRequest, restoreDeferred, revertChange, setRecordingStatus, teamsOf, type RecordingStatus } from '@core/draft/weekPlan'
 import { dismissalOf, watchWeatherText, WATCH_NOTICE_MINUTES, type WatchItem } from '@core/engine/weekWatch'
 import { CapacityNotice } from '../components/openings'
-import type { BookedInFlightLogger, PlannedTeam, PlanResult, Proposal, TeamUnit } from '@core/model/planning'
+import type { BookedInFlightLogger, PlannedTeam, PlanResult, Proposal, Slot, TeamUnit } from '@core/model/planning'
 import { localParts, toMs } from '@core/time/zoned'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { applyReceipt, importBookingsFor, importPackageText, openImportEntries, parseReceipt, type ImportEntry } from '@core/flImport/importBookings'
@@ -163,6 +163,10 @@ export function RecordingList() {
     ...proposalRows,
     ...result.recordedInFlightLogger.map((b): Row => ({ kind: 'booked', b, start: b.slot.start })),
     ...result.plannedCancels.map((c): Row => ({ kind: 'cancel', c, start: c.slot.start })),
+    // Az elengedett foglalás a régi helyén látszik, amíg a Dilemmáknál el nem dől, hová kerül.
+    ...result.plannedMoves
+      .filter((m) => !result.proposals.some((p) => p.requestId === m.requestId && !p.standby))
+      .flatMap((m): Row[] => (m.from ? [{ kind: 'released', m, from: m.from, start: m.from.start }] : [])),
   ].sort((a, b) => toMs(a.start) - toMs(b.start))
   const proposals = result.proposals
   const warningCount = result.proposals.reduce((n, p) => n + p.warnings.length, 0) + result.warnings.length
@@ -243,7 +247,15 @@ export function RecordingList() {
           <span className="rec-title">
             <strong>{w.students || '–'}</strong>
             <span className="small muted">{[w.detail, resourceLabel(bundle, p.slot.resourceId ?? p.slot.classroomId)].filter(Boolean).join(' · ')}</span>
-            {change.from ? (
+            {change.from && change.shared ? (
+              <>
+                <MoveDates from={change.from} to={p.slot} bundle={bundle} tz={timezone} />
+                <span className="small">
+                  Közös (többnövendékes) foglalásból válik ki. A FlightLoggerben <strong>vegyél fel neki új foglalást ide</strong>, és a régi foglalásból{' '}
+                  <strong>csak őt vedd ki</strong>: a többi növendék benne marad, ezért a régit ne írd át és ne mondd le.
+                </span>
+              </>
+            ) : change.from ? (
               <>
                 <MoveDates from={change.from} to={p.slot} bundle={bundle} tz={timezone} />
                 <span className="small muted">A FlightLoggerben a meglévő foglalást írd át az új helyre, ne vegyél fel újat.</span>
@@ -253,10 +265,16 @@ export function RecordingList() {
             )}
           </span>
           <span className="rec-actions">
-            <Badge tone="warn">áthelyezendő a FlightLoggerben</Badge>
+            <Badge tone="warn">{change.shared ? 'új foglalás + kivétel a közösből' : 'áthelyezendő a FlightLoggerben'}</Badge>
             {importButton(k, importEntriesOf([p.requestId]))}
-            <Button small variant="primary" onClick={() => app.updatePlan((plan) => completeMove(plan, p.requestId, p.slot, nowIso()))} title="A FlightLoggerben átírtam a foglalást erre a helyre">
-              Áthelyeztem a FlightLoggerben
+            <Button
+              small
+              variant="primary"
+              // A közös foglalásból kivált igény új foglalását a frissítés párosítja (a régi azonosító a többieké).
+              onClick={() => app.updatePlan((plan) => completeMove(plan, p.requestId, p.slot, nowIso(), change.shared ? null : undefined))}
+              title={change.shared ? 'A FlightLoggerben felvettem az új foglalást, és a közösből kivettem' : 'A FlightLoggerben átírtam a foglalást erre a helyre'}
+            >
+              {change.shared ? 'Kész a FlightLoggerben' : 'Áthelyeztem a FlightLoggerben'}
             </Button>
             <Button small variant="ghost" onClick={() => app.updatePlan((plan) => revertChange(plan, p.requestId))} title="A foglalás marad, ahol a FlightLoggerben van">
               Mégsem
@@ -274,6 +292,39 @@ export function RecordingList() {
     )
   }
 
+  /**
+   * Újratervezésre elengedett FlightLogger-foglalás (9.7), amelynek a motor még nem talált helyet:
+   * a Dilemmáknál dől el (vállalás, csere, erőltetés, halasztás). Addig a FlightLoggerben nincs teendő.
+   */
+  const releasedRow = (m: PlanResult['plannedMoves'][number], from: Slot) => {
+    const w = who(m.requestId)
+    return (
+      <article key={`rel:${m.requestId}`} className="rec-item fl-change">
+        <header className="rec-head">
+          <span className="rec-time">
+            {timeOf(from.start, timezone)}–{timeOf(from.end, timezone)}
+          </span>
+          <span className="rec-title">
+            <strong>{w.students || '–'}</strong>
+            <span className="small muted">{[w.detail, resourceLabel(bundle, from.resourceId ?? from.classroomId)].filter(Boolean).join(' · ')}</span>
+            <span className="small">
+              Újratervezés alatt: a héten nincs tiszta helye, ezért a Dilemmáknál döntesz róla. Addig a FlightLoggerben ne módosíts{m.shared ? ' (közös foglalás: a többi növendék benne marad)' : ''}.
+            </span>
+          </span>
+          <span className="rec-actions">
+            <Badge tone="warn">dilemmára vár</Badge>
+            <Button small variant="primary" onClick={() => app.navigate('dilemmas')}>
+              Dilemmák →
+            </Button>
+            <Button small variant="ghost" onClick={() => app.updatePlan((plan) => revertChange(plan, m.requestId))} title="Az újratervezés visszavonása: a foglalás marad, ahol a FlightLoggerben van">
+              Mégsem
+            </Button>
+          </span>
+        </header>
+      </article>
+    )
+  }
+
   /** Tervbe tett lemondás (9.7): a FlightLogger-foglalást le kell mondani; az igény halasztott. */
   const cancelRow = (c: PlanResult['plannedCancels'][number]) => {
     const w = who(c.requestId)
@@ -287,18 +338,29 @@ export function RecordingList() {
             <strong>{w.students || '–'}</strong>
             <span className="small muted">{[w.detail, resourceLabel(bundle, c.slot.resourceId ?? c.slot.classroomId)].filter(Boolean).join(' · ')}</span>
             <span className="small">
-              {c.done ? 'Lemondtad; a következő frissítés megerősíti.' : 'A következő hétre halasztva a tervben: a FlightLoggerben ezt a foglalást mondd le.'}
+              {c.shared
+                ? c.done
+                  ? 'Kivetted a közös foglalásból; a következő frissítés megerősíti.'
+                  : 'A következő hétre halasztva a tervben. Ez közös (többnövendékes) foglalás: a FlightLoggerben csak őt vedd ki belőle, a többi növendék marad – a foglalást ne mondd le.'
+                : c.done
+                  ? 'Lemondtad; a következő frissítés megerősíti.'
+                  : 'A következő hétre halasztva a tervben: a FlightLoggerben ezt a foglalást mondd le.'}
             </span>
           </span>
           <span className="rec-actions">
             {c.done ? (
-              <Badge tone="ok">✓ lemondva</Badge>
+              <Badge tone="ok">{c.shared ? '✓ kivéve' : '✓ lemondva'}</Badge>
             ) : (
               <>
-                <Badge tone="warn">lemondandó a FlightLoggerben</Badge>
+                <Badge tone="warn">{c.shared ? 'kiveendő a közös foglalásból' : 'lemondandó a FlightLoggerben'}</Badge>
                 {importButton(`cnc:${c.requestId}`, importEntriesOf([c.requestId]).filter((e) => e.kind === 'cancel'))}
-                <Button small variant="primary" onClick={() => app.updatePlan((plan) => markCancelled(plan, c.requestId, nowIso()))} title="A FlightLoggerben lemondtam a foglalást">
-                  Lemondtam a FlightLoggerben
+                <Button
+                  small
+                  variant="primary"
+                  onClick={() => app.updatePlan((plan) => markCancelled(plan, c.requestId, nowIso()))}
+                  title={c.shared ? 'A FlightLoggerben kivettem a közös foglalásból' : 'A FlightLoggerben lemondtam a foglalást'}
+                >
+                  {c.shared ? 'Kivettem a FlightLoggerben' : 'Lemondtam a FlightLoggerben'}
                 </Button>
               </>
             )}
@@ -629,6 +691,7 @@ export function RecordingList() {
                 {dayRows.map((row) => {
                   if (row.kind === 'booked') return bookedRow(row.b)
                   if (row.kind === 'cancel') return cancelRow(row.c)
+                  if (row.kind === 'released') return releasedRow(row.m, row.from)
                   if (row.kind === 'unit') return unitRow(row.team, row.unit, row.members)
                   if (row.kind === 'unitChange') return unitChangeRow(row.team, row.unit, row.members)
                   if (row.p.change) return changeRow(row.p, row.p.change)
@@ -768,6 +831,8 @@ type Row =
   | { readonly kind: 'unitChange'; readonly team: PlannedTeam; readonly unit: TeamUnit; readonly members: readonly Proposal[]; readonly start: string }
   | { readonly kind: 'booked'; readonly b: BookedInFlightLogger; readonly start: string }
   | { readonly kind: 'cancel'; readonly c: PlanResult['plannedCancels'][number]; readonly start: string }
+  /** Újratervezésre elengedett foglalás, amelynek a motor még nem talált helyet (dilemma vár rá). */
+  | { readonly kind: 'released'; readonly m: PlanResult['plannedMoves'][number]; readonly from: Slot; readonly start: string }
 
 /**
  * A hét közbeni figyelés javaslatai (TRV-15), egyenként elfogadhatóan. Az elfogadás csak a
@@ -871,19 +936,30 @@ function WatchSection(props: { items: readonly WatchItem[] }) {
           )
         }
         if (item.kind === 'atRisk') {
+          const detached = item.detached !== undefined
           return (
             <article key={k} className="rec-item watch-item warn">
               <header className="rec-head">
                 <span className="rec-title">
                   <span>
                     {watchBadge(item)} {title}
+                    {detached && <Badge tone="warn">közös briefing csapat tagja</Badge>}
                   </span>
                   <span className="small">
-                    {slotLine(item.from, bundle, timezone)} – a héten nincs tiszta hely, ahová áttehetném{item.weather === 'unflyable' || item.weather === 'marginal' ? ' repülhető idővel' : ''}.
+                    {slotLine(item.from, bundle, timezone)} – a héten nincs tiszta hely, ahová áttehetném{item.weather === 'unflyable' || item.weather === 'marginal' ? ' repülhető idővel' : ''}
+                    {detached ? ': a csapattal együtt sem, és kiválva, egyénileg sem' : ''}.
                   </span>
                 </span>
                 <span className="rec-actions">
-                  <Button variant="defer" small onClick={() => app.updatePlan((p) => planCancel(p, item.requestId, item.bookingId))} title="Az igény a következő hétre kerül; a FlightLoggerben a lenti listából mondod le">
+                  <Button
+                    small
+                    variant="primary"
+                    onClick={() => app.updatePlan((p) => planReplan(p, item.requestId, item.bookingId, item.detached?.teamId !== undefined))}
+                    title={`${detached ? 'Kiválik a közös briefing csapatból (a többiek maradnak), és ' : ''}a FlightLogger-foglalás helyét elengedem: a motor a héten új helyet keres neki. Ha csak figyelmeztetéssel fér be (vagy sehol), a Dilemmáknál döntesz: vállalás, csere, erőltetés vagy halasztás. A FlightLoggerben a lenti listából viszed át.`}
+                  >
+                    {detached ? 'Leválasztás és újratervezés' : 'Újratervezés a héten'}
+                  </Button>
+                  <Button variant="defer" small onClick={() => app.updatePlan((p) => planCancel(p, item.requestId, item.bookingId))} title="Az igény a következő hétre kerül; a FlightLoggerben a lenti listából mondod le (közös foglalásból csak őt veszed ki)">
                     Halasztás a foglalási tervbe
                   </Button>
                   <Button small variant="ghost" onClick={() => keep(item)}>
@@ -896,6 +972,12 @@ function WatchSection(props: { items: readonly WatchItem[] }) {
                   {item.reasons.map((r) => (
                     <li key={r}>⚠ {resolveText(r, bundle, weekPlan.requests)}</li>
                   ))}
+                  {item.closest && (
+                    <li className="con">
+                      Legközelebbi lehetőség: {slotLine(item.closest.slot, bundle, timezone)} – itt is akadályoz: {item.closest.reasons.map((r) => resolveText(r, bundle, weekPlan.requests)).join('; ')}.
+                    </li>
+                  )}
+                  {item.blockers && <li className="con">Máshol sincs hely, akadályok: {item.blockers}.</li>}
                 </ul>
               </div>
             </article>
@@ -958,6 +1040,23 @@ function WatchSection(props: { items: readonly WatchItem[] }) {
                       Megvan, marad
                     </Button>
                   )}
+                </span>
+              </header>
+            </article>
+          )
+        }
+        if (item.kind === 'leftInShared') {
+          return (
+            <article key={k} className="rec-item watch-item">
+              <header className="rec-head">
+                <span className="rec-title">
+                  <span>
+                    {watchBadge(item)} {title}
+                  </span>
+                  <span className="small">
+                    Az igénye már egy másik foglalásé, de a legutóbbi frissítés szerint ebben a közös (többnövendékes) foglalásban is szerepel: {slotLine(item.slot, bundle, timezone)}.
+                    A FlightLoggerben csak őt vedd ki belőle (a többi növendék marad); utána a következő frissítéssel ez eltűnik.
+                  </span>
                 </span>
               </header>
             </article>

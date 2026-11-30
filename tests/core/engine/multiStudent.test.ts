@@ -63,7 +63,8 @@ describe('többnövendékes foglalás párosítása (KBR-10, 9.6)', () => {
     const requests = [withLecture('r1', 'n1', 'L1'), withLecture('r2', 'n2', 'L2')]
     const one = linkBookings({ snapshot, requests, changes: [{ kind: 'move', requestId: 'r1', bookingId: 'pair' }] })
     expect(one.superseded).toEqual([])
-    expect(one.plannedMoves).toEqual([{ requestId: 'r1', bookingId: 'pair', from: expect.objectContaining({ flightStart: at(TUE, '08:30'), flightEnd: at(TUE, '09:30') }) }])
+    // A másik növendék a foglalásban marad: új foglalás kell, a régiből csak kivenni (KBR-13).
+    expect(one.plannedMoves).toEqual([{ requestId: 'r1', bookingId: 'pair', from: expect.objectContaining({ flightStart: at(TUE, '08:30'), flightEnd: at(TUE, '09:30') }), shared: true }])
     expect(one.links.map((l) => [l.requestId, l.bookingId])).toEqual([['r2', 'pair']])
     const both = linkBookings({
       snapshot,
@@ -74,6 +75,7 @@ describe('többnövendékes foglalás párosítása (KBR-10, 9.6)', () => {
       ],
     })
     expect(both.superseded).toEqual(['pair'])
+    expect(both.plannedMoves.map((m) => m.shared)).toEqual([undefined, undefined])
   })
 })
 

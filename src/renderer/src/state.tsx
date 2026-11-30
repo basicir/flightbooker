@@ -2,7 +2,7 @@ import { createDefaultSettings } from '@core/config/defaults'
 import { pruneBlockedPeriods } from '@core/config/blockedPeriods'
 import type { PlanInput } from '@core/engine/plan'
 import type { Settings } from '@core/config/schema'
-import { applyCompletedChanges, changesInput, createWeekPlan, defaultWeekStart, lockedCarriedIds, mondayOf, normalizeTeams, recordedInput, rememberBookingIds, syncDeferred, type WeekPlan } from '@core/draft/weekPlan'
+import { applyCompletedChanges, changesInput, createWeekPlan, defaultWeekStart, lockedCarriedIds, mondayOf, normalizeChanges, normalizeTeams, recordedInput, rememberBookingIds, syncDeferred, type WeekPlan } from '@core/draft/weekPlan'
 import type { WeekWatch } from '@core/engine/weekWatch'
 import type { DataBundle } from '@core/model/dataBundle'
 import type { BookingRequest, Decision, DecisionIssue, PlanResult } from '@core/model/planning'
@@ -358,9 +358,10 @@ export function AppProvider(props: { children: ReactNode }) {
     (change: (plan: WeekPlan) => WeekPlan) => {
       setWeekPlan((current) => {
         if (!current) return current
-        // A tag nélkül maradt csapat eltűnik, az ismeretlen csapatra hivatkozó igény kézi csapatot kap (KBR-05).
+        // A tag nélkül maradt csapat eltűnik, az ismeretlen csapatra hivatkozó igény kézi csapatot kap (KBR-05);
+        // a FlightLogger-jelölések a döntésekhez igazodnak (9.7).
         const now = new Date().toISOString()
-        const next = { ...normalizeTeams(change(current), now), updatedAt: now }
+        const next = { ...normalizeChanges(normalizeTeams(change(current), now)), updatedAt: now }
         clearTimeout(saveTimer.current)
         saveTimer.current = setTimeout(() => persist(next), 300)
         return next

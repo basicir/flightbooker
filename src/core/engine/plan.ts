@@ -75,7 +75,7 @@ interface Placed {
 const req = (id: string): string => `«req:${id}»`
 
 /** A jóváhagyást igénylő figyelmeztetések súlya (H22): a legenyhébbet ajánljuk. */
-function warningSeverity(e: Evaluation): number {
+export function warningSeverity(e: Evaluation): number {
   let total = 0
   for (const w of e.warnings) {
     if (w.kind === 'limitExceeded') total += 3
@@ -85,19 +85,29 @@ function warningSeverity(e: Evaluation): number {
   return total
 }
 
-/** A halasztott igények a döntések szerint (a rögzítettekre a döntés nem hat). */
-export function deferredRequestIds(input: Pick<PlanInput, 'decisions' | 'recorded'>): Set<string> {
+/**
+ * A halasztott igények a döntések szerint. A rögzítettekre a döntés nem hat, kivéve ha a
+ * FlightLogger-foglalásuk jelölést kapott a foglalási tervben (lemondás vagy áthelyezés, 9.7):
+ * akkor a foglalás már nem az övék, a halasztás érvényes (és a közös briefing csapatból is
+ * kimaradnak, KBR-05).
+ */
+export function deferredRequestIds(input: Pick<PlanInput, 'decisions' | 'recorded' | 'changes'>): Set<string> {
   const recorded = new Set((input.recorded ?? []).map((r) => r.requestId))
-  return new Set(input.decisions.filter((d) => d.kind === 'defer' && !recorded.has(d.requestId)).map((d) => d.requestId))
+  const released = new Set((input.changes ?? []).map((c) => c.requestId))
+  return new Set(input.decisions.filter((d) => d.kind === 'defer' && (!recorded.has(d.requestId) || released.has(d.requestId))).map((d) => d.requestId))
 }
 
 /**
  * Az érvényes FlightLogger-jelölések: a lemondás csak halasztott igénynél áll (ha a halasztást
- * visszavonták, a foglalás marad, ahol van).
+ * visszavonták, a foglalás marad, ahol van); az áthelyezendő foglalás igényének halasztása
+ * (például az újratervezés utáni dilemmában) lemondás.
  */
 export function effectiveChanges(input: Pick<PlanInput, 'changes' | 'decisions'>): PlannedChange[] {
   const deferredIds = new Set(input.decisions.filter((d) => d.kind === 'defer').map((d) => d.requestId))
-  return (input.changes ?? []).filter((c) => c.kind !== 'cancel' || deferredIds.has(c.requestId))
+  return (input.changes ?? []).flatMap((c): PlannedChange[] => {
+    if (c.kind === 'cancel') return deferredIds.has(c.requestId) ? [c] : []
+    return deferredIds.has(c.requestId) ? [{ kind: 'cancel', requestId: c.requestId, bookingId: c.bookingId }] : [c]
+  })
 }
 
 /**
@@ -1044,7 +1054,7 @@ export function plan(input: PlanInput): PlanResult {
     let change: Proposal['change']
     if (mark && !p.standby) {
       if (mark.from && samePlaceAs(slot, mark.from)) completedMoves.push({ requestId: mark.requestId, kind: 'move', bookingId: mark.bookingId, slot: mark.from })
-      else change = { kind: 'move', bookingId: mark.bookingId, ...(mark.from ? { from: mark.from } : {}) }
+      else change = { kind: 'move', bookingId: mark.bookingId, ...(mark.from ? { from: mark.from } : {}), ...(mark.shared ? { shared: true as const } : {}) }
     }
     return {
       requestId: e.request.id,
@@ -1156,6 +1166,7 @@ export function plan(input: PlanInput): PlanResult {
     plannedCancels: linked.plannedCancels.filter((c) => byId.has(c.requestId)),
     completedChanges: [...linked.completedChanges.filter((c) => byId.has(c.requestId)), ...completedMoves],
     deferredStillBooked: linked.deferredStillBooked.filter((l) => byId.has(l.requestId)).map((l) => ({ requestId: l.requestId, bookingId: l.bookingId, slot: l.slot })),
+    leftInShared: linked.leftInShared.filter((l) => byId.has(l.requestId)).map((l) => ({ requestId: l.requestId, bookingId: l.bookingId, slot: l.slot })),
   }
 }
 

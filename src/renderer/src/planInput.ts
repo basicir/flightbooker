@@ -21,7 +21,7 @@ export function linkedLectures(
   recorded: readonly RecordedEntry[],
   changes: readonly PlannedChange[] = [],
 ): Map<string, string | undefined> {
-  const links = linkBookings({ snapshot: bundle.snapshot, requests: plan.requests, recorded, deferred: deferredRequestIds({ decisions: plan.decisions, recorded }), changes })
+  const links = linkBookings({ snapshot: bundle.snapshot, requests: plan.requests, recorded, deferred: deferredRequestIds({ decisions: plan.decisions, recorded, changes }), changes })
   const byId = new Map(bundle.snapshot.bookings.map((b) => [b.id, b]))
   const requests = new Map(plan.requests.map((r) => [r.id, r]))
   // A tervbe tett változtatás alatt álló igény is a FlightLogger-foglalása feladatát tartja; a
