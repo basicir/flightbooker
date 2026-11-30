@@ -1,4 +1,4 @@
-import type { BookingRequest, HardCode, PlanResult, PlanWarning, Proposal, Slot } from '../model/planning'
+import type { BookingRequest, Durations, HardCode, PlanResult, PlanWarning, Proposal, Slot } from '../model/planning'
 import type { LectureInfo, StudentProgress } from '../progress/lectures'
 import type { IsoDateTime } from '../model/time'
 import { MINUTE_MS, toMs } from '../time/zoned'
@@ -38,6 +38,11 @@ import { betterTeamCandidate, flightLoggerTeams, teamCandidates, type ActiveTeam
  *   hétvégi tervezés dönt, ott a halasztás szándékos.
  * - **Eltérés (9.6):** rögzítettnek jelölt igény, amelynek a foglalása nincs a FlightLoggerben,
  *   illetve halasztott igény, amelynek a foglalása még megvan.
+ * - **Módosított hossz (9.7, TRV-22):** az oktató a FlightLoggerben lévő igény hosszát (briefing, fő rész,
+ *   debriefing) módosította, a foglalás még a régi hosszal van ott. Előbb a mostani hely az új
+ *   hosszal (a repülés, elméletnél az óra kezdete marad); ha ott az új hosszal nem fér el, a legjobb
+ *   tiszta hely, mint a sürgős áthelyezésnél, és ha ilyen sincs, kockázat. A „marad így” a régi hosszt
+ *   hagyja (a mostani hely többi gondját is elutasítja).
  *
  * Minden javaslat a mostani állapothoz képest önálló (egy foglalás egy változtatása), így
  * egyenként elfogadható; az elfogadás csak a foglalási tervbe teszi: az igény rendes tervezett
@@ -86,6 +91,7 @@ export type WatchItem =
       }
       /** A tag a csapatból kiválva kerül át (a csapat egyben sehol nem fér be): a terv csapata. */
       readonly leavesTeam?: string
+      readonly resized?: Resized
     }
   | {
       readonly kind: 'atRisk'
@@ -103,6 +109,7 @@ export type WatchItem =
       readonly closest?: { readonly slot: Slot; readonly reasons: readonly string[] }
       /** Ha figyelmeztetéssel sem fér be sehol: a kizáró akadályok összesítve. */
       readonly blockers?: string
+      readonly resized?: Resized
     }
   | {
       readonly kind: 'restore'
@@ -120,6 +127,15 @@ export type WatchItem =
   | { readonly kind: 'stillBooked'; readonly requestId: string; readonly bookingId: string; readonly slot: Slot }
   /** Közös (többnövendékes) foglalásban maradt, pedig az igénye már máshol van (KBR-13). */
   | { readonly kind: 'leftInShared'; readonly requestId: string; readonly bookingId: string; readonly slot: Slot }
+
+/**
+ * Az oktató a FlightLoggerben lévő igény hosszát módosította (9.7): az érintett igények, és ha a
+ * mostani helyen más gond is van, annak elutasítási fajtája (a „Marad így” azt is elutasítja).
+ */
+export interface Resized {
+  readonly requestIds: readonly string[]
+  readonly also?: 'problem' | 'improve'
+}
 
 export interface WatchDismissal {
   readonly requestId: string
@@ -199,6 +215,21 @@ const better = (a: Evaluation, b: Evaluation): boolean =>
 
 const bestOf = (list: readonly Evaluation[]): Evaluation | undefined => (list.length === 0 ? undefined : list.reduce((x, y) => (better(x, y) ? x : y)))
 
+const sameDurations = (a: Durations, b: Durations): boolean => a.briefing === b.briefing && a.main === b.main && a.debriefing === b.debriefing
+
+const MAIN_LABEL: Readonly<Record<BookingRequest['kind'], string>> = { flight: 'repülés', simulator: 'szimulátor', theory: 'elmélet' }
+
+/** A módosított hossz indoklása: mi változott, mióta a FlightLoggerbe került (9.7). */
+export function resizeText(request: Pick<BookingRequest, 'kind' | 'durations'>, before: Durations): string {
+  const after = request.durations
+  const parts = [
+    before.briefing !== after.briefing ? `briefing ${before.briefing} → ${after.briefing} perc` : '',
+    before.main !== after.main ? `${MAIN_LABEL[request.kind]} ${before.main} → ${after.main} perc` : '',
+    before.debriefing !== after.debriefing ? `debriefing ${before.debriefing} → ${after.debriefing} perc` : '',
+  ].filter(Boolean)
+  return `Módosítottad az igény hosszát (${parts.join(', ')}); a FlightLoggerben még a régi hosszal van, a foglalást át kell írni.`
+}
+
 const samePlace = (a: Times, b: Times): boolean => a.flightStartMs === b.flightStartMs && a.resourceId === b.resourceId && a.classroomId === b.classroomId
 
 const ORDER: Readonly<Record<WatchItem['kind'], number>> = { move: 0, atRisk: 0, missing: 1, stillBooked: 2, leftInShared: 2, restore: 4 }
@@ -213,6 +244,7 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
 
   // Eltérések (9.6): rögzített, de nincs meg; halasztott, de még foglalt.
   const recordedSlot = new Map((input.recorded ?? []).map((r) => [r.requestId, r.slot]))
+  const resizedFrom = new Map((input.recorded ?? []).flatMap((r) => (r.resizedFrom ? [[r.requestId, r.resizedFrom] as const] : [])))
   const cancelled = new Set(base.cancelledInFlightLogger)
   for (const id of base.missingInFlightLogger) {
     const slot = recordedSlot.get(id)
@@ -322,6 +354,38 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
   ]
 
   /**
+   * Módosított hossz (9.7): a FlightLogger-foglalás helye az igény új hosszával (a repülés,
+   * elméletnél az óra kezdete marad). A FlightLogger szerinti időkhöz mér (a figyelés elhelyezése a
+   * kezdést tartja, a briefinget az igényből veszi). Ha ott már így van (átírták), nincs teendő.
+   */
+  const resizeOf = (request: BookingRequest, slot: Slot): { readonly text: string; readonly times: Times } | undefined => {
+    const before = resizedFrom.get(request.id)
+    if (!before || sameDurations(before, request.durations)) return undefined
+    const times = ctx.timesOfSlot(slot)
+    const resized = ctx.timesAt(request, times.flightStartMs, times.resourceId, times.classroomId)
+    if (resized.startMs === times.startMs && resized.endMs === times.endMs && resized.flightEndMs === times.flightEndMs) return undefined
+    return { text: resizeText(request, before), times: resized }
+  }
+
+  /**
+   * Mi akadályoz a mostani helyen az új hosszal: a változó akadályok, a jóváhagyandó
+   * figyelmeztetések, és ami a régi hosszal még nem volt ott (például napnyugta, munkaidő vége).
+   * A régi hosszal is meglévő, tudatosan vállalt állandó feltétel nem számít.
+   */
+  const resizeIssues = (request: BookingRequest, times: Times, current: Evaluation): { readonly evaluation?: Evaluation; readonly issues: readonly string[] } => {
+    if (times.startMs < noticeMs) return { issues: [`${WATCH_NOTICE_MINUTES / 60} órán belül kezdődne`] }
+    const e = ctx.evaluate(request, times, 'forced')
+    if (!e) return { issues: ['ott nem értékelhető'] }
+    const issues = [
+      ...new Set([
+        ...e.hardDetails.filter((h) => CHANGING.has(h.code) || !current.hardCodes.includes(h.code)).map((h) => h.message),
+        ...e.warnings.filter((w) => APPROVAL.has(w.kind)).map((w) => w.message),
+      ]),
+    ]
+    return { evaluation: e, issues }
+  }
+
+  /**
    * Egy lefoglalt igény figyelése. `detach`: a csapatból kiválva (a csapat egyben sehol nem fér
    * be); ilyenkor az okok a csapaté, és az elfogadás a terv csapatából is kiveszi.
    */
@@ -333,17 +397,21 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
     const problems = detach ? [...detach.reasons] : problemsOf(current)
     const weatherNow = weatherOf(current)
     const risky = weatherNow === 'marginal' || weatherNow === 'unflyable'
-    if (problems.length === 0 && !risky) return
-    const urgent = problems.length > 0
-    if (!detach && dismissed(request.id, urgent ? 'problem' : 'improve', b.slot.start)) return
+    const resize = resizeOf(request, b.slot)
+    if (problems.length === 0 && !risky && !resize) return
+    const urgent = problems.length > 0 || resize !== undefined
+    // Az elutasítás a mostani helyre szól; a módosított hosszról mégis szól (azt a „Marad így” zárja le).
+    if (!detach && !resize && dismissed(request.id, urgent ? 'problem' : 'improve', b.slot.start)) return
 
     ctx.unplace(request.id)
+    // Módosított hossz: a legkevesebb változtatás a mostani hely az új hosszal, ha ott tiszta.
+    const here = resize ? resizeIssues(request, resize.times, current) : undefined
     const found = candidateSlots(request)
     const options = found.clean.filter((e) => !samePlace(e.times, currentTimes))
     const warned = found.warned.filter((e) => !samePlace(e.times, currentTimes))
 
-    let target: Evaluation | undefined
-    if (urgent) {
+    let target: Evaluation | undefined = here?.evaluation && here.issues.length === 0 ? here.evaluation : undefined
+    if (!target && urgent) {
       // Repülésnél előbb a repülhető, aztán a bizonytalan idejű helyek; a többi fajtánál bármelyik tiszta.
       const tiers =
         request.kind === 'flight'
@@ -353,14 +421,21 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
         target = bestOf(tier)
         if (target) break
       }
-    } else {
+    } else if (!target) {
       target = bestOf(options.filter((e) => weatherOf(e) === 'flyable' && weatherSub(e) - weatherSub(current) >= WATCH_MIN_WEATHER_GAIN))
     }
     // A kockázat indoklása még a régi hely nélkül (a diagnózis a többi helyet nézi).
     const why = !target && urgent ? whyNoPlace(request, options, warned) : undefined
     ctx.place({ request, times: currentTimes, standby: false, keep: 'start' })
 
-    const reasons = urgent ? problems : [`A foglalás idejére ${WEATHER_TEXT[weatherNow!]} az idő az előrejelzés szerint.`]
+    const reasons = [
+      ...problems,
+      ...(problems.length === 0 && risky ? [`A foglalás idejére ${WEATHER_TEXT[weatherNow!]} az idő az előrejelzés szerint.`] : []),
+      ...(resize ? [resize.text] : []),
+      ...(here && target !== here.evaluation ? [`Az új hosszal a mostani helyén nem fér el: ${here.issues.join('; ')}.`] : []),
+    ]
+    const also = problems.length > 0 ? ('problem' as const) : risky ? ('improve' as const) : undefined
+    const resized = resize ? { resized: { requestIds: [request.id], ...(also ? { also } : {}) } } : {}
     if (!target) {
       if (urgent)
         items.push({
@@ -373,6 +448,7 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
           ...(detach ? { detached: detach.teamId !== undefined ? { teamId: detach.teamId } : {} } : {}),
           ...(why?.closest ? { closest: why.closest } : {}),
           ...(why?.blockers ? { blockers: why.blockers } : {}),
+          ...resized,
         })
       return
     }
@@ -390,6 +466,7 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
       cons: diff.cons,
       ...(weatherNow && weatherTo ? { weather: { from: weatherNow, to: weatherTo } } : {}),
       ...(detach?.teamId ? { leavesTeam: detach.teamId } : {}),
+      ...resized,
     })
   }
 
@@ -406,20 +483,33 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
     const sorted = [...members].sort((a, b) => toMs(a.slot.flightStart ?? a.slot.start) - toMs(b.slot.flightStart ?? b.slot.start) || a.requestId.localeCompare(b.requestId))
     const state = sorted.map((m) => {
       const current = ctx.reevaluate(m.requestId)
-      return { m, request: byId.get(m.requestId)!, current, times: ctx.timesOf(m.requestId), problems: current ? problemsOf(current) : [], weather: current ? weatherOf(current) : undefined }
+      const request = byId.get(m.requestId)!
+      const times = ctx.timesOf(m.requestId)
+      // Módosított hosszú csak a FlightLoggerben lévő tag lehet (9.7).
+      const resize = m.bookingId !== undefined ? resizeOf(request, m.slot) : undefined
+      return { m, request, current, times, problems: current ? problemsOf(current) : [], weather: current ? weatherOf(current) : undefined, resize }
     })
     if (state.some((x) => !x.current || !x.times)) return
     const inFlightLogger = state.filter((x) => x.m.bookingId !== undefined)
-    const urgent = state.some((x) => x.problems.length > 0)
+    const resizedMembers = state.filter((x) => x.resize !== undefined)
+    const withProblems = state.some((x) => x.problems.length > 0)
+    const urgent = withProblems || resizedMembers.length > 0
     const weatherNow = worst(state.map((x) => x.weather))
     const risky = weatherNow === 'marginal' || weatherNow === 'unflyable'
     if (!urgent && !risky) return
     const first = inFlightLogger[0] ?? state[0]!
-    if (dismissed(first.m.requestId, urgent ? 'problem' : 'improve', first.m.slot.start)) return
+    if (resizedMembers.length === 0 && dismissed(first.m.requestId, urgent ? 'problem' : 'improve', first.m.slot.start)) return
     const teamId = planTeamOf.get(first.m.requestId)
-    const reasons = urgent
-      ? [...new Set(state.flatMap((x) => x.problems.map((p) => `«req:${x.request.id}»: ${p}`)))]
-      : [`A csapat foglalásainak idejére ${WEATHER_TEXT[weatherNow!]} az idő az előrejelzés szerint.`]
+    const reasons = [
+      ...(withProblems
+        ? [...new Set(state.flatMap((x) => x.problems.map((p) => `«req:${x.request.id}»: ${p}`)))]
+        : risky
+          ? [`A csapat foglalásainak idejére ${WEATHER_TEXT[weatherNow!]} az idő az előrejelzés szerint.`]
+          : []),
+      ...resizedMembers.map((x) => `«req:${x.request.id}»: ${x.resize!.text}`),
+    ]
+    const also = withProblems ? ('problem' as const) : risky ? ('improve' as const) : undefined
+    const resized = resizedMembers.length > 0 ? { resized: { requestIds: resizedMembers.map((x) => x.request.id), ...(also ? { also } : {}) } } : {}
 
     const team: ActiveTeam = {
       id: key,
@@ -431,7 +521,8 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
     const startNow = Math.min(...state.map((x) => x.times!.startMs))
     for (const x of state) ctx.unplace(x.request.id)
     const all = teamCandidates(ctx, team, input.settings.defaults.teamSwapMinutes, state.map((x) => x.times!.resourceId)).filter(
-      (c) => c.clean && c.layout.startMs >= noticeMs && c.layout.startMs !== startNow,
+      // A módosított hosszú tag miatt a mostani kezdés is szóba jön (az új hosszal).
+      (c) => c.clean && c.layout.startMs >= noticeMs && (c.layout.startMs !== startNow || resizedMembers.length > 0),
     )
     const flights = (c: TeamCandidate, ok: (w: WatchWeather | undefined) => boolean): boolean => c.evaluations.every((e) => e.request.kind !== 'flight' || ok(weatherOf(e)))
     const gain = (c: TeamCandidate): number => c.evaluations.reduce((sum, e, i) => sum + weatherSub(e) - weatherSub(state[i]!.current!), 0) / Math.max(1, c.evaluations.length)
@@ -475,12 +566,13 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
           ...(teamId !== undefined ? { teamId } : {}),
           members: state.map((x) => ({ requestId: x.request.id, ...(x.m.bookingId !== undefined ? { bookingId: x.m.bookingId } : {}), from: x.m.slot, to: ctx.slotOf(target.c.layout.times.get(x.request.id)!, x.request) })),
         },
+        ...resized,
       })
       return
     }
     if (!urgent) return
     // A csapat egyben nem fér be: a FlightLoggerben lévő, gondban lévő tagok kiválva, egyenként.
-    for (const x of inFlightLogger.filter((y) => y.problems.length > 0)) {
+    for (const x of inFlightLogger.filter((y) => y.problems.length > 0 || y.resize)) {
       const b = booked.find((y) => y.requestId === x.request.id)
       if (!b) continue
       const without = new Map(watchTeamOf)
@@ -539,9 +631,10 @@ function sortItems(items: readonly WatchItem[]): WatchItem[] {
 export function dismissalOf(item: WatchItem): { readonly kind: WatchDismissal['kind']; readonly from?: string } | undefined {
   switch (item.kind) {
     case 'move':
-      return { kind: item.urgent ? 'problem' : 'improve', from: item.from.start }
     case 'atRisk':
-      return { kind: 'problem', from: item.from.start }
+      // A módosított hossznál a „Marad így” a régi hosszt hagyja; a hely mást csak más gondnál zár el.
+      if (item.resized) return item.resized.also ? { kind: item.resized.also, from: item.from.start } : undefined
+      return { kind: item.kind === 'atRisk' || item.urgent ? 'problem' : 'improve', from: item.from.start }
     case 'restore':
       return { kind: 'restore' }
     case 'missing':

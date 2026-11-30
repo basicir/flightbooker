@@ -1,4 +1,4 @@
-import { newRequestId, removeRequest } from '@core/draft/weekPlan'
+import { editRequest, newRequestId, removeRequest } from '@core/draft/weekPlan'
 import { DEFAULT_THEORY_TYPE, theoryHeadcount, theoryTypeOf, type BookingRequest, type TheoryType } from '@core/model/planning'
 import { localToMs } from '@core/time/zoned'
 import { TimingEditor } from '../components/timingEditor'
@@ -24,11 +24,9 @@ export function Theories() {
   const defaultStart = new Date(localToMs(weekPlan.weekStart, 10 * 60, timezone)).toISOString()
   const rooms = bundle?.snapshot.classroomIds ?? []
 
+  // Az oktató módosításai: a FlightLoggerben lévő elmélet új hosszáról a figyelés átírást javasol (9.7).
   const update = (id: string, patch: Partial<BookingRequest>): void =>
-    app.updatePlan((p) => ({
-      ...p,
-      requests: p.requests.map((r) => (r.id === id ? (Object.fromEntries(Object.entries({ ...r, ...patch }).filter(([, v]) => v !== undefined)) as unknown as BookingRequest) : r)),
-    }))
+    app.updatePlan((p) => editRequest(p, id, (r) => Object.fromEntries(Object.entries({ ...r, ...patch }).filter(([, v]) => v !== undefined)) as unknown as BookingRequest))
 
   const add = (): void =>
     app.updatePlan((p) => ({

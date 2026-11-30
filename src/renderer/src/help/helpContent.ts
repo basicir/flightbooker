@@ -622,6 +622,7 @@ export const HELP: readonly HelpChapter[] = [
           ),
           list(
             '**Ha a FlightLoggerben átírod** (más időre, napra, gépre vagy terembe teszed, hosszabb vagy rövidebb lesz), a program az új helyén mutatja, és azzal számol. Nem lesz újra felviendő, így dupla foglalás sem lesz belőle.',
+            '**Ha a programban módosítod a FlightLoggerben lévő igény hosszát** (briefing, repülés, debriefing), a foglalás a FlightLoggerben még a régi hosszal van, és a program addig azzal számol. A Rögzítési lista tetején átírást javasol: előbb ugyanott, az új hosszal (a repülés kezdete marad); ha ott így nem fér el, máshová, és ha sehol, kockázatosként jelzi. A **Marad így** a régi hosszt hagyja. Csak a te módosításod számít; ha a hossz a feladatból vagy a beállításokból változik, nem szól.',
             '**Ha a FlightLoggerben lemondod vagy törlöd**, a program nem veszi fel újra magától: a tétel „a FlightLoggerben lemondták” vagy „nincs meg a FlightLoggerben” címkét kap, és a Rögzítési lista tetején eltérésként dönthetsz róla – **Újratervezés** (a mostani időponttól keres új helyet, és újra felviendő lesz), **Halasztás** (a következő hétre kerül), illetve ha csak nem látszik, **Megvan, marad**.',
           ),
           p('Eltérésként jelzi azt is, ha egy halasztott igény a FlightLoggerben még foglalva van.'),

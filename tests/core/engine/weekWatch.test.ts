@@ -6,6 +6,8 @@ import {
   completeMove,
   createWeekPlan,
   dismissWatch,
+  editRequest,
+  keepBookedLength,
   lockedCarriedIds,
   markCancelled,
   markMovedInFlightLogger,
@@ -382,6 +384,114 @@ describe('FlightLogger-jelölés a tervezett igényen (9.7)', () => {
     const undone = plan({ ...cancel, decisions: [] })
     expect(undone.plannedCancels).toEqual([])
     expect(undone.recordedInFlightLogger.map((b) => b.bookingId)).toEqual(['fl-1'])
+  })
+})
+
+describe('a FlightLoggerben lévő igény módosított hossza (9.7, TRV-22)', () => {
+  const ORIGINAL = f1.durations
+  /** A foglalás a FlightLoggerben a régi hosszal; az igényt az oktató azóta módosította. */
+  function resized(durations: Partial<typeof ORIGINAL>, extra: { bookings?: ExistingBooking[]; resizedFrom?: typeof ORIGINAL | null } = {}) {
+    const fl = flBooking('fl-1')
+    const request = { ...f1, durations: { ...ORIGINAL, ...durations } }
+    const from = extra.resizedFrom === undefined ? ORIGINAL : extra.resizedFrom
+    const input: PlanInput = {
+      snapshot: baseSnapshot({ bookings: extra.bookings ?? [fl], weather: weekWeather() }),
+      settings: baseSettings(),
+      requests: [request],
+      decisions: [],
+      recorded: [{ requestId: 'f1', slot: slotOf(fl), at: '2026-11-14T12:00:00.000Z', ...(from ? { resizedFrom: from } : {}) }],
+    }
+    return { fl, input, base: plan(input) }
+  }
+  const iso = (ms: number): string => new Date(ms).toISOString()
+
+  it('a mostani helyen, az új hosszal javasol átírást; a FlightLoggerben addig a régi hossz számít', () => {
+    const { fl, input, base } = resized({ main: 45 })
+    // A terv a FlightLogger-foglalást követi (a régi hosszal), amíg át nem írják.
+    expect(base.recordedInFlightLogger).toMatchObject([{ requestId: 'f1', slot: { end: fl.end } }])
+    const [item] = watchWeek(input, base).items
+    expect(item).toMatchObject({
+      kind: 'move',
+      requestId: 'f1',
+      bookingId: 'fl-1',
+      urgent: true,
+      from: { start: fl.start, end: fl.end },
+      to: { start: fl.start, flightStart: fl.flightStart, flightEnd: iso(toMs(fl.flightStart!) + 45 * 60_000), end: iso(toMs(fl.end) - 15 * 60_000), resourceId: 'p1' },
+      resized: { requestIds: ['f1'] },
+    })
+    if (item?.kind !== 'move') throw new Error('átírás kellett')
+    expect(item.reasons).toEqual(['Módosítottad az igény hosszát (repülés 60 → 45 perc); a FlightLoggerben még a régi hosszal van, a foglalást át kell írni.'])
+    // A „Marad így” a régi hosszt hagyja, a helyet nem zárja el más gond elől.
+    expect(dismissalOf(item)).toBeUndefined()
+    // Elfogadva a foglalási tervbe: átírandó tétel az új hosszal.
+    const accepted = plan({ ...input, decisions: [{ kind: 'assign', requestId: 'f1', slot: item.to, acceptWarnings: false }], changes: [{ kind: 'move', requestId: 'f1', bookingId: 'fl-1' }] })
+    expect(accepted.completedChanges).toEqual([])
+    expect(accepted.proposals).toMatchObject([{ requestId: 'f1', slot: { end: item.to.end }, change: { kind: 'move', bookingId: 'fl-1', from: { end: fl.end } } }])
+  })
+
+  it('a briefing és a debriefing módosítását is jelzi', () => {
+    const { fl, input, base } = resized({ briefing: 45, debriefing: 30 })
+    const [item] = watchWeek(input, base).items
+    expect(item).toMatchObject({ kind: 'move', to: { start: iso(toMs(fl.start) - 15 * 60_000), flightStart: fl.flightStart, end: iso(toMs(fl.end) + 15 * 60_000) } })
+    expect(item?.kind === 'move' && item.reasons[0]).toBe('Módosítottad az igény hosszát (briefing 30 → 45 perc, debriefing 15 → 30 perc); a FlightLoggerben még a régi hosszal van, a foglalást át kell írni.')
+  })
+
+  it('csak az oktató módosítása számít; ha a FlightLoggerben már az új hosszal van, nincs teendő', () => {
+    // Jelzés nélkül (például a feladatból igazított hossz) a FlightLogger-foglalás az irányadó.
+    const silent = resized({ main: 45 }, { resizedFrom: null })
+    expect(watchWeek(silent.input, silent.base).items).toEqual([])
+    // Visszaállított hossz.
+    const back = resized({})
+    expect(watchWeek(back.input, back.base).items).toEqual([])
+    // A FlightLoggerben már átírták az új hosszra.
+    const fs = toMs(flBooking('x').flightStart!)
+    const rewritten = resized({ main: 45 }, { bookings: [flBooking('fl-1', DAYS[0]!, '09:30', { flightEnd: iso(fs + 45 * 60_000), end: iso(fs + 60 * 60_000) })] })
+    expect(watchWeek(rewritten.input, rewritten.base).items).toEqual([])
+  })
+
+  it('ha az új hosszal a mostani helyén nem fér el, máshová javasolja, és megmondja, miért', () => {
+    // 90 perces briefinggel (és a motorpróbával) 7:40-kor kezdődne, a munkaidő 8-kor indul.
+    const { fl, input, base } = resized({ briefing: 90 })
+    const [item] = watchWeek(input, base).items
+    expect(item).toMatchObject({ kind: 'move', urgent: true, resized: { requestIds: ['f1'] } })
+    if (item?.kind !== 'move') throw new Error('áthelyezés kellett')
+    expect(item.to.flightStart).not.toBe(fl.flightStart)
+    expect(toMs(item.to.flightStart!) - toMs(item.to.start)).toBeGreaterThanOrEqual(90 * 60_000)
+    expect(item.reasons[1]).toMatch(/^Az új hosszal a mostani helyén nem fér el: .+\.$/)
+  })
+
+  it('a hosszról a hely korábbi elutasítása ellenére is szól; a „Marad így” a többi gondot is elutasítja', () => {
+    const { fl, input, base } = resized({ main: 45 })
+    const old = [{ requestId: 'f1', kind: 'problem' as const, from: fl.start }]
+    expect(watchWeek(input, base, { dismissals: old }).items).toHaveLength(1)
+    // Rossz időben (más gond is van) a „Marad így” azt is elutasítja.
+    const bad = { ...input, snapshot: baseSnapshot({ bookings: [fl], weather: badMonday() }) }
+    const [item] = watchWeek(bad, plan(bad)).items
+    expect(item).toMatchObject({ kind: 'move', resized: { requestIds: ['f1'], also: 'problem' } })
+    expect(dismissalOf(item!)).toEqual({ kind: 'problem', from: fl.start })
+  })
+
+  it('a tervezet csak a FlightLoggerben lévő igény módosított hosszát jegyzi meg; a rögzítés és a „Marad így” törli', () => {
+    const slot = slotOf(flBooking('fl-1'))
+    const later = slotOf(flBooking('y', DAYS[2]!))
+    const week: WeekPlan = { ...createWeekPlan('2026-11-16', '2026-11-15T09:00:00.000Z'), requests: [f1, flight('f2', 'n2')] }
+    const shorten = (r: typeof f1) => ({ ...r, durations: { ...r.durations, main: 45 } })
+    // Még nincs a FlightLoggerben: nincs mit átírni.
+    expect(editRequest(week, 'f2', shorten).resizedFrom).toBeUndefined()
+    const recorded = setRecordingStatus(week, 'f1', 'recorded', slot, '2026-11-15T10:00:00.000Z', 'fl-1')
+    let wp = editRequest(recorded, 'f1', shorten)
+    expect(wp.requests[0]!.durations.main).toBe(45)
+    expect(wp.resizedFrom).toEqual({ f1: ORIGINAL })
+    expect(recordedInput(wp)).toMatchObject([{ requestId: 'f1', resizedFrom: ORIGINAL }])
+    // A további módosítás a FlightLoggerbe került hosszhoz mér; a visszaállítás törli a jelzést.
+    wp = editRequest(wp, 'f1', (r) => ({ ...r, durations: { ...r.durations, briefing: 45 } }))
+    expect(wp.resizedFrom).toEqual({ f1: ORIGINAL })
+    expect(editRequest(wp, 'f1', (r) => ({ ...r, durations: ORIGINAL })).resizedFrom).toEqual({})
+    // Hosszt nem érintő módosítás nem jelez.
+    expect(editRequest(recorded, 'f1', (r) => ({ ...r, daylightOnly: false })).resizedFrom).toBeUndefined()
+    // „Marad így”, illetve az átírás után (rögzített az új helyen) nincs jelzés.
+    expect(keepBookedLength(wp, ['f1']).resizedFrom).toEqual({})
+    expect(completeMove(planMove(wp, 'f1', 'fl-1', later), 'f1', later, '2026-11-15T11:00:00.000Z').resizedFrom).toEqual({})
   })
 })
 

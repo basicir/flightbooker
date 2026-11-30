@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { createTeam, newRequestId, removeFromTeam, requestTotals, setBriefingSource, setRequestTask, teamsOf, type RequestTotals, type WeekPlan } from '@core/draft/weekPlan'
+import { createTeam, editRequest, newRequestId, removeFromTeam, requestTotals, setBriefingSource, setRequestTask, teamsOf, type RequestTotals, type WeekPlan } from '@core/draft/weekPlan'
 import type { DataBundle } from '@core/model/dataBundle'
 import type { BookingRequest, BriefingSource, Decision } from '@core/model/planning'
 import { bookedLectureIds, newFlightRequest, takenLectureIds } from '@core/progress/autoAssign'
@@ -85,25 +85,20 @@ export function WeeklyRequests() {
   const nowMs = bundle ? Date.parse(bundle.snapshot.generatedAt) : 0
   const booked = (studentId: string): Set<string> => bookedLectureIds(studentProgress(bundle, settings, studentId), catalog, bundle?.snapshot.bookings ?? [], studentId, nowMs)
 
-  const update = (id: string, patch: Partial<BookingRequest>): void =>
-    app.updatePlan((p) => ({ ...p, requests: p.requests.map((r) => (r.id === id ? stripUndefined({ ...r, ...patch }) : r)) }))
+  // Az oktató módosításai: a FlightLoggerben lévő igény új hosszáról a figyelés átírást javasol (9.7).
+  const update = (id: string, patch: Partial<BookingRequest>): void => app.updatePlan((p) => editRequest(p, id, (r) => stripUndefined({ ...r, ...patch })))
 
   const setTask = (id: string, value: string): void =>
-    app.updatePlan((p) => ({
-      ...p,
-      requests: p.requests.map((r) => {
-        if (r.id !== id) return r
+    app.updatePlan((p) =>
+      editRequest(p, id, (r) => {
         if (value === AUTO) return setRequestTask(settings, r, { mode: 'automatic' })
         const lecture = catalog[value]
         return value === NONE || !lecture ? setRequestTask(settings, r, { mode: 'none' }) : setRequestTask(settings, r, { mode: 'manual', lecture })
       }),
-    }))
+    )
 
   const setSource = (id: string, source: BriefingSource): void =>
-    app.updatePlan((p) => ({
-      ...p,
-      requests: p.requests.map((r) => (r.id === id ? setBriefingSource(settings, r, source, r.lectureId ? catalog[r.lectureId] : undefined) : r)),
-    }))
+    app.updatePlan((p) => editRequest(p, id, (r) => setBriefingSource(settings, r, source, r.lectureId ? catalog[r.lectureId] : undefined)))
 
   /**
    * Új igény. Automatikus módban a feladatot a központi kiosztás adja; kézi módban a soron

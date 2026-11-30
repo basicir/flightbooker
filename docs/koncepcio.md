@@ -280,6 +280,7 @@ Minden limit értéke állítható a beállításokban, az oktatói, a növendé
 | TRV-19 | Az elkönyvelt feladatok automatikusan kikerülnek az igénylistából. | Csapat | MVP |
 | TRV-20 | Az igénylistához bármikor lehet hozzáadni és elvenni belőle, utána az előtervezés újrafuttatható. | Csapat | MVP |
 | TRV-21 | Az igény felvételénél megadható a briefing, a repülés és a debriefing ideje. A mezők alapértékekkel előtöltve jelennek meg. | Csapat | MVP |
+| TRV-22 | Ha az oktató a FlightLoggerben már lefoglalt igény hosszát (briefing, repülés vagy óra, debriefing) módosítja, a hét közbeni figyelés a FlightLogger-foglalás átírását javasolja (9.7): előbb ugyanott az új hosszal, ha ott nem fér el, máshová, ha sehol, kockázatként. A FlightLogger-foglalás az átírásig a régi hosszal számít. Csak az oktató módosítása számít, a feladatból vagy a beállításokból igazított hossz nem. A felhasználó kérése: 2026. december 1. | Csapat | MVP |
 
 ### 5.8 Közös briefing csapatok
 
@@ -628,6 +629,7 @@ A rendszer a terv mellett a FlightLoggerben lévő és a halasztott igényeket i
 | Áthelyezés kell | A foglalás helyén azóta új akadály van: az iskolai minimum alatti idő 0–2 napon belül, a gép, az oktató vagy a növendék foglalt, karbantartás, tiltott időszak, kirepülhető keret, vagy jóváhagyást igénylő figyelmeztetés. A legjobb tiszta hely, repülésnél előbb a repülhető idejűek. | Foglalási tervbe teszi, vagy „Marad így”. |
 | Áthelyezés javasolt | Repülésnél a foglalás idejére bizonytalan vagy rossz idő várható, máshol repülhető, és az időjárási részpont a távolság szerinti megbízhatósággal legalább 0,3-del jobb. Jó helyen lévő foglalást nem mozdít. | Mint fent. |
 | Kockázatos | Új akadály van, de a héten nincs tiszta hely. | Halasztás a foglalási tervbe, vagy „Marad így”. |
+| Módosított hossz (TRV-22) | Az oktató a FlightLoggerben lévő igény hosszát módosította, a foglalás még a régi hosszal van ott. Előbb a mostani hely az új hosszal (a repülés, elméletnél az óra kezdete marad; csapatnál a csapat a mostani kezdéssel); ha ott nem fér el (új akadály, jóváhagyandó figyelmeztetés, vagy a régi hosszal még nem érintett feltétel, például munkaidő), a legjobb tiszta hely, mint az áthelyezésnél; ha az sincs, kockázatos. | Foglalási tervbe teszi, vagy „Marad így”: a foglalás a régi hosszal marad, amíg a hosszt ismét nem módosítja (a hely más gondjáról sem szól, ha volt). |
 | Visszahozható | A halasztott igényt a motor a halasztás nélkül a következő 2 napban tiszta, repülésnél repülhető helyre tenné. Akit ez a tervben máshová tenne vagy kiszorítana, azt megnevezi; a döntés ugyanazzal a próbaszámolással születik, mint a plusz igénynél (KIT-08). | Foglalási tervbe teszi (rendes tervezett tétel lesz), vagy „Marad halasztva”. |
 | Eltérés | Rögzített, de nincs a FlightLoggerben; halasztott, de még foglalt. | Újratervezés vagy megtartás; lemondás a FlightLoggerben. |
 | Van még hely | A visszahozható halasztott igényeket visszahozottnak véve a következő 2 napban még befér plusz igény tiszta helyre (KIT-07). Egyetlen összefoglaló tétel, nem igényenkénti javaslat. | „Megnézem”: a „Van még hely?” ablak a 2 napra szűkítve; vagy „Most nem”, amely aznapra elhallgattatja. |

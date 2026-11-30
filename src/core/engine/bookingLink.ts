@@ -1,5 +1,5 @@
 import { bookingLessonOf, bookingStudentIds, studentFlightSegment } from '../model/bookingStudents'
-import type { BookingRequest, ExistingBooking, Slot } from '../model/planning'
+import type { BookingRequest, Durations, ExistingBooking, Slot } from '../model/planning'
 import type { Snapshot } from '../model/snapshot'
 import type { IsoDateTime } from '../model/time'
 import { addDays, localToMs, overlaps, toIso, toMs } from '../time/zoned'
@@ -70,6 +70,11 @@ export interface RecordedEntry {
   readonly at?: IsoDateTime
   /** A már párosított FlightLogger-foglalás azonosítója. */
   readonly bookingId?: string
+  /**
+   * Az igény hossza, mielőtt az oktató módosította (9.7): a foglalás a FlightLoggerben még a régi
+   * hosszal van, a hét közbeni figyelés átírást javasol.
+   */
+  readonly resizedFrom?: Durations
 }
 
 export interface BookingLink {

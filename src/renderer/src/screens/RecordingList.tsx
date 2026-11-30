@@ -1,4 +1,4 @@
-import { acceptPlan, completeMove, deferBooked, dismissWatch, markCancelled, markExported, planCancel, planMove, planReplan, planTeamMove, removeFromTeam, replanRequest, restoreDeferred, revertChange, setRecordingStatus, teamsOf, type RecordingStatus } from '@core/draft/weekPlan'
+import { acceptPlan, completeMove, deferBooked, dismissWatch, keepBookedLength, markCancelled, markExported, planCancel, planMove, planReplan, planTeamMove, removeFromTeam, replanRequest, restoreDeferred, revertChange, setRecordingStatus, teamsOf, type RecordingStatus } from '@core/draft/weekPlan'
 import { flBookingMode } from '@core/config/schema'
 import { dismissalOf, watchWeatherText, WATCH_NOTICE_MINUTES, type WatchItem } from '@core/engine/weekWatch'
 import { CapacityNotice } from '../components/openings'
@@ -928,7 +928,9 @@ function WatchSection(props: { items: readonly WatchItem[] }) {
   const reqOf = (id: string) => weekPlan.requests.find((r) => r.id === id)
   const keep = (item: WatchItem): void => {
     const d = dismissalOf(item)
-    if (d) app.updatePlan((p) => dismissWatch(p, item.requestId, d.kind, d.from, nowIso()))
+    // A módosított hossznál a FlightLogger-foglalás a régi hosszal marad (9.7).
+    const resized = (item.kind === 'move' || item.kind === 'atRisk') && item.resized ? item.resized.requestIds : []
+    if (d || resized.length > 0) app.updatePlan((p) => (d ? dismissWatch(keepBookedLength(p, resized), item.requestId, d.kind, d.from, nowIso()) : keepBookedLength(p, resized)))
   }
   return (
     <section className="watch-section" aria-label="Javasolt változtatások">
@@ -991,7 +993,7 @@ function WatchSection(props: { items: readonly WatchItem[] }) {
                   >
                     Foglalási tervbe teszem
                   </Button>
-                  <Button small variant="ghost" onClick={() => keep(item)} title={item.urgent ? 'A foglalás marad; amíg itt van, erről nem szólok újra' : 'A foglalás marad; amíg itt van, csak új akadály esetén szólok újra'}>
+                  <Button small variant="ghost" onClick={() => keep(item)} title={item.resized ? keepLengthTitle(item.resized.also) : item.urgent ? 'A foglalás marad; amíg itt van, erről nem szólok újra' : 'A foglalás marad; amíg itt van, csak új akadály esetén szólok újra'}>
                     Marad így
                   </Button>
                 </span>
@@ -1027,7 +1029,7 @@ function WatchSection(props: { items: readonly WatchItem[] }) {
                     {detached && <Badge tone="warn">közös briefing csapat tagja</Badge>}
                   </span>
                   <span className="small">
-                    {slotLine(item.from, bundle, timezone)} – a héten nincs tiszta hely, ahová áttehetném{item.weather === 'unflyable' || item.weather === 'marginal' ? ' repülhető idővel' : ''}
+                    {slotLine(item.from, bundle, timezone)} – a héten nincs tiszta hely, ahová {item.resized ? 'az új hosszal ' : ''}áttehetném{item.weather === 'unflyable' || item.weather === 'marginal' ? ' repülhető idővel' : ''}
                     {detached ? ': a csapattal együtt sem, és kiválva, egyénileg sem' : ''}.
                   </span>
                 </span>
@@ -1043,7 +1045,7 @@ function WatchSection(props: { items: readonly WatchItem[] }) {
                   <Button variant="defer" small onClick={() => app.updatePlan((p) => planCancel(p, item.requestId, item.bookingId))} title="Az igény a következő hétre kerül; a FlightLoggerben a lenti listából mondod le (közös foglalásból csak őt veszed ki)">
                     Halasztás a foglalási tervbe
                   </Button>
-                  <Button small variant="ghost" onClick={() => keep(item)}>
+                  <Button small variant="ghost" onClick={() => keep(item)} title={item.resized ? keepLengthTitle(item.resized.also) : 'A foglalás marad; amíg itt van, erről nem szólok újra'}>
                     Marad így
                   </Button>
                 </span>
@@ -1206,4 +1208,9 @@ function CopyIcon() {
       <path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" />
     </svg>
   )
+}
+
+/** A „Marad így” magyarázata a módosított hosszú javaslatnál (9.7). */
+function keepLengthTitle(also: 'problem' | 'improve' | undefined): string {
+  return `A FlightLogger-foglalás a régi hosszal marad; erről nem szólok újra, amíg a hosszt ismét nem módosítod${also ? ', és amíg itt van, a hely többi gondjáról sem' : ''}`
 }

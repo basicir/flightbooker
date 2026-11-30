@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createWeekPlan, planTeamMove, teamsOf, type WeekPlan } from '../../../src/core/draft/weekPlan'
 import { plan, type PlanInput } from '../../../src/core/engine/plan'
+import { bookingSlotFor } from '../../../src/core/engine/bookingLink'
 import { flightLoggerTeams } from '../../../src/core/engine/teams'
-import { watchWeek, type WatchItem } from '../../../src/core/engine/weekWatch'
+import { dismissalOf, watchWeek, type WatchItem } from '../../../src/core/engine/weekWatch'
 import type { BookingRequest, ExistingBooking } from '../../../src/core/model/planning'
 import { localParts, toMs } from '../../../src/core/time/zoned'
 import { at, baseSettings, baseSnapshot, DAYS, existing, flight, INSTRUCTOR, TZ, weekWeather } from '../../fixtures/syntheticWeek'
@@ -69,6 +70,31 @@ describe('a FlightLoggerben közös kezdéssel felvett foglalások (KBR-10)', ()
 })
 
 describe('a csapat a hét közbeni figyelésben (KBR-11)', () => {
+  it('a tag módosított hosszánál a csapat a mostani kezdéssel, az új hosszal kerül át (TRV-22)', () => {
+    const t1 = member('t1', 'n1', { durations: { ...DURATIONS, main: 45 } })
+    const t2 = member('t2', 'n2')
+    const input: PlanInput = {
+      snapshot: baseSnapshot({ bookings: [X], weather: weekWeather() }),
+      settings: baseSettings(),
+      requests: [t1, t2],
+      decisions: [],
+      recorded: [
+        { requestId: 't1', slot: bookingSlotFor(X, t1), bookingId: 'fl-x', resizedFrom: DURATIONS },
+        { requestId: 't2', slot: bookingSlotFor(X, t2), bookingId: 'fl-x' },
+      ],
+    }
+    const items = watchWeek(input, plan(input)).items
+    expect(items).toHaveLength(1)
+    const item = items[0] as Extract<WatchItem, { kind: 'move' }>
+    expect(item).toMatchObject({ kind: 'move', urgent: true, requestId: 't1', resized: { requestIds: ['t1'] } })
+    expect(item.reasons).toEqual(['«req:t1»: Módosítottad az igény hosszát (repülés 60 → 45 perc); a FlightLoggerben még a régi hosszal van, a foglalást át kell írni.'])
+    const [a, b] = item.team!.members
+    expect(a!.to.start).toBe(X.start)
+    expect(toMs(a!.to.flightEnd!) - toMs(a!.to.flightStart!)).toBe(45 * 60_000)
+    expect(toMs(b!.to.flightEnd!) - toMs(b!.to.flightStart!)).toBe(60 * 60_000)
+    expect(dismissalOf(item)).toBeUndefined()
+  })
+
   it('rossz időben a csapat egy javaslatként mozog, minden taggal; elfogadás után együtt kerül az új helyre', () => {
     const requests = team({ briefingTeamId: 'T' })
     const { input, watch: w } = watch(requests, [X, Y], badMonday())

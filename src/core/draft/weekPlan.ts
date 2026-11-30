@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { Settings } from '../config/schema'
 import { effectiveStudent } from '../config/operations'
 import type { PlannedChange, RecordedEntry } from '../engine/bookingLink'
-import { FL_SESSION_TYPES, type BookingRequest, type BriefingSource, type Decision, type Slot } from '../model/planning'
+import { FL_SESSION_TYPES, type BookingRequest, type BriefingSource, type Decision, type Durations, type Slot } from '../model/planning'
 import type { LocalDate } from '../model/time'
 import { requestShapeFromLecture, type LectureInfo } from '../progress/lectures'
 import { addDays, daysBetween, toIso, toMs, weekdayIndex } from '../time/zoned'
@@ -18,6 +18,7 @@ export const WEEK_PLAN_FORMAT_VERSION = 1
 const id = z.string().min(1).max(200)
 const iso = z.iso.datetime({ offset: true })
 const minutes = z.int().min(0).max(24 * 60)
+const durations = z.strictObject({ briefing: minutes, main: minutes, debriefing: minutes })
 
 const slot = z.strictObject({
   start: iso,
@@ -65,7 +66,7 @@ const BookingRequestObject = z.strictObject({
     })
     .optional(),
   taskSelectionMode: z.enum(['automatic', 'manual', 'none']),
-  durations: z.strictObject({ briefing: minutes, main: minutes, debriefing: minutes }),
+  durations,
   briefingSource: z.enum(['default', 'lecture', 'manual']).optional(),
   timing: timingSchema.optional(),
   daylightOnly: z.boolean(),
@@ -133,6 +134,13 @@ export const WeekPlanSchema = z.strictObject({
   recordedAt: z.record(id, iso).optional(),
   /** A párosított FlightLogger-foglalás azonosítója (az áthelyezett foglalás így is megtalálható). */
   recordedBookings: z.record(id, id).optional(),
+  /**
+   * A FlightLoggerben lévő igény hossza, mielőtt az oktató módosította (briefing, fő rész,
+   * debriefing; 9.7): a foglalás még a régi hosszal van ott, a hét közbeni figyelés átírást javasol.
+   * Csak az oktató módosítása kerül ide ({@link editRequest}); a feladatból vagy a beállításokból
+   * igazított hossz nem. A rögzítés változása (átírás után is) és a „Marad így” törli.
+   */
+  resizedFrom: z.record(id, durations).optional(),
   /**
    * A FlightLogger-importba kiküldött új foglalások helye (FLI-08): a frissítés ezen a helyen
    * keresi őket, így a feladat nélküli repülést és az elméletet is felismeri (visszaigazolás nincs).
@@ -423,11 +431,14 @@ export function setRecordingStatus(plan: WeekPlan, requestId: string, status: Re
   else delete recordedBookings[requestId]
   const metrics = plan.metrics && status === 'recorded' && !plan.metrics.firstRecordedAt ? { ...plan.metrics, firstRecordedAt: nowIso } : plan.metrics
   const watchDismissals = plan.watchDismissals?.filter((d) => d.requestId !== requestId)
-  // Az új rögzítési állapot a tervbe tett FlightLogger-változtatást is lezárja.
+  // Az új rögzítési állapot a tervbe tett FlightLogger-változtatást is lezárja, és a módosított
+  // hossz jelzését is (az áthelyezett foglalás már a terv szerinti hosszal van ott).
   const { [requestId]: _change, ...flChanges } = plan.flChanges ?? {}
+  const { [requestId]: _resized, ...resizedFrom } = plan.resizedFrom ?? {}
   return {
     ...plan,
     ...(plan.flChanges ? { flChanges } : {}),
+    ...(plan.resizedFrom ? { resizedFrom } : {}),
     recording: { ...plan.recording, [requestId]: status },
     recordedSlots,
     recordedAt,
@@ -803,7 +814,8 @@ export function recordedInput(plan: WeekPlan): RecordedEntry[] {
     .map(([requestId, slot]) => {
       const at = plan.recordedAt?.[requestId]
       const bookingId = plan.recordedBookings?.[requestId]
-      return { requestId, slot, ...(at ? { at } : {}), ...(bookingId ? { bookingId } : {}) }
+      const resizedFrom = plan.resizedFrom?.[requestId]
+      return { requestId, slot, ...(at ? { at } : {}), ...(bookingId ? { bookingId } : {}), ...(resizedFrom ? { resizedFrom } : {}) }
     })
 }
 
@@ -823,10 +835,41 @@ export function resetRequest(plan: WeekPlan, requestId: string): WeekPlan {
 export function removeRequest(plan: WeekPlan, requestId: string): WeekPlan {
   // A tagság az igénnyel megy; a tag nélkül maradt csapat eltűnik (KBR-05).
   return pruneTeams({
-    ...plan,
+    ...keepBookedLength(plan, [requestId]),
     requests: plan.requests.filter((r) => r.id !== requestId),
     decisions: plan.decisions.filter((d) => d.requestId !== requestId),
   })
+}
+
+const sameDurations = (a: Durations, b: Durations): boolean => a.briefing === b.briefing && a.main === b.main && a.debriefing === b.debriefing
+
+/**
+ * Az oktató módosít egy igényt (a heti igények és az elméletek szerkesztése). Ha az igény már a
+ * FlightLoggerben van (rögzített), és a hossza (briefing, fő rész, debriefing) megváltozik, a
+ * tervezet megjegyzi a módosítás előtti hosszt (`resizedFrom`, 9.7, TRV-22): a foglalás a FlightLoggerben
+ * még a régi hosszal van, a hét közbeni figyelés átírást javasol. Ha a hossz visszaáll a
+ * FlightLoggerbe került értékre, a jelzés megszűnik. Változás nélkül ugyanaz a tervezet.
+ */
+export function editRequest(plan: WeekPlan, requestId: string, edit: (request: BookingRequest) => BookingRequest): WeekPlan {
+  const before = plan.requests.find((r) => r.id === requestId)
+  if (!before) return plan
+  const after = edit(before)
+  if (after === before) return plan
+  const next = { ...plan, requests: plan.requests.map((r) => (r.id === requestId ? after : r)) }
+  if (plan.recording[requestId] !== 'recorded' || sameDurations(before.durations, after.durations)) return next
+  const origin = plan.resizedFrom?.[requestId] ?? before.durations
+  if (sameDurations(origin, after.durations)) return keepBookedLength(next, [requestId])
+  return { ...next, resizedFrom: { ...(plan.resizedFrom ?? {}), [requestId]: { briefing: origin.briefing, main: origin.main, debriefing: origin.debriefing } } }
+}
+
+/**
+ * „Marad így” a módosított hosszú igénynél (9.7): a FlightLogger-foglalás marad a régi hosszal,
+ * a figyelés erről nem szól újra (amíg az oktató a hosszt ismét nem módosítja).
+ */
+export function keepBookedLength(plan: WeekPlan, requestIds: readonly string[]): WeekPlan {
+  if (!plan.resizedFrom || !requestIds.some((id) => Object.hasOwn(plan.resizedFrom!, id))) return plan
+  const resizedFrom = Object.fromEntries(Object.entries(plan.resizedFrom).filter(([id]) => !requestIds.includes(id)))
+  return { ...plan, resizedFrom }
 }
 
 /** A heti igények összesítése (TRV-20): mennyi repülés és szimulátor jön ki belőlük. */

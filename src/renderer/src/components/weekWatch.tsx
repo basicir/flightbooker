@@ -108,10 +108,10 @@ export function watchSummary(item: WatchItem, tz: string): string {
     case 'move': {
       const w = item.weather ? ` (${watchWeatherText(item.weather.from)} → ${watchWeatherText(item.weather.to)} idő)` : ''
       const team = item.team ? `${item.team.members.length} fős közös briefing csapat: ` : ''
-      return `${team}${slotShort(item.from, tz)} → ${slotShort(item.to, tz)}${w}${item.leavesTeam ? ' (kiválva a csapatból)' : ''}`
+      return `${team}${slotShort(item.from, tz)} → ${slotShort(item.to, tz)}${item.resized ? ' (új hossz)' : ''}${w}${item.leavesTeam ? ' (kiválva a csapatból)' : ''}`
     }
     case 'atRisk':
-      return `${slotShort(item.from, tz)}: a héten nincs tiszta hely${item.detached ? ' (a csapattal sem, egyénileg sem)' : ''}`
+      return `${slotShort(item.from, tz)}: a héten nincs tiszta hely${item.resized ? ' az új hosszal' : ''}${item.detached ? ' (a csapattal sem, egyénileg sem)' : ''}`
     case 'restore':
       return `halasztva → ${slotShort(item.to, tz)}${item.weather ? ` (${watchWeatherText(item.weather)} idő)` : ''}`
     case 'missing':
