@@ -222,7 +222,7 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
   for (const s of base.deferredStillBooked) items.push({ kind: 'stillBooked', requestId: s.requestId, bookingId: s.bookingId, slot: s.slot })
   for (const s of base.leftInShared) items.push({ kind: 'leftInShared', requestId: s.requestId, bookingId: s.bookingId, slot: s.slot })
 
-  const linked = linkBookings({ snapshot: input.snapshot, requests: input.requests, recorded: input.recorded ?? [], deferred: deferredRequestIds(input), changes: effectiveChanges(input) })
+  const linked = linkBookings({ snapshot: input.snapshot, requests: input.requests, recorded: input.recorded ?? [], deferred: deferredRequestIds(input), changes: effectiveChanges(input), exported: input.exported ?? [] })
   const nowMs = Math.max(toMs(input.snapshot.generatedAt), input.options?.now ? toMs(input.options.now) : Number.NEGATIVE_INFINITY)
   const noticeMs = nowMs + WATCH_NOTICE_MINUTES * MINUTE_MS
   const booked = base.recordedInFlightLogger.filter((b) => byId.has(b.requestId) && toMs(b.slot.start) >= noticeMs)

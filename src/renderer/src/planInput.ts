@@ -1,5 +1,5 @@
 import type { Settings } from '@core/config/schema'
-import { changesInput, recordedInput, syncBriefingTimes, type WeekPlan } from '@core/draft/weekPlan'
+import { changesInput, exportedInput, recordedInput, syncBriefingTimes, type WeekPlan } from '@core/draft/weekPlan'
 import { linkBookings, type PlannedChange, type RecordedEntry } from '@core/engine/bookingLink'
 import { deferredRequestIds, type PlanInput } from '@core/engine/plan'
 import { bookingLessonOf } from '@core/model/bookingStudents'
@@ -20,8 +20,9 @@ export function linkedLectures(
   plan: Pick<WeekPlan, 'requests' | 'decisions'>,
   recorded: readonly RecordedEntry[],
   changes: readonly PlannedChange[] = [],
+  exported: ReadonlyArray<{ readonly requestId: string; readonly slot: Slot }> = [],
 ): Map<string, string | undefined> {
-  const links = linkBookings({ snapshot: bundle.snapshot, requests: plan.requests, recorded, deferred: deferredRequestIds({ decisions: plan.decisions, recorded, changes }), changes })
+  const links = linkBookings({ snapshot: bundle.snapshot, requests: plan.requests, recorded, deferred: deferredRequestIds({ decisions: plan.decisions, recorded, changes }), changes, exported })
   const byId = new Map(bundle.snapshot.bookings.map((b) => [b.id, b]))
   const requests = new Map(plan.requests.map((r) => [r.id, r]))
   // A tervbe tett változtatás alatt álló igény is a FlightLogger-foglalása feladatát tartja; a
@@ -50,7 +51,7 @@ export function prepareRequests(bundle: DataBundle, settings: Settings, plan: We
       progressFor: (id) => studentProgress(bundle, settings, id),
       bookings: bundle.snapshot.bookings,
       nowMs: Date.parse(bundle.snapshot.generatedAt),
-      linked: linkedLectures(bundle, plan, recordedInput(plan), changesInput(plan)),
+      linked: linkedLectures(bundle, plan, recordedInput(plan), changesInput(plan), exportedInput(plan)),
     }),
     bundle.directory.lectures,
   )
@@ -62,6 +63,8 @@ export interface PlanParts {
   readonly previousPlan?: Readonly<Record<string, Slot>> | undefined
   readonly recorded: readonly RecordedEntry[]
   readonly changes: readonly PlannedChange[]
+  /** A FlightLogger-importba kiküldött új foglalások helye (FLI-08). */
+  readonly exported?: ReadonlyArray<{ readonly requestId: string; readonly slot: Slot }>
 }
 
 export function buildPlanInput(bundle: DataBundle, settings: Settings, parts: PlanParts, nowIso: string, routeWeather?: Readonly<Record<string, AirportWeather>>): PlanInput {
@@ -79,6 +82,7 @@ export function buildPlanInput(bundle: DataBundle, settings: Settings, parts: Pl
     decisions: parts.decisions,
     ...(parts.recorded.length > 0 ? { recorded: parts.recorded } : {}),
     ...(parts.changes.length > 0 ? { changes: parts.changes } : {}),
+    ...(parts.exported && parts.exported.length > 0 ? { exported: parts.exported } : {}),
     ...(sequences.length > 0 ? { sequences } : {}),
     options: { now: nowIso },
   }

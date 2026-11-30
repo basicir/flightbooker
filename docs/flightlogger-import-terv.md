@@ -17,7 +17,7 @@ oktató menti el (foglalásonként egy kattintás), a FlightLogger API-ját semm
 |---|---|
 | Írás a FlightLoggerbe | Nem az app ír: egy Tampermonkey-szkript a FlightLogger saját felületén kitölti az ablakot, a mentést (Create) mindig az oktató nyomja meg. Az app továbbra is csak olvas (ALP-03 változatlan); az ALP-04 kiegészül. |
 | Átvitel az app és a böngésző között | Vágólap: az app JSON-csomagot másol, a FlightLogger oldalán beilleszthető. Hálózat nincs (ALP-02). |
-| Visszaigazolás | A szkript minden mentés után a vágólapra teszi a visszaigazolást; az app a rögzítési listára visszatérve magától beolvassa (csak a saját formátumát), és rögzítettnek jelöli a tételeket. Gombbal is beolvasható. |
+| Visszaigazolás | 2026-11-30 óta nincs (a felhasználó döntése): az elvégzett tételeket a FlightLogger friss adata zárja. Importcsomag után az app az ablakba visszatérve azonnal frissít; az új foglalást a kiküldött helyén is keresi. Lásd F4. |
 | Elmélettípus | Az elméleti igény új mezője: Meeting (alapértelmezett, a felhasználó kérésére), Ground training, Extra theory – a FlightLogger három elméleti foglalástípusa. |
 | Elméleti mezők (FLI-11) | Az igénynél adható meg az osztály, a program, a tárgy, a Session type és a Session (Ground training), illetve a program (Extra theory). A program- és tárgylista a FlightLogger API-jából jön, csak olvasó lekérdezéssel (`programs`, `subjectCategories`), 7 napig gyorsítótárazva; ha az API üres listát ad (a 2026-11-10-i felderítéskor a `programs` üres volt), szabad szöveg. |
 | Amit a szkript nem tud kitölteni | Megjelöli („kézzel pótold”), és a mentés előtt az oktató pótolja: az igényen meg nem adott elméleti mezők, és minden, amire nem talál egyértelmű opciót. |
@@ -76,12 +76,16 @@ A felvételek: `tests/local/fl-felvetel/` (gitignore-olt, álnevesített).
   kiemeli a Create gombot, és vár. Mentés után a következő tétel magától nyílik; bezárásnál megáll.
 - Amit nem tud egyértelműen kitölteni, azt a panel felsorolja.
 
-### F4 – Visszaigazolás (FLI-08)
+### F4 – Visszaigazolás (FLI-08) – 2026-11-30: kivéve
 
-- A szkript mentésenként a vágólapra teszi a visszaigazolást, és a panelen is másolható.
-- Az app: „Visszaigazolás beolvasása” a rögzítési listán; az ablakba visszatérve magától is
-  beolvassa, ha a vágólapon visszaigazolás van. A létrehozott tételek rögzítettek lesznek.
-- Új IPC: vágólap olvasása (csak szöveg, méretkorláttal).
+- Eredetileg a szkript mentésenként a vágólapra tette a visszaigazolást, az app beolvasta (IPC: vágólap
+  olvasása). 2026-11-30 óta nincs: a szkript nem ír visszaigazolást, az app nem olvassa a vágólapot
+  (az IPC is megszűnt). Az alábbi fázisok visszaigazolásra utaló pontjai történetiek.
+- Helyette: a „✓ a FlightLoggerben” állapotot az adatfrissítés adja (`bookingLink`): repülésnél a
+  növendék és a feladat, az importba kiküldött új foglalásnál a kiküldött hely (`exportedSlots`) alapján;
+  az átírást és a lemondást a foglalás új állapota zárja (`applyCompletedChanges`).
+- Importcsomag után, amíg van nyitott importtétel, az app az ablakba visszatérve azonnal frissít (az órás
+  korlát nélkül, legfeljebb félpercenként), hogy a felvitt tétel ne maradjon felviendő (dupla foglalás).
 
 ### F6 – Elméleti mezők az igénynél (FLI-11), 2026-11-22
 

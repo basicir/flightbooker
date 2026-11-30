@@ -1,8 +1,9 @@
 import { aircraftNeedingHoursEntry, aircraftWithHoursEntry, recordAircraftHours, sheetEntryDate } from '@core/config/operations'
 import type { Settings } from '@core/config/schema'
+import { autoAcceptPlan, type AutoAcceptPlan } from '@core/maintenanceSheet/autoAccept'
 import type { SheetReading, SheetRow } from '@core/maintenanceSheet/read'
 import { MAINTENANCE_TYPES, type FleetEntry, type MaintenanceType } from '@core/model/resources'
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { api, isBrowserDemo } from '../bridge'
 import { useApp } from '../state'
@@ -10,9 +11,27 @@ import { Badge, Button, Card, Empty, NumberInput, Select } from './ui'
 
 /**
  * Kirepülhető idő ma (ERF-04, ERF-05): kézi megadás, vagy a maintenance crew táblázatáról
- * készült fotó beolvasása (helyi OCR). A beolvasott értékek csak előtöltik a mezőket; mentés
- * előtt az oktató átnézi őket, az ellenőrizendő sorokat a felület kiemeli.
+ * készült fotó beolvasása (helyi OCR). A fotó az Indítópulton egyszerű beillesztéssel (⌘V /
+ * Ctrl+V) is beolvasható. A biztos (egyező) sorokat a program 5 másodperc után magától menti
+ * (a felhasználó döntése, 2026-11-30), hacsak addig nem kéred az átnézést; a lebegő értesítés
+ * fölé víve a visszaszámlálás megáll, mentés után visszavonható. Az ellenőrizendő sorok a kártyán
+ * maradnak átnézésre, kiemelve.
  */
+
+/** Ennyi idő után menti magától a biztos sorokat. */
+const AUTO_ACCEPT_MS = 5000
+
+type AircraftHoursEntry = Settings['aircraftHours'][string]
+
+/** A beillesztett fotó lebegő értesítésének állapota. */
+type SheetToastState =
+  | { readonly kind: 'busy' }
+  | { readonly kind: 'countdown'; readonly plan: AutoAcceptPlan; readonly endsAt: number; readonly pausedMs?: number }
+  | { readonly kind: 'review'; readonly plan: AutoAcceptPlan }
+  | { readonly kind: 'saved'; readonly count: number; readonly review: number; readonly undo: Readonly<Record<string, AircraftHoursEntry | undefined>> }
+  | { readonly kind: 'error'; readonly text: string }
+
+const PASTE_KEY = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘V' : 'Ctrl+V'
 
 interface Imported {
   readonly reading: SheetReading
@@ -75,6 +94,8 @@ export function AircraftHoursCard(props: { settings: Settings; fleet: readonly F
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
+  const [toast, setToast] = useState<SheetToastState | null>(null)
+  const [clock, setClock] = useState(() => Date.now())
   const fileInput = useRef<HTMLInputElement>(null)
 
   const eligible = useMemo(() => aircraftWithHoursEntry(settings, fleet), [settings, fleet])
@@ -93,6 +114,7 @@ export function AircraftHoursCard(props: { settings: Settings; fleet: readonly F
       }
       setBusy(true)
       setError(null)
+      setToast({ kind: 'busy' })
       try {
         const bytes = new Uint8Array(await file.arrayBuffer())
         const reading = await api.readMaintenanceSheet(
@@ -100,6 +122,9 @@ export function AircraftHoursCard(props: { settings: Settings; fleet: readonly F
           eligible.map((a) => ({ id: a.id, callSign: a.callSign })),
         )
         setImported({ reading, fileName: file.name || 'beillesztett kép' })
+        // A biztos sorok 5 mp után maguktól mentődnek; a többi a kártyán marad átnézésre.
+        const plan = autoAcceptPlan(reading, settings.aircraftHours, today)
+        setToast(plan.accept.length > 0 ? { kind: 'countdown', plan, endsAt: Date.now() + AUTO_ACCEPT_MS } : { kind: 'review', plan })
         const usable = reading.rows.filter(
           // Régebbi fotó nem írja felül a már megadott, újabb értéket.
           (row) => row.aircraftId && row.hours !== null && (row.status === 'ok' || row.status === 'check') && !isOlderThanStored(settings, row.aircraftId, reading.date),
@@ -116,12 +141,73 @@ export function AircraftHoursCard(props: { settings: Settings; fleet: readonly F
         })
       } catch (e) {
         setError(errorText(e))
+        setToast({ kind: 'error', text: errorText(e) })
       } finally {
         setBusy(false)
       }
     },
-    [eligible, settings],
+    [eligible, settings, today],
   )
+
+  /** A biztos sorok mentése (a visszaszámlálás végén vagy „Mentés most”); visszavonható. */
+  const commitAuto = async (plan: AutoAcceptPlan): Promise<void> => {
+    const enteredAt = new Date().toISOString()
+    let next = settings
+    const undo: Record<string, AircraftHoursEntry | undefined> = {}
+    for (const r of plan.accept) {
+      undo[r.aircraftId] = settings.aircraftHours[r.aircraftId]
+      next = recordAircraftHours(next, r.aircraftId, r.hours, plan.date, enteredAt, r.maintenanceType ?? settings.aircraftHours[r.aircraftId]?.maintenanceType)
+    }
+    await app.saveSettings(next)
+    const saved = new Set(plan.accept.map((r) => r.aircraftId))
+    const without = <T,>(prev: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(prev).filter(([id]) => !saved.has(id)))
+    setHours(without)
+    setTypes(without)
+    if (plan.review.length === 0) setImported(null)
+    setToast({ kind: 'saved', count: plan.accept.length, review: plan.review.length, undo })
+  }
+  const commitRef = useRef(commitAuto)
+  useEffect(() => {
+    commitRef.current = commitAuto
+  })
+
+  /** A magától mentett értékek visszavonása (a korábbi érték vissza, vagy törlés). */
+  const undoAuto = async (undo: Readonly<Record<string, AircraftHoursEntry | undefined>>): Promise<void> => {
+    const aircraftHours = { ...settings.aircraftHours }
+    for (const [id, prev] of Object.entries(undo)) {
+      if (prev) aircraftHours[id] = prev
+      else delete aircraftHours[id]
+    }
+    await app.saveSettings({ ...settings, aircraftHours })
+    setToast(null)
+  }
+
+  // Visszaszámlálás: a végén ment; ha az értesítés fölött áll az egér (vagy a fókusz), megáll.
+  useEffect(() => {
+    if (toast?.kind !== 'countdown' || toast.pausedMs !== undefined) return
+    const tick = setInterval(() => setClock(Date.now()), 100)
+    const done = setTimeout(() => void commitRef.current(toast.plan), Math.max(0, toast.endsAt - Date.now()))
+    return () => {
+      clearInterval(tick)
+      clearTimeout(done)
+    }
+  }, [toast])
+  // A mentés visszajelzése és a hiba magától eltűnik.
+  useEffect(() => {
+    if (toast?.kind !== 'saved' && toast?.kind !== 'error') return
+    const timer = setTimeout(() => setToast((t) => (t === toast ? null : t)), 8000)
+    return () => clearTimeout(timer)
+  }, [toast])
+
+  /** Átnézés kérése: a visszaszámlálás leáll, a kártya a beolvasott értékekkel nyílik. */
+  const review = (): void => {
+    setToast(null)
+    document.getElementById('aircraft-hours-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  /** Kézi módosítás közben nem ment magától. */
+  const stopCountdown = (): void => setToast((t) => (t?.kind === 'countdown' ? null : t))
+  const pause = (): void => setToast((t) => (t?.kind === 'countdown' && t.pausedMs === undefined ? { ...t, pausedMs: Math.max(0, t.endsAt - Date.now()) } : t))
+  const resume = (): void => setToast((t) => (t?.kind === 'countdown' && t.pausedMs !== undefined ? { kind: 'countdown', plan: t.plan, endsAt: Date.now() + t.pausedMs } : t))
 
   // Beillesztés vágólapról (például képernyőkép vagy üzenetből másolt fotó).
   useEffect(() => {
@@ -154,6 +240,7 @@ export function AircraftHoursCard(props: { settings: Settings; fleet: readonly F
       return next
     })
     setImported(null)
+    setToast(null)
   }
 
   const save = async (): Promise<void> => {
@@ -170,6 +257,7 @@ export function AircraftHoursCard(props: { settings: Settings; fleet: readonly F
     setHours({})
     setTypes({})
     setImported(null)
+    setToast(null)
   }
 
   /** A választott fajta; ha nem nyúltak hozzá, a korábban megadott. */
@@ -201,6 +289,11 @@ export function AircraftHoursCard(props: { settings: Settings; fleet: readonly F
       {busy ? 'Táblázat beolvasása…' : 'Karbantartási táblázat beolvasása fotóról'}
     </Button>
   )
+  const pasteHint = !isBrowserDemo && !busy && (
+    <span className="small muted" title="A táblázat fotóját az Indítópulton bárhol beillesztheted">
+      vagy illeszd be: <kbd>{PASTE_KEY}</kbd>
+    </span>
+  )
   const external = props.photoButtonTarget ?? null
 
   return (
@@ -212,6 +305,7 @@ export function AircraftHoursCard(props: { settings: Settings; fleet: readonly F
             ? createPortal(
                 <>
                   {photoButton}
+                  {pasteHint}
                   {imported && (
                     <Button small variant="ghost" onClick={() => document.getElementById('aircraft-hours-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} title="A beolvasott értékek a „Kirepülhető idő ma” kártyában nézhetők át és menthetők">
                       Átnézés és mentés ↓
@@ -231,6 +325,21 @@ export function AircraftHoursCard(props: { settings: Settings; fleet: readonly F
       }
     >
       <span id="aircraft-hours-card" className="anchor" />
+      {toast &&
+        createPortal(
+          <SheetToast
+            state={toast}
+            now={clock}
+            callSign={(id) => fleet.find((a) => a.id === id)?.callSign ?? id}
+            onSaveNow={(plan) => void commitAuto(plan)}
+            onReview={review}
+            onUndo={(undo) => void undoAuto(undo)}
+            onClose={() => setToast(null)}
+            onPause={pause}
+            onResume={resume}
+          />,
+          document.body,
+        )}
       <input
         ref={fileInput}
         type="file"
@@ -327,10 +436,27 @@ export function AircraftHoursCard(props: { settings: Settings; fleet: readonly F
                       <td className="nowrap">{a.callSign}</td>
                       <td className="muted">{prev ? `${prev.hoursUntilMaintenance} óra${prev.maintenanceType ? `, ${prev.maintenanceType} órás` : ''} (${prev.date})` : '–'}</td>
                       <td>
-                        <NumberInput width={100} step={0.1} ariaLabel={`${a.callSign} kirepülhető ideje`} value={hours[a.id]} onChange={(v) => setHours({ ...hours, [a.id]: v })} />
+                        <NumberInput
+                          width={100}
+                          step={0.1}
+                          ariaLabel={`${a.callSign} kirepülhető ideje`}
+                          value={hours[a.id]}
+                          onChange={(v) => {
+                            stopCountdown()
+                            setHours({ ...hours, [a.id]: v })
+                          }}
+                        />
                       </td>
                       <td>
-                        <Select<TypeChoice> ariaLabel={`${a.callSign} következő karbantartása`} value={typeOf(a.id) === undefined ? '' : (`${typeOf(a.id)}` as TypeChoice)} options={TYPE_OPTIONS} onChange={(v) => setTypes({ ...types, [a.id]: typeFromChoice(v) })} />
+                        <Select<TypeChoice>
+                          ariaLabel={`${a.callSign} következő karbantartása`}
+                          value={typeOf(a.id) === undefined ? '' : (`${typeOf(a.id)}` as TypeChoice)}
+                          options={TYPE_OPTIONS}
+                          onChange={(v) => {
+                            stopCountdown()
+                            setTypes({ ...types, [a.id]: typeFromChoice(v) })
+                          }}
+                        />
                       </td>
                       {reading && (
                         <td>
@@ -350,5 +476,125 @@ export function AircraftHoursCard(props: { settings: Settings; fleet: readonly F
         </div>
       </div>
     </Card>
+  )
+}
+
+/**
+ * A beillesztett karbantartási fotó lebegő értesítése a képernyő alján (nem veszi el a fókuszt):
+ * beolvasás, visszaszámlálás a magától mentésig („Mentés most” / „Átnézem”), átnézendő sorok,
+ * mentés visszavonással.
+ */
+function SheetToast(props: {
+  state: SheetToastState
+  now: number
+  callSign: (aircraftId: string) => string
+  onSaveNow: (plan: AutoAcceptPlan) => void
+  onReview: () => void
+  onUndo: (undo: Readonly<Record<string, AircraftHoursEntry | undefined>>) => void
+  onClose: () => void
+  onPause: () => void
+  onResume: () => void
+}) {
+  const s = props.state
+  const list = (ids: readonly string[]): string => ids.map(props.callSign).join(', ')
+  let body: ReactNode
+  let tone = ''
+  if (s.kind === 'busy') {
+    body = (
+      <span className="row">
+        <span className="spinner small-spinner" aria-hidden="true" />
+        Karbantartási táblázat beolvasása…
+      </span>
+    )
+  } else if (s.kind === 'countdown') {
+    const left = s.pausedMs ?? Math.max(0, s.endsAt - props.now)
+    const seconds = Math.ceil(left / 1000)
+    body = (
+      <>
+        <div className="sheet-toast-text">
+          <strong>
+            {s.plan.accept.length} gép kirepülhető ideje beolvasva
+            {s.plan.review.length > 0 ? `, ${s.plan.review.length} ellenőrizendő` : ''}.
+          </strong>
+          <span className="small muted">
+            {s.pausedMs !== undefined ? 'Megállítva – ha elviszed az egeret, folytatódik.' : `Mentés ${seconds} mp múlva`}
+            {s.plan.review.length > 0 ? ` (az ellenőrizendőt nem: ${list(s.plan.review)})` : ''}
+          </span>
+        </div>
+        <div className="sheet-toast-actions">
+          <Button small variant="primary" onClick={() => props.onSaveNow(s.plan)}>
+            Mentés most
+          </Button>
+          <Button small onClick={props.onReview}>
+            Átnézem
+          </Button>
+        </div>
+        <div className="sheet-toast-bar" aria-hidden="true">
+          <div style={{ width: `${(left / AUTO_ACCEPT_MS) * 100}%` }} />
+        </div>
+      </>
+    )
+  } else if (s.kind === 'review') {
+    tone = ' warn'
+    body = (
+      <>
+        <div className="sheet-toast-text">
+          <strong>
+            {s.plan.review.length > 0 ? `${s.plan.review.length} gép beolvasva – nézd át mentés előtt.` : 'A fotón nem találtam menthető sort.'}
+          </strong>
+          <span className="small muted">{s.plan.reason ?? (s.plan.review.length > 0 ? `Ellenőrizendő: ${list(s.plan.review)}.` : 'Próbáld élesebb vagy egyenesebb fotóval.')}</span>
+        </div>
+        <div className="sheet-toast-actions">
+          {s.plan.review.length > 0 && (
+            <Button small variant="primary" onClick={props.onReview}>
+              Átnézem
+            </Button>
+          )}
+          <Button small variant="ghost" onClick={props.onClose}>
+            Bezárás
+          </Button>
+        </div>
+      </>
+    )
+  } else if (s.kind === 'saved') {
+    tone = ' ok'
+    body = (
+      <>
+        <div className="sheet-toast-text">
+          <strong>✓ {s.count} gép kirepülhető ideje mentve.</strong>
+          {s.review > 0 && <span className="small muted">{s.review} ellenőrizendő sor a kártyán vár.</span>}
+        </div>
+        <div className="sheet-toast-actions">
+          {s.review > 0 && (
+            <Button small variant="primary" onClick={props.onReview}>
+              Átnézem
+            </Button>
+          )}
+          <Button small variant="ghost" onClick={() => props.onUndo(s.undo)}>
+            Visszavonás
+          </Button>
+        </div>
+      </>
+    )
+  } else {
+    tone = ' error'
+    body = (
+      <>
+        <div className="sheet-toast-text">
+          <strong>A fotó nem olvasható be.</strong>
+          <span className="small muted">{s.text}</span>
+        </div>
+        <div className="sheet-toast-actions">
+          <Button small variant="ghost" onClick={props.onClose}>
+            Bezárás
+          </Button>
+        </div>
+      </>
+    )
+  }
+  return (
+    <div className={`sheet-toast${tone}`} role="status" aria-live="polite" onMouseEnter={props.onPause} onMouseLeave={props.onResume} onFocus={props.onPause} onBlur={props.onResume}>
+      {body}
+    </div>
   )
 }

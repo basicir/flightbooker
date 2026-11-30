@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { changesInput, createWeekPlan, normalizeChanges, planCancel, planReplan, recordedInput, revertChange, type WeekPlan } from '../../../src/core/draft/weekPlan'
-import { applyReceipt, importBookingsFor, openImportEntries, type ImportContext } from '../../../src/core/flImport/importBookings'
+import { applyCompletedChanges, changesInput, createWeekPlan, exportedInput, markExported, normalizeChanges, planCancel, planReplan, recordedInput, revertChange, type WeekPlan } from '../../../src/core/draft/weekPlan'
+import { importBookingsFor, openImportEntries, type ImportContext } from '../../../src/core/flImport/importBookings'
 import { effectiveChanges, plan, type PlanInput } from '../../../src/core/engine/plan'
 import { watchWeek, type WatchItem } from '../../../src/core/engine/weekWatch'
 import type { AvailabilityEvent } from '../../../src/core/model/snapshot'
@@ -69,6 +69,7 @@ const inputOf = (w: WeekPlan, bookings: readonly ExistingBooking[] = [B1], avail
   decisions: w.decisions,
   recorded: recordedInput(w),
   changes: changesInput(w),
+  exported: exportedInput(w),
 })
 
 describe('a rögzített csapattag halasztása (KBR-05, 9.7)', () => {
@@ -83,7 +84,7 @@ describe('a rögzített csapattag halasztása (KBR-05, 9.7)', () => {
     expect(r.plannedCancels).toEqual([{ requestId: 'a', bookingId: 'B1', slot: expect.anything(), done: false, shared: true }])
   })
 
-  it('az import a közös foglalást nem mondja le, hanem a bent maradó növendékre írja át; a visszaigazolás lezárja a kivételt', () => {
+  it('az import a közös foglalást nem mondja le, hanem a bent maradó növendékre írja át; a frissítés lezárja a kivételt', () => {
     const deferred = normalizeChanges(planCancel(week(), 'a', 'B1'))
     const r = plan(inputOf(deferred))
     const entries = openImportEntries(r, deferred, [B1])
@@ -101,12 +102,13 @@ describe('a rögzített csapattag halasztása (KBR-05, 9.7)', () => {
     expect(b!.label).toContain('kivétel a közös foglalásból: Teszt Aladár')
     expect(b!.cancel).toBeUndefined()
 
-    const receipt = { format: 'flightbooker-fl-receipt' as const, version: 2 as const, createdAt: NOW, items: [{ id: 'leave:B1', requestIds: ['a'], status: 'created' as const, update: true, bookingId: 'B1', at: NOW }] }
-    const outcome = applyReceipt(deferred, receipt, r.proposals, NOW)
-    expect(outcome.cancelled).toEqual(['a'])
-    expect(outcome.pending).toEqual([])
-    expect(outcome.plan.flChanges?.['a']).toMatchObject({ kind: 'cancel', bookingId: 'B1', doneAt: NOW })
-    expect(outcome.plan.recording['d']).toBe('recorded')
+    // A FlightLoggerben átírva (csak a társ maradt): a frissítés lezárja, és nincs több importtétel.
+    const after = plan(inputOf(deferred, [pairBooking(['n2'])]))
+    expect(after.completedChanges).toEqual([{ requestId: 'a', kind: 'cancel', bookingId: 'B1' }])
+    const closed = applyCompletedChanges(deferred, after.completedChanges, NOW)
+    expect(closed.flChanges).toEqual({})
+    expect(closed.recording['d']).toBe('recorded')
+    expect(openImportEntries(plan(inputOf(closed, [pairBooking(['n2'])])), closed, [pairBooking(['n2'])])).toEqual([])
   })
 
   it('ha a közös foglaláson más is marad, aki nem a hét igénye, az átírás kézi teendő', () => {
@@ -172,23 +174,40 @@ describe('kockázatos csapattag: leválasztás és újratervezés (TRV-15, KBR-1
     expect(single.kind === 'single' && single.update).toBeUndefined()
     expect(entries.find((e) => e.kind === 'leave')).toMatchObject({ request: { id: 'd' }, leaving: ['a'], update: { bookingId: 'B1', full: true } })
 
-    // Visszaigazolás: az új foglalás az áthelyezést zárja (azonosító nélkül: a frissítés párosítja),
-    // az átírás nem keveredik bele (a régi foglalás a társé marad).
-    const receipt = {
-      format: 'flightbooker-fl-receipt' as const,
-      version: 2 as const,
-      createdAt: NOW,
-      items: [
-        { id: 'leave:B1', requestIds: ['a'], status: 'created' as const, update: true, bookingId: 'B1', at: NOW },
-        { id: 'a', requestIds: ['a'], status: 'created' as const, at: NOW },
-      ],
-    }
-    const outcome = applyReceipt(accepted, receipt, after.proposals, NOW)
-    expect(outcome.moved).toEqual(['a'])
-    expect(outcome.cancelled).toEqual([])
-    expect(outcome.plan.flChanges?.['a']).toBeUndefined()
-    expect(outcome.plan.recordedBookings?.['a']).toBeUndefined()
-    expect(outcome.plan.recordedSlots?.['a']).toEqual(p.slot)
+    // Kiküldve: az új foglalás helye megjegyezve (FLI-08).
+    const sent = markExported(accepted, [{ requestId: 'a', slot: p.slot }])
+    const B2: ExistingBooking = existing('B2', {
+      start: p.slot.start,
+      end: p.slot.end,
+      flightStart: p.slot.flightStart!,
+      flightEnd: p.slot.flightEnd!,
+      resourceId: p.slot.resourceId!,
+      instructorId: INSTRUCTOR,
+      participantIds: ['n1'],
+      lessons: [{ studentId: 'n1', lectureId: 'L7', flightMinutes: 120 }],
+    })
+
+    // Az új foglalás felkerült, de a közösből még nem vették ki: az import már csak a kivételt kínálja.
+    const half = plan(inputOf(sent, [B1, B2]))
+    expect(half.proposals.find((x) => x.requestId === 'a')?.change).toMatchObject({ shared: true, created: true })
+    expect(openImportEntries(half, sent, [B1, B2]).map((e) => e.kind)).toEqual(['leave'])
+
+    // Mindkettő kész: a frissítés lezárja az áthelyezést az új foglalással; nincs több importtétel.
+    const done = plan(inputOf(sent, [pairBooking(['n2']), B2]))
+    expect(done.completedChanges).toEqual([{ requestId: 'a', kind: 'move', bookingId: 'B1', slot: expect.anything(), newBookingId: 'B2' }])
+    expect(done.recordedInFlightLogger.map((l) => [l.requestId, l.bookingId]).sort()).toEqual([
+      ['a', 'B2'],
+      ['d', 'B1'],
+    ])
+    const closed = applyCompletedChanges(sent, done.completedChanges, NOW)
+    expect(closed.flChanges).toEqual({})
+    expect(closed.recordedBookings?.['a']).toBe('B2')
+    const again = plan(inputOf(closed, [pairBooking(['n2']), B2]))
+    expect(again.recordedInFlightLogger.map((l) => [l.requestId, l.bookingId]).sort()).toEqual([
+      ['a', 'B2'],
+      ['d', 'B1'],
+    ])
+    expect(openImportEntries(again, closed, [pairBooking(['n2']), B2])).toEqual([])
   })
 
   it('újratervezés után a dilemmában halasztva: lemondás lesz belőle (a közös foglalásból kivétel)', () => {

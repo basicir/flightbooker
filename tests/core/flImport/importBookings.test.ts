@@ -1,16 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createWeekPlan, planCancel, planMove, setRecordingStatus, WeekPlanSchema, type WeekPlan } from '../../../src/core/draft/weekPlan'
-import {
-  applyReceipt,
-  FL_RECEIPT_FORMAT,
-  FlImportPackageSchema,
-  importBookingsFor,
-  importPackageText,
-  openImportEntries,
-  parseReceipt,
-  type FlReceipt,
-  type ImportContext,
-} from '../../../src/core/flImport/importBookings'
+import { createWeekPlan, exportedInput, markExported, planCancel, setRecordingStatus, WeekPlanSchema, type WeekPlan } from '../../../src/core/draft/weekPlan'
+import { FlImportPackageSchema, importBookingsFor, importPackageText, openImportEntries, type ImportContext } from '../../../src/core/flImport/importBookings'
 import type { BookingRequest, ExistingBooking, PlannedTeam, Proposal, Slot } from '../../../src/core/model/planning'
 
 /** Szintetikus adatok (CLAUDE.md 4. pont): kitalált nevek, kódok, lajstromjelek. */
@@ -266,16 +256,11 @@ describe('FlightLogger-import: átírás, lemondás, vegyes csapat (FLI-14, FLI-
     expect(kinds(openImportEntries({ proposals, teams: [] }, plan))).toEqual(['single:X!', 'single:új'])
   })
 
-  it('a tervbe tett lemondás lemondási tétel; a visszaigazolás lezárja', () => {
+  it('a tervbe tett lemondás lemondási tétel; a kész lemondás nem', () => {
     const cancelPlan = planCancel(setRecordingStatus(plan, 'a', 'recorded', oldA, NOW, 'X'), 'a', 'X')
     const entries = openImportEntries({ proposals: [], teams: [], plannedCancels: [{ requestId: 'a', bookingId: 'X', slot: oldA, done: false }] }, cancelPlan)
     expect(kinds(entries)).toEqual(['lemond:X'])
     expect(openImportEntries({ proposals: [], teams: [], plannedCancels: [{ requestId: 'a', bookingId: 'X', slot: oldA, done: true }] }, cancelPlan)).toEqual([])
-    const r = parseReceipt(JSON.stringify({ format: FL_RECEIPT_FORMAT, version: 2, createdAt: NOW, items: [{ id: 'cancel:X', requestIds: ['a'], status: 'created', cancel: true, at: NOW }] }))!
-    const out = applyReceipt(cancelPlan, r, [], NOW)
-    expect(out.cancelled).toEqual(['a'])
-    expect(out.plan.flChanges?.['a']).toMatchObject({ kind: 'cancel', bookingId: 'X', doneAt: NOW })
-    expect(WeekPlanSchema.safeParse(out.plan).success).toBe(true)
   })
 
   it('több növendékes extra elmélet: a növendékenkénti foglalások átírása a pillanatkép alapján', () => {
@@ -286,71 +271,24 @@ describe('FlightLogger-import: átírás, lemondás, vegyes csapat (FLI-14, FLI-
     const entries = openImportEntries({ proposals: [p], teams: [] }, { ...plan, requests: [req] }, [b('E1', 'n1'), b('E2', 'n2'), b('E9', 'n9')])
     const items = importBookingsFor(ctx, entries[0]!)
     expect(items.map((i) => [i.id, i.update?.bookingId ?? 'új'])).toEqual([['t1#n1', 'E1'], ['t1#n2', 'E2'], ['t1#n3', 'új']])
-    // Az áthelyezés csak akkor zárul le, ha minden növendék tétele kész.
-    const marked = planMove(setRecordingStatus({ ...plan, requests: [req] }, 't1', 'recorded', from, NOW, 'E1'), 't1', 'E1', theorySlot)
-    const receipt = (n: number) => parseReceipt(JSON.stringify({ format: FL_RECEIPT_FORMAT, version: 2, createdAt: NOW, items: items.slice(0, n).map((i) => ({ id: i.id, requestIds: i.requestIds, partOf: i.partOf, status: 'created', at: NOW })) }))!
-    expect(applyReceipt(marked, receipt(2), [p], NOW).pending).toEqual(['t1'])
-    expect(applyReceipt(marked, receipt(3), [p], NOW).moved).toEqual(['t1'])
   })
 })
 
-describe('FlightLogger-import: visszaigazolás (FLI-08)', () => {
+describe('FlightLogger-import: a kiküldött helyek (FLI-08)', () => {
   const requests = [flight('r1', 'n1', 'l1'), flight('r2', 'n2'), theory('t2', ['n1', 'n2'], 'extraTheory')]
   const plan: WeekPlan = { ...createWeekPlan('2026-11-16', NOW), requests }
-  const proposals = [proposal('r1', flightSlot), proposal('r2', flightSlot), proposal('t2', theorySlot)]
-  const receipt = (items: FlReceipt['items']): string => JSON.stringify({ format: FL_RECEIPT_FORMAT, version: 1, createdAt: NOW, items })
 
-  it('csak a saját formátumát ismeri fel', () => {
-    expect(parseReceipt('Teszt Elek')).toBeNull()
-    expect(parseReceipt('{"format":"flightbooker-fl-receipt","version":1}')).toBeNull()
-    expect(parseReceipt('{"format":"masik","items":[]}')).toBeNull()
-    expect(parseReceipt(receipt([]))).not.toBeNull()
-  })
-
-  it('a létrehozott tétel rögzített lesz a terv szerinti helyével; a kihagyott nem', () => {
-    const r = parseReceipt(receipt([
-      { id: 'r1', requestIds: ['r1'], status: 'created', at: NOW },
-      { id: 'r2', requestIds: ['r2'], status: 'skipped', at: NOW },
-      { id: 'torolt', requestIds: ['torolt'], status: 'created', at: NOW },
-    ]))!
-    const out = applyReceipt(plan, r, proposals, NOW)
-    expect(out.recorded).toEqual(['r1'])
-    expect(out.skipped).toEqual(['r2'])
-    expect(out.pending).toEqual(['torolt'])
-    expect(out.plan.recording).toEqual({ r1: 'recorded' })
-    expect(out.plan.recordedSlots?.['r1']).toEqual(flightSlot)
-    expect(WeekPlanSchema.safeParse(out.plan).success).toBe(true)
-    // Ismételt beolvasás: nincs újabb változás.
-    const again = applyReceipt(out.plan, r, proposals, NOW)
-    expect(again.recorded).toEqual([])
-    expect(again.already).toEqual(['r1'])
-  })
-
-  it('az átírt áthelyezés lezárul: az igény az új helyén rögzített, a foglalás azonosítója megmarad (9.7)', () => {
-    const from: Slot = { ...flightSlot, start: '2026-11-17T07:00:00.000Z', end: '2026-11-17T09:15:00.000Z' }
-    const recorded = setRecordingStatus(plan, 'r1', 'recorded', from, NOW, '11500397')
-    const marked = planMove(recorded, 'r1', '11500397', flightSlot)
-    const moved = [proposal('r1', flightSlot, { change: { kind: 'move', bookingId: '11500397', from } }), proposal('r2', flightSlot)]
-    const r = parseReceipt(JSON.stringify({ format: FL_RECEIPT_FORMAT, version: 2, createdAt: NOW, items: [{ id: 'r1', requestIds: ['r1'], status: 'created', update: true, at: NOW }] }))!
-    const out = applyReceipt(marked, r, moved, NOW)
-    expect(out.recorded).toEqual(['r1'])
-    expect(out.moved).toEqual(['r1'])
-    expect(out.plan.flChanges?.['r1']).toBeUndefined()
-    expect(out.plan.recording['r1']).toBe('recorded')
-    expect(out.plan.recordedSlots?.['r1']).toEqual(flightSlot)
-    expect(out.plan.recordedBookings?.['r1']).toBe('11500397')
-    expect(out.plan.decisions.some((d) => d.requestId === 'r1' && d.kind === 'assign')).toBe(false)
-    expect(WeekPlanSchema.safeParse(out.plan).success).toBe(true)
-  })
-
-  it('az extra elmélet csak akkor rögzített, ha minden növendék foglalása létrejött', () => {
-    const half = parseReceipt(receipt([{ id: 't2#n1', requestIds: ['t2'], partOf: 2, status: 'created', at: NOW }]))!
-    expect(applyReceipt(plan, half, proposals, NOW).pending).toEqual(['t2'])
-    const full = parseReceipt(receipt([
-      { id: 't2#n1', requestIds: ['t2'], partOf: 2, status: 'created', at: NOW },
-      { id: 't2#n2', requestIds: ['t2'], partOf: 2, status: 'created', at: NOW },
-    ]))!
-    expect(applyReceipt(plan, full, proposals, NOW).recorded).toEqual(['t2'])
+  it('a kiküldött új foglalások helye a tervezetben marad; ugyanaz másodszor nem változtat', () => {
+    const sent = markExported(plan, [
+      { requestId: 'r2', slot: flightSlot },
+      { requestId: 't2', slot: theorySlot },
+    ])
+    expect(exportedInput(sent)).toEqual([
+      { requestId: 'r2', slot: flightSlot },
+      { requestId: 't2', slot: theorySlot },
+    ])
+    expect(markExported(sent, [{ requestId: 'r2', slot: flightSlot }])).toBe(sent)
+    expect(WeekPlanSchema.safeParse(sent).success).toBe(true)
   })
 
   it('az elmélet típusa és FlightLogger-mezői a tervezet sémájában megmaradnak', () => {

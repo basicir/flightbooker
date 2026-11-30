@@ -2007,6 +2007,69 @@ kbd {
   z-index: 50;
   max-width: calc(100vw - 32px);
 }
+/* A beillesztett karbantartási fotó értesítése: visszaszámlálás a magától mentésig (ERF-04). */
+.sheet-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+  width: min(560px, calc(100vw - 32px));
+  padding: 12px 14px 14px 16px;
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.22);
+  z-index: 60;
+  overflow: hidden;
+}
+.sheet-toast.ok {
+  border-left-color: var(--ok);
+}
+.sheet-toast.warn {
+  border-left-color: var(--warn);
+}
+.sheet-toast.error {
+  border-left-color: var(--danger);
+}
+.sheet-toast-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sheet-toast-actions {
+  display: flex;
+  gap: 8px;
+}
+/* A hátralévő idő: a sáv a kártya alján fogy. */
+.sheet-toast-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--surface-2);
+}
+.sheet-toast-bar > div {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.1s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-toast-bar > div {
+    transition: none;
+  }
+}
+@media (max-width: 560px) {
+  .sheet-toast {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .toast .link {
   color: var(--accent-soft);
   font-weight: 600;
@@ -2516,6 +2579,100 @@ kbd {
   justify-self: start;
 }
 
+/* Rögzítési lista: az állás és a fő lépés (FLI-17) */
+.rec-hero {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 16px;
+}
+.rec-hero-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+.rec-hero-progress {
+  display: grid;
+  gap: 8px;
+  flex: 1 1 320px;
+  min-width: 0;
+  max-width: 560px;
+}
+.rec-hero-count {
+  font-size: 15px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.rec-hero-count strong {
+  font-size: 24px;
+  color: var(--fg);
+  margin-right: 2px;
+}
+.rec-hero .progress-track {
+  height: 8px;
+}
+.rec-hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rec-hero-cta {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  text-align: right;
+  max-width: 340px;
+}
+/* A lap fő lépése: nagyobb, mint a sorok gombjai. */
+.rec-hero-cta .btn-primary {
+  height: 40px;
+  padding: 0 22px;
+  font-size: 15px;
+}
+.rec-hero-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+}
+.rec-hero-notice.error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.rec-hero-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.rec-field.inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Automatikus módban az érték sima szöveg (nincs mit másolni). */
+.rec-value {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .rec-hero-cta {
+    justify-items: start;
+    text-align: left;
+  }
+}
+
 /* Rögzítési lista: napok, foglalásonként kártya, másolható mezők */
 .rec-summary {
   display: flex;
@@ -2586,6 +2743,9 @@ kbd {
   font-size: 15px;
 }
 /* Rögzítés óta átírandó tétel magyarázata */
+.rec-title .rec-note {
+  display: block;
+}
 .rec-note {
   margin: 8px 0 0;
   padding: 6px 10px;

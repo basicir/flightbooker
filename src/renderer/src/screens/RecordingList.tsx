@@ -1,10 +1,11 @@
-import { acceptPlan, completeMove, deferBooked, dismissWatch, markCancelled, planCancel, planMove, planReplan, planTeamMove, removeFromTeam, replanRequest, restoreDeferred, revertChange, setRecordingStatus, teamsOf, type RecordingStatus } from '@core/draft/weekPlan'
+import { acceptPlan, completeMove, deferBooked, dismissWatch, markCancelled, markExported, planCancel, planMove, planReplan, planTeamMove, removeFromTeam, replanRequest, restoreDeferred, revertChange, setRecordingStatus, teamsOf, type RecordingStatus } from '@core/draft/weekPlan'
+import { flBookingMode } from '@core/config/schema'
 import { dismissalOf, watchWeatherText, WATCH_NOTICE_MINUTES, type WatchItem } from '@core/engine/weekWatch'
 import { CapacityNotice } from '../components/openings'
-import type { BookedInFlightLogger, PlannedTeam, PlanResult, Proposal, Slot, TeamUnit } from '@core/model/planning'
+import type { BookedInFlightLogger, PlannedTeam, PlanResult, PlanWarning, Proposal, Slot, TeamUnit } from '@core/model/planning'
 import { localParts, toMs } from '@core/time/zoned'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { applyReceipt, importBookingsFor, importPackageText, openImportEntries, parseReceipt, type ImportEntry } from '@core/flImport/importBookings'
+import { useState, type ReactNode } from 'react'
+import { importBookingsFor, importPackageText, openImportEntries, type ImportEntry } from '@core/flImport/importBookings'
 import { importContext } from '../flImport'
 import { api } from '../bridge'
 import { Badge, Button, Card, Empty, PageHeader } from '../components/ui'
@@ -17,27 +18,23 @@ import { teamName } from '../components/teams'
 import { recordingStateOf, type RecordingState } from '../recordingState'
 
 /**
- * Rögzítési lista (9.6, TRV-14): napokra bontva, időrendben. Foglalásonként egy kártya, a
- * mezők a FlightLogger űrlapjának sorrendjében, mindegyik mellett másolás gombbal. A
- * „rögzített” állapot a helyet is lezárja (H02): a motor az igényt nem tervezi újra, és ha a
- * frissítés lehozza a FlightLogger-foglalást, a tétel onnan látszik. A rögzített kártya
- * összecsukódik, így a még elvégzendő tételek látszanak.
+ * Rögzítési lista (9.6, TRV-14): napokra bontva, időrendben, foglalásonként egy sor, az állapota
+ * szöveges címkével. A lap tetején az állás és a fő lépés.
  *
- * A lap tetején a hét közbeni figyelés javaslatai (TRV-15): a FlightLoggerben lévő foglalás
- * áthelyezése, a kockázatos foglalás lemondása, a halasztott igény visszahozása és az
- * eltérések. Mindegyik a FlightLoggerben végzendő; az elfogadás után a terv ehhez igazodik.
+ * Két mód (FLI-17, Beállítások → FlightLogger-import):
+ * - automatikus (alap): a „Mind a FlightLoggerbe” gomb a FlightLogger-import szkriptnek adja az
+ *   összes elvégzendő tételt (új foglalás, átírás, lemondás, kivétel a közös foglalásból). Az
+ *   ablakba visszatérve az adatok azonnal frissülnek, és a FlightLogger szerint elvégzett tételek
+ *   készre váltanak (visszaigazolás nincs, FLI-08). Kézi jelölőgomb és másolómező nincs.
+ * - kézi: a mezők az űrlap sorrendjében másolhatók, és a tételt kézzel kell jelölni (rögzítve,
+ *   átírva, lemondva, kivéve).
+ *
+ * A „rögzített” állapot a helyet is lezárja (H02): a motor az igényt nem tervezi újra, és ha a
+ * frissítés lehozza a FlightLogger-foglalást, a tétel onnan látszik. A hét közbeni figyelés
+ * javaslatai (TRV-15) az állás alatt vannak; elfogadásuk után a tétel a listára kerül.
  */
 
 const keyOf = (p: Proposal): string => (p.standby ? `${p.requestId}#standby` : p.requestId)
-
-/**
- * Másolt-e már az oktató ebben a munkamenetben FlightLogger-importcsomagot (FLI-08): csak ekkor
- * nézzük meg magától a vágólapot, amikor az ablakba visszatér.
- */
-let importCopiedThisSession = false
-const markImportCopied = (): void => {
-  importCopiedThisSession = true
-}
 
 /** A rögzített, de a FlightLoggerben azóta lemondott tétel (9.6): nincs mit átírni vagy újra felvinni. */
 const LAPSED_NOTE =
@@ -46,59 +43,42 @@ const LAPSED_NOTE =
 /** A (még) hatás nélküli köztes állapotok jelzése (a párosítás az M5-ben jön). */
 const OTHER_STATUS: Partial<Record<RecordingStatus, string>> = { checked: 'ellenőrzött', different: 'eltérő' }
 
+type Tone = 'neutral' | 'info' | 'warn' | 'danger' | 'ok'
+
+/** Egy sor állapota: szöveges címke (nem csak szín), és hogy van-e még teendő vele. */
+interface RowStatus {
+  readonly label: string
+  readonly tone: Tone
+  readonly open: boolean
+}
+
+const STATUS = {
+  toCreate: { label: 'felviendő', tone: 'info', open: true },
+  done: { label: '✓ rögzítve', tone: 'ok', open: false },
+  inFlightLogger: { label: '✓ a FlightLoggerben', tone: 'ok', open: false },
+  move: { label: 'áthelyezendő', tone: 'warn', open: true },
+  leave: { label: 'kiválik a közös foglalásból', tone: 'warn', open: true },
+  resized: { label: 'átírandó', tone: 'warn', open: true },
+  lapsed: { label: 'a FlightLoggerben lemondták', tone: 'danger', open: true },
+  cancel: { label: 'lemondandó', tone: 'warn', open: true },
+  takeOut: { label: 'kiveendő a közös foglalásból', tone: 'warn', open: true },
+  cancelled: { label: '✓ lemondva', tone: 'ok', open: false },
+  takenOut: { label: '✓ kivéve', tone: 'ok', open: false },
+  dilemma: { label: 'dilemmára vár', tone: 'warn', open: true },
+  standby: { label: 'standby – nem kell felvinni', tone: 'neutral', open: false },
+} as const satisfies Record<string, RowStatus>
+
 export function RecordingList() {
   const app = useApp()
   const { result, weekPlan, bundle, settings, timezone } = app
   const [copied, setCopied] = useState<{ readonly key: string; readonly ok: boolean } | null>(null)
   /** A kinyitott FlightLogger-tételek (részletek) foglalás-azonosító szerint. */
   const [openBooked, setOpenBooked] = useState<ReadonlySet<string>>(new Set())
-  /** A FlightLogger-import visszajelzése (másolás, visszaigazolás). */
+  /** Az importcsomag másolásának visszajelzése (a következő lépésekkel). */
   const [importNotice, setImportNotice] = useState<{ readonly ok: boolean; readonly text: string } | null>(null)
-
-  /** A visszaigazolás beolvasása a vágólapról (FLI-08); magától (`auto`) csak siker esetén szól. */
-  const readReceipt = async (auto: boolean): Promise<void> => {
-    if (!result || !weekPlan) return
-    let clip: string
-    try {
-      clip = await api.readText()
-    } catch {
-      if (!auto) setImportNotice({ ok: false, text: 'A vágólap nem olvasható.' })
-      return
-    }
-    const receipt = parseReceipt(clip)
-    if (!receipt) {
-      if (!auto) setImportNotice({ ok: false, text: 'A vágólapon nincs FlightLogger-visszaigazolás. A FlightLogger Import paneljén a „Visszaigazolás másolása” gombbal teheted oda.' })
-      return
-    }
-    const now = new Date().toISOString()
-    const outcome = applyReceipt(weekPlan, receipt, result.proposals, now)
-    if (outcome.recorded.length > 0 || outcome.cancelled.length > 0) app.updatePlan((plan) => applyReceipt(plan, receipt, result.proposals, now).plan)
-    if (auto && outcome.recorded.length === 0 && outcome.cancelled.length === 0) return
-    const created = outcome.recorded.length - outcome.moved.length
-    const parts = [
-      created > 0 ? `${created} tétel rögzítettnek jelölve` : '',
-      outcome.moved.length > 0 ? `${outcome.moved.length} áthelyezés a FlightLoggerben átírva` : '',
-      outcome.cancelled.length > 0 ? `${outcome.cancelled.length} lemondás vagy kivétel a közös foglalásból kész` : '',
-      outcome.recorded.length === 0 && outcome.cancelled.length === 0 ? 'nincs új rögzítendő tétel' : '',
-      outcome.skipped.length > 0 ? `${outcome.skipped.length} kihagyva a FlightLoggerben` : '',
-      outcome.pending.length > 0 ? `${outcome.pending.length} még nem teljes vagy már nincs a tervben` : '',
-    ].filter(Boolean)
-    setImportNotice({ ok: outcome.recorded.length > 0 || outcome.cancelled.length > 0 || outcome.already.length > 0, text: `FlightLogger-visszaigazolás: ${parts.join(', ')}.` })
-  }
-  // Az ablakba visszatérve magától is beolvassa, ha ebben a munkamenetben már másolt importcsomagot.
-  const readReceiptRef = useRef(readReceipt)
-  useEffect(() => {
-    readReceiptRef.current = readReceipt
-  })
-  useEffect(() => {
-    const onFocus = (): void => {
-      if (importCopiedThisSession) void readReceiptRef.current(true)
-    }
-    onFocus()
-    window.addEventListener('focus', onFocus)
-    return () => window.removeEventListener('focus', onFocus)
-  }, [])
   if (!result || !weekPlan || !bundle) return null
+  /** Kézi mód (FLI-17): másolómezők és kézi jelölés; különben minden az importtal megy. */
+  const manual = settings !== null && flBookingMode(settings) === 'manual'
   const flContext = {
     ...importContext(bundle, settings, timezone),
     // A közös foglalásból kiváló növendék neve a tétel címkéjében (KBR-13).
@@ -108,43 +88,31 @@ export function RecordingList() {
         ?.studentIds.map((id) => personName(bundle, id))
         .join(', '),
   }
-  const importEntries = openImportEntries(result, weekPlan, bundle.snapshot.bookings)
+  const importEntries = manual ? [] : openImportEntries(result, weekPlan, bundle.snapshot.bookings)
   const importCount = importEntries.reduce((n, e) => n + importBookingsFor(flContext, e).length, 0)
+  const hasEntry = (requestId: string, kind: ImportEntry['kind']): boolean =>
+    importEntries.some((e) => e.kind === kind && (e.kind === 'single' ? [e.proposal.requestId] : e.kind === 'unit' ? e.unit.requestIds : e.kind === 'leave' ? e.leaving : e.requestIds).includes(requestId))
 
   /** Importcsomag a vágólapra (FLI-03): a FlightLogger oldalán az Import panelbe illeszthető. */
-  const copyForImport = async (key: string, entries: readonly ImportEntry[]): Promise<void> => {
-    const bookings = entries.flatMap((e) => importBookingsFor(flContext, e))
+  const copyForImport = async (): Promise<void> => {
+    const bookings = importEntries.flatMap((e) => importBookingsFor(flContext, e))
     if (bookings.length === 0) return
-    if (!(await copy(key, importPackageText(bookings, timezone, new Date().toISOString())))) {
+    if (!(await copy('fli:all', importPackageText(bookings, timezone, new Date().toISOString())))) {
       setImportNotice({ ok: false, text: 'A vágólapra másolás nem sikerült. Próbáld újra; ha továbbra sem megy, indítsd újra az alkalmazást.' })
       return
     }
-    markImportCopied()
+    // A visszatéréskori frissítés (FLI-08) ezen a helyen keresi az új foglalásokat.
+    const sent = importEntries.flatMap((e) =>
+      e.kind === 'single' && !e.update && !e.perStudent ? [{ requestId: e.proposal.requestId, slot: e.proposal.slot }] : e.kind === 'unit' && !e.update ? e.members.map((m) => ({ requestId: m.request.id, slot: m.proposal.slot })) : [],
+    )
+    app.updatePlan((plan) => markExported(plan, sent))
+    app.markImportSent()
     const updates = bookings.filter((b) => b.update).length
     const cancels = bookings.filter((b) => b.cancel).length
-    const extra = [updates > 0 ? `${updates} meglévő foglalás átírása` : '', cancels > 0 ? `${cancels} lemondás` : ''].filter(Boolean).join(', ')
-    setImportNotice({
-      ok: true,
-      text: `${bookings.length} tétel a vágólapon${extra ? ` (ebből ${extra})` : ''}. A FlightLogger foglalási oldalán nyisd meg az Import panelt, és illeszd be; mentés után ide visszatérve a tételek magától rögzítettek lesznek.`,
-    })
+    const extra = [updates > 0 ? `${updates} átírás` : '', cancels > 0 ? `${cancels} lemondás` : ''].filter(Boolean).join(', ')
+    setImportNotice({ ok: true, text: `${bookings.length} tétel a vágólapon${extra ? ` (ebből ${extra})` : ''}.` })
   }
 
-  /**
-   * Az igényekhez tartozó importtételek (új foglalás, átírás, lemondás): a sor gombja ezeket
-   * másolja, így a csapat átírásával járó lemondás is vele megy.
-   */
-  const importEntriesOf = (requestIds: readonly string[]): ImportEntry[] =>
-    importEntries.filter((e) =>
-      (e.kind === 'single' ? [e.proposal.requestId] : e.kind === 'unit' ? e.unit.requestIds : e.kind === 'leave' ? e.leaving : e.requestIds).some((id) => requestIds.includes(id)),
-    )
-
-  /** Egy tétel importcsomagja (FLI-03) gombként; ha nincs mit vinni, semmi. */
-  const importButton = (key: string, entries: readonly ImportEntry[]) =>
-    entries.length > 0 ? (
-      <Button small variant="ghost" onClick={() => void copyForImport(`fli:${key}`, entries)} title="A foglalás a FlightLogger-import szkriptjének (Beállítások → FlightLogger-import): a FlightLogger oldalán beilleszthető">
-        {copied?.key === `fli:${key}` ? (copied.ok ? 'másolva' : 'nem sikerült') : 'FlightLoggerbe'}
-      </Button>
-    ) : null
   const instructor = personName(bundle, bundle.snapshot.instructorId)
   // A tervezett tételek és a FlightLoggerben már meglévők egy időrendben (9.6).
   // A foglalási tervbe tett lemondások (9.7) a FlightLogger-foglalás napján teendők.
@@ -178,18 +146,49 @@ export function RecordingList() {
       .filter((m) => !result.proposals.some((p) => p.requestId === m.requestId && !p.standby))
       .flatMap((m): Row[] => (m.from ? [{ kind: 'released', m, from: m.from, start: m.from.start }] : [])),
   ].sort((a, b) => toMs(a.start) - toMs(b.start))
-  const proposals = result.proposals
   const warningCount = result.proposals.reduce((n, p) => n + p.warnings.length, 0) + result.warnings.length
   // A tervbe tett áthelyezés a FlightLoggerben még elvégzendő, akkor is, ha az igény rögzített volt.
   const statusOf = (p: Proposal): RecordingStatus => (p.standby || p.change ? 'planned' : (weekPlan.recording[p.requestId] ?? 'planned'))
-  const recordable = proposals.filter((p) => !p.standby)
-  const cancelsOpen = result.plannedCancels.filter((c) => !c.done).length
-  const total = recordable.length + result.recordedInFlightLogger.length + result.plannedCancels.length
   // A rögzített, de a FlightLoggerben azóta lemondott tétel nem átírandó, hanem döntésre vár.
   const cancelledInFl = new Set(result.cancelledInFlightLogger)
   const stateOf = (p: Proposal): RecordingState => recordingStateOf(p, weekPlan, cancelledInFl)
-  const recordedCount = recordable.filter((p) => stateOf(p) === 'done').length + result.recordedInFlightLogger.length + (result.plannedCancels.length - cancelsOpen)
   const watchItems = app.watch?.items ?? []
+
+  const proposalStatus = (p: Proposal): RowStatus => {
+    if (p.standby) return STATUS.standby
+    if (p.change) return p.change.shared ? STATUS.leave : STATUS.move
+    const state = stateOf(p)
+    return state === 'cancelled' ? STATUS.lapsed : state === 'resized' ? STATUS.resized : state === 'done' ? STATUS.done : STATUS.toCreate
+  }
+  const rowStatus = (row: Row): RowStatus => {
+    switch (row.kind) {
+      case 'booked':
+        return STATUS.inFlightLogger
+      case 'cancel':
+        return row.c.done ? (row.c.shared ? STATUS.takenOut : STATUS.cancelled) : row.c.shared ? STATUS.takeOut : STATUS.cancel
+      case 'released':
+        return STATUS.dilemma
+      case 'unitChange':
+        return STATUS.move
+      case 'unit': {
+        const states = row.members.map(stateOf)
+        return states.includes('cancelled') ? STATUS.lapsed : states.includes('resized') ? STATUS.resized : states.every((s) => s === 'done') ? STATUS.done : STATUS.toCreate
+      }
+      case 'proposal':
+        return proposalStatus(row.p)
+    }
+  }
+  const counted = rows.filter((r) => !(r.kind === 'proposal' && r.p.standby))
+  const openByLabel = new Map<string, { readonly status: RowStatus; n: number }>()
+  for (const r of counted) {
+    const s = rowStatus(r)
+    if (!s.open) continue
+    const entry = openByLabel.get(s.label)
+    if (entry) entry.n++
+    else openByLabel.set(s.label, { status: s, n: 1 })
+  }
+  const openTotal = [...openByLabel.values()].reduce((n, x) => n + x.n, 0)
+  const doneTotal = counted.length - openTotal
 
   const copy = async (key: string, value: string): Promise<boolean> => {
     let ok = true
@@ -204,8 +203,9 @@ export function RecordingList() {
     return ok
   }
 
-  /** Egy másolható érték (lásd `CopyChip`); a kulcs a „másolva” visszajelzéshez kell. */
-  const chip = (k: string, value: string) => <CopyChip value={value} state={copied?.key === k ? (copied.ok ? 'copied' : 'failed') : undefined} onCopy={() => void copy(k, value)} />
+  /** Egy érték: kézi módban másolható (lásd `CopyChip`), automatikusban sima szöveg. */
+  const chip = (k: string, value: string) =>
+    manual ? <CopyChip value={value} state={copied?.key === k ? (copied.ok ? 'copied' : 'failed') : undefined} onCopy={() => void copy(k, value)} /> : <span className="rec-value">{value || '–'}</span>
 
   /** Dátum és idő külön is másolható (U8): a FlightLogger űrlapja mezőnként kérheti. */
   const dateTime = (k: string, iso: string | undefined) => {
@@ -240,46 +240,107 @@ export function RecordingList() {
     const type = req ? (req.kind === 'flight' ? 'Egynövendékes repülés' : requestKindLabel(req)) : ''
     return { students: req?.studentIds.map((id) => personName(bundle, id)).join(', ') ?? '', detail: task || type, kind: req?.kind }
   }
+  const metaOf = (...parts: ReadonlyArray<string | undefined>): string => parts.filter(Boolean).join(' · ')
+
+  /** A figyelmeztetések jelzése a sor állapota előtt (a részletek a címkén, rámutatva). */
+  const warningBadge = (warnings: readonly PlanWarning[]) => {
+    if (warnings.length === 0) return null
+    const severe = warnings.some((w) => w.kind === 'limitExceeded' || w.kind === 'doubleBooking')
+    return (
+      <span title={warnings.map((w) => resolveText(w.message, bundle, weekPlan.requests)).join('\n')}>
+        <Badge tone={severe ? 'danger' : 'warn'}>figyelmeztetés</Badge>
+      </span>
+    )
+  }
 
   /**
-   * Tervbe tett áthelyezés (9.7): a FlightLoggerben a meglévő foglalást kell átírni az új helyre.
-   * Az új hely mezői másolhatók; a gomb jelzi, hogy megtörtént.
+   * Egy sor egységes szerkezete: idő | ki, mi, hol (és a magyarázat) | állapot és műveletek.
+   * A törzsben (kézi módban) a másolható mezők.
+   */
+  const rowShell = (o: {
+    readonly id: string
+    readonly time: ReactNode
+    readonly title: ReactNode
+    readonly meta: ReactNode
+    readonly status: RowStatus
+    readonly kind?: 'change' | 'team'
+    readonly severe?: boolean
+    readonly extra?: ReactNode
+    readonly badges?: ReactNode
+    readonly actions?: ReactNode
+    readonly body?: ReactNode
+    readonly open?: boolean
+  }) => (
+    <article
+      key={o.id}
+      className={['rec-item', o.status.open ? 'todo' : 'done', o.open ? 'open' : '', o.kind === 'change' ? 'fl-change' : '', o.kind === 'team' ? 'rec-team' : '', o.severe ? 'warn' : ''].filter(Boolean).join(' ')}
+    >
+      <header className="rec-head">
+        <span className="rec-time">{o.time}</span>
+        <span className="rec-title">
+          <strong>{o.title || '–'}</strong>
+          <span className="small muted">{o.meta}</span>
+          {o.extra}
+        </span>
+        <span className="rec-actions">
+          {o.badges}
+          <Badge tone={o.status.tone}>{o.status.label}</Badge>
+          {o.actions}
+        </span>
+      </header>
+      {o.body}
+    </article>
+  )
+
+  /** „Mégsem” egy tervbe tett változtatáson: a foglalás marad, ahol a FlightLoggerben van. */
+  const revertButton = (requestIds: readonly string[], title: string) =>
+    requestIds.some((id) => app.restoreLocked.includes(id)) ? (
+      <span className="small muted" title={RESTORE_LOCKED_NOTE}>
+        a következő héten már döntöttél róla
+      </span>
+    ) : (
+      <Button small variant="ghost" onClick={() => app.updatePlan((plan) => requestIds.reduce((acc, id) => revertChange(acc, id), plan))} title={title}>
+        Mégsem
+      </Button>
+    )
+
+  /**
+   * Tervbe tett áthelyezés (9.7): a FlightLoggerben a meglévő foglalást kell átírni az új helyre;
+   * közös foglalásból kiválásnál új foglalás kell, és a régiből csak őt kell kivenni (KBR-13).
    */
   const changeRow = (p: Proposal, change: NonNullable<Proposal['change']>) => {
     const w = who(p.requestId)
     const k = `chg:${p.requestId}`
-    return (
-      <article key={k} className="rec-item fl-change">
-        <header className="rec-head">
-          <span className="rec-time">
-            {timeOf(p.slot.start, timezone)}–{timeOf(p.slot.end, timezone)}
-          </span>
-          <span className="rec-title">
-            <strong>{w.students || '–'}</strong>
-            <span className="small muted">{[w.detail, resourceLabel(bundle, p.slot.resourceId ?? p.slot.classroomId)].filter(Boolean).join(' · ')}</span>
-            {change.from && change.shared ? (
-              <>
-                <MoveDates from={change.from} to={p.slot} bundle={bundle} tz={timezone} />
-                <span className="small">
-                  Közös (többnövendékes) foglalásból válik ki. A FlightLoggerben <strong>vegyél fel neki új foglalást ide</strong>, és a régi foglalásból{' '}
-                  <strong>csak őt vedd ki</strong>: a többi növendék benne marad, ezért a régit ne mondd le.
-                  {importEntriesOf([p.requestId]).some((e) => e.kind === 'leave')
-                    ? ' A FlightLoggerbe gomb mindkettőt viszi: az új foglalást, és a régi átírását a bent maradó növendékre.'
-                    : ' A kivételt kézzel végezd el (a FlightLoggerbe gomb csak az új foglalást viszi).'}
-                </span>
-              </>
-            ) : change.from ? (
-              <>
-                <MoveDates from={change.from} to={p.slot} bundle={bundle} tz={timezone} />
-                <span className="small muted">A FlightLoggerben a meglévő foglalást írd át az új helyre, ne vegyél fel újat.</span>
-              </>
-            ) : (
-              <span className="small">A FlightLogger-foglalás a legutóbbi frissítés szerint már nincs meg: vedd fel újként ide.</span>
-            )}
-          </span>
-          <span className="rec-actions">
-            <Badge tone="warn">{change.shared ? 'új foglalás + kivétel a közösből' : 'áthelyezendő a FlightLoggerben'}</Badge>
-            {importButton(k, importEntriesOf([p.requestId]))}
+    const leaveByImport = hasEntry(p.requestId, 'leave')
+    const how = !change.from
+      ? manual
+        ? 'A FlightLogger-foglalás a legutóbbi frissítés szerint már nincs meg: vedd fel újként ide.'
+        : 'A régi foglalás már nincs meg: az import újként veszi fel.'
+      : change.shared && change.created
+        ? `Az új foglalása már a FlightLoggerben van; a régi közös foglalásból még ki kell venni (a társa marad).${manual ? '' : leaveByImport ? ' Az import a társára írja át.' : ' A kivételt kézzel végezd el.'}`
+        : change.shared
+        ? manual
+          ? 'Közös foglalásból válik ki: vegyél fel neki új foglalást ide, és a régiből csak őt vedd ki (a társa benne marad, ne mondd le).'
+          : `Közös foglalásból válik ki: új foglalást kap, a régiből csak ő kerül ki, a társa marad.${leaveByImport ? '' : ' A régiből a kivételt kézzel végezd el.'}`
+        : manual
+          ? 'A FlightLoggerben a meglévő foglalást írd át az új helyre, ne vegyél fel újat.'
+          : 'Az import a meglévő foglalást írja át az új helyre.'
+    return rowShell({
+      id: k,
+      kind: 'change',
+      time: `${timeOf(p.slot.start, timezone)}–${timeOf(p.slot.end, timezone)}`,
+      title: w.students,
+      meta: metaOf(w.detail, resourceLabel(bundle, p.slot.resourceId ?? p.slot.classroomId)),
+      status: proposalStatus(p),
+      extra: (
+        <>
+          {change.from && <MoveDates from={change.from} to={p.slot} bundle={bundle} tz={timezone} />}
+          <span className="small muted">{how}</span>
+        </>
+      ),
+      actions: (
+        <>
+          {manual && (
             <Button
               small
               variant="primary"
@@ -287,13 +348,13 @@ export function RecordingList() {
               onClick={() => app.updatePlan((plan) => completeMove(plan, p.requestId, p.slot, nowIso(), change.shared ? null : undefined))}
               title={change.shared ? 'A FlightLoggerben felvettem az új foglalást, és a közösből kivettem' : 'A FlightLoggerben átírtam a foglalást erre a helyre'}
             >
-              {change.shared ? 'Kész a FlightLoggerben' : 'Áthelyeztem a FlightLoggerben'}
+              {change.shared ? 'Kész a FlightLoggerben' : 'Áthelyeztem'}
             </Button>
-            <Button small variant="ghost" onClick={() => app.updatePlan((plan) => revertChange(plan, p.requestId))} title="A foglalás marad, ahol a FlightLoggerben van">
-              Mégsem
-            </Button>
-          </span>
-        </header>
+          )}
+          {revertButton([p.requestId], 'A foglalás marad, ahol a FlightLoggerben van')}
+        </>
+      ),
+      body: manual && (
         <div className="rec-fields">
           <RecField label="Új kezdés">{dateTime(`${k}-1`, p.slot.start)}</RecField>
           {p.slot.flightStart && <RecField label="Repülés kezdete">{dateTime(`${k}-2`, p.slot.flightStart)}</RecField>}
@@ -301,8 +362,8 @@ export function RecordingList() {
           <RecField label="Vége">{dateTime(`${k}-4`, p.slot.end)}</RecField>
           <RecField label={w.kind === 'theory' ? 'Terem' : 'Gép'}>{chip(`${k}-r`, resourceLabel(bundle, p.slot.resourceId ?? p.slot.classroomId))}</RecField>
         </div>
-      </article>
-    )
+      ),
+    })
   }
 
   /**
@@ -311,87 +372,64 @@ export function RecordingList() {
    */
   const releasedRow = (m: PlanResult['plannedMoves'][number], from: Slot) => {
     const w = who(m.requestId)
-    return (
-      <article key={`rel:${m.requestId}`} className="rec-item fl-change">
-        <header className="rec-head">
-          <span className="rec-time">
-            {timeOf(from.start, timezone)}–{timeOf(from.end, timezone)}
-          </span>
-          <span className="rec-title">
-            <strong>{w.students || '–'}</strong>
-            <span className="small muted">{[w.detail, resourceLabel(bundle, from.resourceId ?? from.classroomId)].filter(Boolean).join(' · ')}</span>
-            <span className="small">
-              Újratervezés alatt: a héten nincs tiszta helye, ezért a Dilemmáknál döntesz róla. Addig a FlightLoggerben ne módosíts{m.shared ? ' (közös foglalás: a többi növendék benne marad)' : ''}.
-            </span>
-          </span>
-          <span className="rec-actions">
-            <Badge tone="warn">dilemmára vár</Badge>
-            <Button small variant="primary" onClick={() => app.navigate('dilemmas')}>
-              Dilemmák →
-            </Button>
-            <Button small variant="ghost" onClick={() => app.updatePlan((plan) => revertChange(plan, m.requestId))} title="Az újratervezés visszavonása: a foglalás marad, ahol a FlightLoggerben van">
-              Mégsem
-            </Button>
-          </span>
-        </header>
-      </article>
-    )
+    return rowShell({
+      id: `rel:${m.requestId}`,
+      kind: 'change',
+      time: `${timeOf(from.start, timezone)}–${timeOf(from.end, timezone)}`,
+      title: w.students,
+      meta: metaOf(w.detail, resourceLabel(bundle, from.resourceId ?? from.classroomId)),
+      status: STATUS.dilemma,
+      extra: <span className="small muted">Újratervezés alatt: a héten nincs tiszta helye, a Dilemmáknál döntesz róla. Addig a FlightLoggerben nincs teendő.</span>,
+      actions: (
+        <>
+          <Button small variant="primary" onClick={() => app.navigate('dilemmas')}>
+            Dilemmák →
+          </Button>
+          {revertButton([m.requestId], 'Az újratervezés visszavonása: a foglalás marad, ahol a FlightLoggerben van')}
+        </>
+      ),
+    })
   }
 
-  /** Tervbe tett lemondás (9.7): a FlightLogger-foglalást le kell mondani; az igény halasztott. */
+  /** Tervbe tett lemondás (9.7): a FlightLogger-foglalást le kell mondani (közösnél csak kivenni); az igény halasztott. */
   const cancelRow = (c: PlanResult['plannedCancels'][number]) => {
     const w = who(c.requestId)
-    return (
-      <article key={`cnc:${c.requestId}`} className={`rec-item${c.done ? ' done' : ' fl-change'}`}>
-        <header className="rec-head">
-          <span className="rec-time">
-            {timeOf(c.slot.start, timezone)}–{timeOf(c.slot.end, timezone)}
-          </span>
-          <span className="rec-title">
-            <strong>{w.students || '–'}</strong>
-            <span className="small muted">{[w.detail, resourceLabel(bundle, c.slot.resourceId ?? c.slot.classroomId)].filter(Boolean).join(' · ')}</span>
-            <span className="small">
-              {c.shared
-                ? c.done
-                  ? 'Kivetted a közös foglalásból; a következő frissítés megerősíti.'
-                  : `A következő hétre halasztva a tervben. Ez közös (többnövendékes) foglalás: a FlightLoggerben csak őt vedd ki belőle, a többi növendék marad – a foglalást ne mondd le.${
-                      importEntriesOf([c.requestId]).some((e) => e.kind === 'leave') ? ' A FlightLoggerbe gomb a foglalást a bent maradó növendékre írja át (egynövendékes, az ő eddigi idejével).' : ''
-                    }`
-                : c.done
-                  ? 'Lemondtad; a következő frissítés megerősíti.'
-                  : 'A következő hétre halasztva a tervben: a FlightLoggerben ezt a foglalást mondd le.'}
-            </span>
-          </span>
-          <span className="rec-actions">
-            {c.done ? (
-              <Badge tone="ok">{c.shared ? '✓ kivéve' : '✓ lemondva'}</Badge>
-            ) : (
-              <>
-                <Badge tone="warn">{c.shared ? 'kiveendő a közös foglalásból' : 'lemondandó a FlightLoggerben'}</Badge>
-                {importButton(`cnc:${c.requestId}`, importEntriesOf([c.requestId]).filter((e) => e.kind === 'cancel' || e.kind === 'leave'))}
-                <Button
-                  small
-                  variant="primary"
-                  onClick={() => app.updatePlan((plan) => markCancelled(plan, c.requestId, nowIso()))}
-                  title={c.shared ? 'A FlightLoggerben kivettem a közös foglalásból' : 'A FlightLoggerben lemondtam a foglalást'}
-                >
-                  {c.shared ? 'Kivettem a FlightLoggerben' : 'Lemondtam a FlightLoggerben'}
-                </Button>
-              </>
-            )}
-            {app.restoreLocked.includes(c.requestId) ? (
-              <span className="small muted" title={RESTORE_LOCKED_NOTE}>
-                a következő héten már döntöttél róla
-              </span>
-            ) : (
-              <Button small variant="ghost" onClick={() => app.updatePlan((plan) => revertChange(plan, c.requestId))} title="Kiveszem a tervből: a foglalás marad, a halasztás megszűnik">
-                Mégsem
-              </Button>
-            )}
-          </span>
-        </header>
-      </article>
-    )
+    const leaveByImport = hasEntry(c.requestId, 'leave')
+    const how = c.done
+      ? 'Kész; a következő frissítés megerősíti.'
+      : c.shared
+        ? manual
+          ? 'Halasztva a következő hétre. Közös foglalás: a FlightLoggerben csak őt vedd ki belőle, a társa marad – a foglalást ne mondd le.'
+          : leaveByImport
+            ? 'Halasztva a következő hétre. A közös foglalásból csak ő kerül ki: az import a társára írja át (egynövendékes, az ő eddigi idejével).'
+            : 'Halasztva a következő hétre. A közös foglalásból a FlightLoggerben kézzel vedd ki (a társa marad); a következő frissítés lezárja.'
+        : manual
+          ? 'Halasztva a következő hétre: a FlightLoggerben ezt a foglalást mondd le.'
+          : 'Halasztva a következő hétre: az import megnyitja a foglalást lemondásra.'
+    return rowShell({
+      id: `cnc:${c.requestId}`,
+      ...(c.done ? {} : { kind: 'change' as const }),
+      time: `${timeOf(c.slot.start, timezone)}–${timeOf(c.slot.end, timezone)}`,
+      title: w.students,
+      meta: metaOf(w.detail, resourceLabel(bundle, c.slot.resourceId ?? c.slot.classroomId)),
+      status: rowStatus({ kind: 'cancel', c, start: c.slot.start }),
+      extra: <span className="small muted">{how}</span>,
+      actions: (
+        <>
+          {manual && !c.done && (
+            <Button
+              small
+              variant="primary"
+              onClick={() => app.updatePlan((plan) => markCancelled(plan, c.requestId, nowIso()))}
+              title={c.shared ? 'A FlightLoggerben kivettem a közös foglalásból' : 'A FlightLoggerben lemondtam a foglalást'}
+            >
+              {c.shared ? 'Kivettem' : 'Lemondtam'}
+            </Button>
+          )}
+          {revertButton([c.requestId], 'Kiveszem a tervből: a foglalás marad, a halasztás megszűnik')}
+        </>
+      ),
+    })
   }
 
   /**
@@ -405,87 +443,65 @@ export function RecordingList() {
     if (!first) return null
     const multi = unit.bookingType === 'multiStudent'
     const type = multi ? 'Többnövendékes repülés' : 'Egynövendékes repülés'
-    const lapsed = members.some((m) => stateOf(m) === 'cancelled')
-    const resized = !lapsed && members.some((m) => stateOf(m) === 'resized')
-    const done = members.every((m) => stateOf(m) === 'done')
+    const status = rowStatus({ kind: 'unit', team, unit, members, start: unit.flightStart })
     const warnings = members.flatMap((m) => m.warnings)
-    const severe = warnings.some((w) => w.kind === 'limitExceeded' || w.kind === 'doubleBooking')
-    const index = team.units.indexOf(unit) + 1
     const label = teams.find((t) => t.id === team.teamId)
     const resource = resourceLabel(bundle, unit.resourceId)
     const people = members.map((m) => ({ m, req: reqOf(m.requestId) }))
-    const setAll = (status: RecordingStatus): void =>
-      app.updatePlan((plan) => members.reduce((acc, m) => setRecordingStatus(acc, m.requestId, status, status === 'recorded' ? m.slot : undefined, nowIso()), plan))
-    return (
-      <article key={k} className={`rec-item rec-team${done ? ' done' : ''}${severe ? ' warn' : ''}`}>
-        <header className="rec-head">
-          <span className="rec-time">
-            {timeOf(unit.flightStart, timezone)}–{timeOf(unit.flightEnd, timezone)}
-          </span>
-          <span className="rec-title">
-            <strong>{people.map(({ req }) => req?.studentIds.map((id) => personName(bundle, id)).join(', ') ?? '–').join(' + ')}</strong>
-            <span className="small muted">
-              {[`Közös briefing: ${label ? teamName(label) : 'csapat'}, ${index}/${team.units.length}. foglalás`, `kezdés ${timeOf(first.slot.start, timezone)}, vége ${timeOf(first.slot.end, timezone)}`, resource].join(' · ')}
-            </span>
-          </span>
-          <span className="rec-actions">
-            {warnings.length > 0 && (
-              <span title={warnings.map((w) => resolveText(w.message, bundle, weekPlan.requests)).join('\n')}>
-                <Badge tone={severe ? 'danger' : 'warn'}>figyelmeztetés</Badge>
-              </span>
-            )}
-            {lapsed ? (
-              <Badge tone="danger">a FlightLoggerben lemondták</Badge>
-            ) : resized ? (
-              <>
-                <Badge tone="warn">a FlightLoggerben átírandó</Badge>
-                <Button small variant="primary" onClick={() => setAll('recorded')} title="A FlightLoggerben a foglalást átírtam a terv szerinti időkre">
-                  Átírtam a FlightLoggerben
-                </Button>
-              </>
-            ) : done ? (
-              <>
-                <Badge tone="ok">✓ rögzítve</Badge>
-                <Button small variant="ghost" onClick={() => setAll('planned')} title="Mégsem rögzítettem: a tétel újra tervezhető">
-                  Visszavonás
-                </Button>
-              </>
-            ) : (
-              <>
-                {importButton(k, importEntriesOf(unit.requestIds))}
-                <Button small variant="primary" onClick={() => setAll('recorded')} title="Felvittem a FlightLoggerbe">
-                  Rögzítettnek jelölöm
-                </Button>
-              </>
-            )}
-          </span>
-        </header>
-        {resized && (
-          <p className="small rec-note">A csapat ideje a rögzítés óta megváltozott: a FlightLoggerben a meglévő foglalást írd át (ne vegyél fel újat), a mezők lent másolhatók.</p>
-        )}
-        {lapsed && <p className="small rec-note">{LAPSED_NOTE}</p>}
-        {!done && !lapsed && (
-          <div className="rec-fields">
-            <RecField label="Foglalástípus">{chip(`${k}-t`, type)}</RecField>
-            {people.map(({ m, req }, i) => {
-              const n = multi ? ` ${i + 1}` : ''
-              return (
-                <div key={m.requestId} className="rec-student">
-                  <RecField label={multi ? `Student${n}` : 'Növendék'}>{chip(`${k}-s${i}`, req?.studentIds.map((id) => personName(bundle, id)).join(', ') ?? '')}</RecField>
-                  <RecField label={`Program${n}`}>{chip(`${k}-p${i}`, programOf(req?.studentIds[0]))}</RecField>
-                  <RecField label={`Feladat${n}`}>{chip(`${k}-l${i}`, req?.lectureId ? (bundle.directory.lectures[req.lectureId]?.name ?? '') : '')}</RecField>
-                </div>
-              )
-            })}
-            <RecField label="Kezdés">{dateTime(`${k}-1`, first.slot.start)}</RecField>
-            <RecField label="Repülés kezdete">{dateTime(`${k}-2`, unit.flightStart)}</RecField>
-            <RecField label="Repülés vége">{dateTime(`${k}-3`, unit.flightEnd)}</RecField>
-            <RecField label="Vége">{dateTime(`${k}-4`, first.slot.end)}</RecField>
-            <RecField label="Gép">{chip(`${k}-r`, resource)}</RecField>
-          </div>
-        )}
-      </article>
-    )
+    const setAll = (s: RecordingStatus): void =>
+      app.updatePlan((plan) => members.reduce((acc, m) => setRecordingStatus(acc, m.requestId, s, s === 'recorded' ? m.slot : undefined, nowIso()), plan))
+    const fillable = status === STATUS.toCreate || status === STATUS.resized
+    return rowShell({
+      id: k,
+      kind: 'team',
+      severe: warnings.some((w) => w.kind === 'limitExceeded' || w.kind === 'doubleBooking'),
+      time: `${timeOf(unit.flightStart, timezone)}–${timeOf(unit.flightEnd, timezone)}`,
+      title: people.map(({ req }) => req?.studentIds.map((id) => personName(bundle, id)).join(', ') ?? '–').join(' + '),
+      meta: metaOf(`Közös briefing: ${label ? teamName(label) : 'csapat'}, ${team.units.indexOf(unit) + 1}/${team.units.length}. foglalás`, `kezdés ${timeOf(first.slot.start, timezone)}, vége ${timeOf(first.slot.end, timezone)}`, resource),
+      status,
+      badges: warningBadge(warnings),
+      extra:
+        status === STATUS.resized ? (
+          <span className="small rec-note">A csapat ideje a rögzítés óta megváltozott: a FlightLoggerben a meglévő foglalást írd át (ne vegyél fel újat).</span>
+        ) : status === STATUS.lapsed ? (
+          <span className="small rec-note">{LAPSED_NOTE}</span>
+        ) : null,
+      actions: manual ? (
+        status === STATUS.resized ? (
+          <Button small variant="primary" onClick={() => setAll('recorded')} title="A FlightLoggerben a foglalást átírtam a terv szerinti időkre">
+            Átírtam
+          </Button>
+        ) : status === STATUS.done ? (
+          <Button small variant="ghost" onClick={() => setAll('planned')} title="Mégsem rögzítettem: a tétel újra tervezhető">
+            Visszavonás
+          </Button>
+        ) : status === STATUS.toCreate ? (
+          <Button small variant="primary" onClick={() => setAll('recorded')} title="Felvittem a FlightLoggerbe">
+            Rögzítettnek jelölöm
+          </Button>
+        ) : null
+      ) : null,
+      body: manual && fillable && (
+        <div className="rec-fields">
+          <RecField label="Foglalástípus">{chip(`${k}-t`, type)}</RecField>
+          {people.map(({ m, req }, i) => {
+            const n = multi ? ` ${i + 1}` : ''
+            return (
+              <div key={m.requestId} className="rec-student">
+                <RecField label={multi ? `Student${n}` : 'Növendék'}>{chip(`${k}-s${i}`, req?.studentIds.map((id) => personName(bundle, id)).join(', ') ?? '')}</RecField>
+                <RecField label={`Program${n}`}>{chip(`${k}-p${i}`, programOf(req?.studentIds[0]))}</RecField>
+                <RecField label={`Feladat${n}`}>{chip(`${k}-l${i}`, req?.lectureId ? (bundle.directory.lectures[req.lectureId]?.name ?? '') : '')}</RecField>
+              </div>
+            )
+          })}
+          <RecField label="Kezdés">{dateTime(`${k}-1`, first.slot.start)}</RecField>
+          <RecField label="Repülés kezdete">{dateTime(`${k}-2`, unit.flightStart)}</RecField>
+          <RecField label="Repülés vége">{dateTime(`${k}-3`, unit.flightEnd)}</RecField>
+          <RecField label="Vége">{dateTime(`${k}-4`, first.slot.end)}</RecField>
+          <RecField label="Gép">{chip(`${k}-r`, resource)}</RecField>
+        </div>
+      ),
+    })
   }
 
   /**
@@ -498,39 +514,41 @@ export function RecordingList() {
     const change = first?.change
     if (!first || !change) return null
     const label = teams.find((t) => t.id === team.teamId)
-    const names = members.map((m) => who(m.requestId).students || '–').join(' + ')
     const to = { ...first.slot, flightStart: unit.flightStart, flightEnd: unit.flightEnd }
-    return (
-      <article key={k} className="rec-item rec-team fl-change">
-        <header className="rec-head">
-          <span className="rec-time">
-            {timeOf(unit.flightStart, timezone)}–{timeOf(unit.flightEnd, timezone)}
-          </span>
-          <span className="rec-title">
-            <strong>{names}</strong>
-            <span className="small muted">
-              {[`Közös briefing: ${label ? teamName(label) : 'csapat'}, ${team.units.indexOf(unit) + 1}/${team.units.length}. foglalás`, unit.bookingType === 'multiStudent' ? 'Többnövendékes repülés' : 'Egynövendékes repülés', resourceLabel(bundle, unit.resourceId)].join(' · ')}
-            </span>
-            {change.from ? (
-              <>
-                <MoveDates from={change.from} to={to} bundle={bundle} tz={timezone} />
-                <span className="small muted">A FlightLoggerben a meglévő foglalást írd át a csapat új idejére, ne vegyél fel újat.</span>
-              </>
-            ) : (
-              <span className="small">A FlightLogger-foglalás a legutóbbi frissítés szerint már nincs meg: vedd fel újként ide.</span>
-            )}
-          </span>
-          <span className="rec-actions">
-            <Badge tone="warn">áthelyezendő a FlightLoggerben</Badge>
-            {importButton(k, importEntriesOf(unit.requestIds))}
+    const how = !change.from
+      ? manual
+        ? 'A FlightLogger-foglalás a legutóbbi frissítés szerint már nincs meg: vedd fel újként ide.'
+        : 'A régi foglalás már nincs meg: az import újként veszi fel.'
+      : manual
+        ? 'A FlightLoggerben a meglévő foglalást írd át a csapat új idejére, ne vegyél fel újat.'
+        : 'Az import a meglévő foglalást írja át a csapat új idejére.'
+    return rowShell({
+      id: k,
+      kind: 'change',
+      time: `${timeOf(unit.flightStart, timezone)}–${timeOf(unit.flightEnd, timezone)}`,
+      title: members.map((m) => who(m.requestId).students || '–').join(' + '),
+      meta: metaOf(`Közös briefing: ${label ? teamName(label) : 'csapat'}, ${team.units.indexOf(unit) + 1}/${team.units.length}. foglalás`, unit.bookingType === 'multiStudent' ? 'Többnövendékes repülés' : 'Egynövendékes repülés', resourceLabel(bundle, unit.resourceId)),
+      status: STATUS.move,
+      extra: (
+        <>
+          {change.from && <MoveDates from={change.from} to={to} bundle={bundle} tz={timezone} />}
+          <span className="small muted">{how}</span>
+        </>
+      ),
+      actions: (
+        <>
+          {manual && (
             <Button small variant="primary" onClick={() => app.updatePlan((plan) => members.reduce((acc, m) => completeMove(acc, m.requestId, m.slot, nowIso()), plan))} title="A FlightLoggerben átírtam a foglalást erre a helyre">
-              Áthelyeztem a FlightLoggerben
+              Áthelyeztem
             </Button>
-            <Button small variant="ghost" onClick={() => app.updatePlan((plan) => members.reduce((acc, m) => revertChange(acc, m.requestId), plan))} title="A foglalás marad, ahol a FlightLoggerben van">
-              Mégsem
-            </Button>
-          </span>
-        </header>
+          )}
+          {revertButton(
+            members.map((m) => m.requestId),
+            'A foglalás marad, ahol a FlightLoggerben van',
+          )}
+        </>
+      ),
+      body: manual && (
         <div className="rec-fields">
           <RecField label="Új kezdés">{dateTime(`${k}-1`, first.slot.start)}</RecField>
           <RecField label="Repülés kezdete">{dateTime(`${k}-2`, unit.flightStart)}</RecField>
@@ -538,11 +556,11 @@ export function RecordingList() {
           <RecField label="Vége">{dateTime(`${k}-4`, first.slot.end)}</RecField>
           <RecField label="Gép">{chip(`${k}-r`, resourceLabel(bundle, unit.resourceId))}</RecField>
         </div>
-      </article>
-    )
+      ),
+    })
   }
 
-  /** A FlightLoggerben lévő foglalás összecsukott sora (9.6). */
+  /** A FlightLoggerben lévő foglalás összecsukott sora (9.6); a részletek lenyitva. */
   const bookedRow = (b: BookedInFlightLogger) => {
     const req = reqOf(b.requestId)
     const students = req?.studentIds.map((id) => personName(bundle, id)).join(', ') ?? ''
@@ -564,66 +582,149 @@ export function RecordingList() {
     // A FlightLogger-foglalás repült ideje eltér az igény mostani feladatáétól (például azóta váltott feladatot).
     const flMinutes = b.slot.flightStart && b.slot.flightEnd ? Math.round((toMs(b.slot.flightEnd) - toMs(b.slot.flightStart)) / 60_000) : undefined
     const lengthDiffers = req !== undefined && req.kind !== 'theory' && flMinutes !== undefined && flMinutes !== req.durations.main
-    return (
-      <article key={k} className={`rec-item done${isOpen ? ' open' : ''}`}>
-        <header className="rec-head">
-          <span className="rec-time">
-            {timeOf(b.slot.start, timezone)}–{timeOf(b.slot.end, timezone)}
-          </span>
-          <span className="rec-title">
-            <strong>{students || '–'}</strong>
-            <span className="small muted">{[task || type, resourceLabel(bundle, b.slot.resourceId ?? b.slot.classroomId)].filter(Boolean).join(' · ')}</span>
-          </span>
-          <span className="rec-actions">
-            <span title={b.detected ? 'Nem jelölted rögzítettnek, de a FlightLoggerben megtaláltam (növendék és feladat szerint): a terv nem tervezi újra.' : b.moved ? 'A FlightLoggerben máshol van, mint ahová rögzítetted; a terv a FlightLogger szerinti helyet veszi.' : 'A terv ezt a helyet a FlightLoggerből veszi.'}>
-              <Badge tone="ok">✓ a FlightLoggerben{b.detected ? ' (felismerve)' : b.moved ? ' (ott áthelyezve)' : ''}</Badge>
+    return rowShell({
+      id: k,
+      open: isOpen,
+      time: `${timeOf(b.slot.start, timezone)}–${timeOf(b.slot.end, timezone)}`,
+      title: students,
+      meta: metaOf(task || type, resourceLabel(bundle, b.slot.resourceId ?? b.slot.classroomId)),
+      status: {
+        ...STATUS.inFlightLogger,
+        label: `✓ a FlightLoggerben${b.detected ? ' (felismerve)' : b.moved ? ' (ott áthelyezve)' : ''}`,
+      },
+      badges: (
+        <>
+          {lengthDiffers && (
+            <span title={`A FlightLoggerben ${flMinutes} perc repülés van, az igény feladata ${req.durations.main} perc. Ha a feladatot váltottad, ott is írd át a foglalást; a terv a FlightLogger szerinti hosszal számol.`}>
+              <Badge tone="warn">
+                {flMinutes} p a FlightLoggerben, az igényen {req.durations.main} p
+              </Badge>
             </span>
-            {lengthDiffers && (
-              <span title={`A FlightLoggerben ${flMinutes} perc repülés van, az igény feladata ${req.durations.main} perc. Ha a feladatot váltottad, ott is írd át a foglalást; a terv a FlightLogger szerinti hosszal számol.`}>
-                <Badge tone="warn">
-                  {flMinutes} p a FlightLoggerben, az igényen {req.durations.main} p
-                </Badge>
-              </span>
-            )}
-            {watchItem && watchBadge(watchItem)}
-            <Button small variant="ghost" onClick={toggle} title={isOpen ? 'A részletek bezárása' : 'A FlightLogger-foglalás adatai'}>
-              {isOpen ? 'Bezárás' : 'Részletek'}
-            </Button>
-          </span>
-        </header>
-        {isOpen && (
-          <div className="rec-fields">
-            <RecField label="Növendék">{chip(`${k}-s`, students)}</RecField>
-            <RecField label="Program">{chip(`${k}-p`, req && req.kind !== 'theory' ? programOf(req.studentIds[0]) : '')}</RecField>
-            <RecField label="Foglalástípus">{chip(`${k}-t`, type)}</RecField>
-            <RecField label="Feladat">{chip(`${k}-l`, task)}</RecField>
-            <RecField label="Kezdés">{dateTime(`${k}-1`, b.slot.start)}</RecField>
-            {b.slot.flightStart && <RecField label="Repülés kezdete">{dateTime(`${k}-2`, b.slot.flightStart)}</RecField>}
-            {b.slot.flightEnd && <RecField label="Repülés vége">{dateTime(`${k}-3`, b.slot.flightEnd)}</RecField>}
-            <RecField label="Vége">{dateTime(`${k}-4`, b.slot.end)}</RecField>
-            <RecField label={req?.kind === 'theory' ? 'Terem' : 'Gép'}>{chip(`${k}-r`, resourceLabel(bundle, b.slot.resourceId ?? b.slot.classroomId))}</RecField>
-            {status && (
-              <RecField label="Állapot">
-                <span>{BOOKING_STATUS_LABELS[status]}</span>
-              </RecField>
-            )}
-            {wx && (
-              <RecField label="Időjárás a repülés kezdetén" wide>
-                <span className="small">{wx}</span>
-              </RecField>
-            )}
-            {watchItem && (
-              <RecField label="Hét közbeni figyelés" wide>
-                <span className="small">
-                  {watchSummary(watchItem, timezone)} – a javaslat a lap tetején van.
-                </span>
-              </RecField>
-            )}
-          </div>
-        )}
-      </article>
-    )
+          )}
+          {watchItem && watchBadge(watchItem)}
+        </>
+      ),
+      actions: (
+        <Button small variant="ghost" onClick={toggle} title={isOpen ? 'A részletek bezárása' : 'A FlightLogger-foglalás adatai'}>
+          {isOpen ? 'Bezárás' : 'Részletek'}
+        </Button>
+      ),
+      body: isOpen && (
+        <div className="rec-fields">
+          <RecField label="Növendék">{chip(`${k}-s`, students)}</RecField>
+          <RecField label="Program">{chip(`${k}-p`, req && req.kind !== 'theory' ? programOf(req.studentIds[0]) : '')}</RecField>
+          <RecField label="Foglalástípus">{chip(`${k}-t`, type)}</RecField>
+          <RecField label="Feladat">{chip(`${k}-l`, task)}</RecField>
+          <RecField label="Kezdés">{dateTime(`${k}-1`, b.slot.start)}</RecField>
+          {b.slot.flightStart && <RecField label="Repülés kezdete">{dateTime(`${k}-2`, b.slot.flightStart)}</RecField>}
+          {b.slot.flightEnd && <RecField label="Repülés vége">{dateTime(`${k}-3`, b.slot.flightEnd)}</RecField>}
+          <RecField label="Vége">{dateTime(`${k}-4`, b.slot.end)}</RecField>
+          <RecField label={req?.kind === 'theory' ? 'Terem' : 'Gép'}>{chip(`${k}-r`, resourceLabel(bundle, b.slot.resourceId ?? b.slot.classroomId))}</RecField>
+          {status && (
+            <RecField label="Állapot">
+              <span>{BOOKING_STATUS_LABELS[status]}</span>
+            </RecField>
+          )}
+          {wx && (
+            <RecField label="Időjárás a repülés kezdetén" wide>
+              <span className="small">{wx}</span>
+            </RecField>
+          )}
+          {watchItem && (
+            <RecField label="Hét közbeni figyelés" wide>
+              <span className="small">{watchSummary(watchItem, timezone)} – a javaslat a lap tetején van.</span>
+            </RecField>
+          )}
+        </div>
+      ),
+    })
   }
+
+  /** Önálló javaslat (nem csapat): új foglalás, rögzített, átírandó, standby vagy lemondott. */
+  const proposalRow = (p: Proposal) => {
+    const req = reqOf(p.requestId)
+    const k = keyOf(p)
+    const status = proposalStatus(p)
+    const savedSlot = weekPlan.recordedSlots?.[p.requestId]
+    const students = req?.studentIds.map((id) => personName(bundle, id)).join(', ') ?? ''
+    const task = req?.lectureId ? (bundle.directory.lectures[req.lectureId]?.name ?? '') : ''
+    const type = req ? (req.kind === 'flight' ? 'Egynövendékes repülés' : requestKindLabel(req)) : ''
+    const resource = resourceLabel(bundle, p.slot.resourceId ?? p.slot.classroomId)
+    const other = OTHER_STATUS[statusOf(p)]
+    return rowShell({
+      id: k,
+      severe: p.warnings.some((w) => w.kind === 'limitExceeded' || w.kind === 'doubleBooking'),
+      time: `${timeOf(p.slot.start, timezone)}–${timeOf(p.slot.end, timezone)}`,
+      title: students,
+      meta: metaOf(task || type, resource),
+      status,
+      badges: (
+        <>
+          {warningBadge(p.warnings)}
+          {other && <Badge tone="info">{other}</Badge>}
+        </>
+      ),
+      extra:
+        status === STATUS.resized && savedSlot ? (
+          <span className="small rec-note">
+            A rögzítés óta megváltozott a feladat vagy az időtartam: a FlightLoggerben {timeOf(savedSlot.start, timezone)}–{timeOf(savedSlot.end, timezone)} van, a terv szerint{' '}
+            {timeOf(p.slot.start, timezone)}–{timeOf(p.slot.end, timezone)}. Írd át a meglévő foglalást (ne vegyél fel újat).
+          </span>
+        ) : status === STATUS.lapsed ? (
+          <span className="small rec-note">{LAPSED_NOTE}</span>
+        ) : null,
+      actions: manual ? (
+        status === STATUS.resized ? (
+          <>
+            <Button small variant="primary" onClick={() => setStatus(p, 'recorded')} title="A FlightLoggerben a foglalást átírtam az új időtartamra">
+              Átírtam
+            </Button>
+            <Button small variant="ghost" onClick={() => setStatus(p, 'planned')} title="Mégsem rögzítettem: a tétel újra tervezhető">
+              Visszavonás
+            </Button>
+          </>
+        ) : status === STATUS.done ? (
+          <Button small variant="ghost" onClick={() => setStatus(p, 'planned')} title="Mégsem rögzítettem: a tétel újra tervezhető">
+            Visszavonás
+          </Button>
+        ) : status === STATUS.toCreate ? (
+          <Button small variant="primary" onClick={() => setStatus(p, 'recorded')} title="Felvittem a FlightLoggerbe">
+            Rögzítettnek jelölöm
+          </Button>
+        ) : null
+      ) : null,
+      body: manual && (status === STATUS.toCreate || status === STATUS.resized) && (
+        <div className="rec-fields">
+          <RecField label="Növendék">{chip(`${k}-s`, students)}</RecField>
+          <RecField label="Program">{chip(`${k}-p`, req && req.kind !== 'theory' ? programOf(req.studentIds[0]) : '')}</RecField>
+          <RecField label="Foglalástípus">{chip(`${k}-t`, type)}</RecField>
+          <RecField label="Feladat">{chip(`${k}-l`, task)}</RecField>
+          <RecField label="Kezdés">{dateTime(`${k}-1`, p.slot.start)}</RecField>
+          {p.slot.flightStart && <RecField label="Repülés kezdete">{dateTime(`${k}-2`, p.slot.flightStart)}</RecField>}
+          {p.slot.flightEnd && <RecField label="Repülés vége">{dateTime(`${k}-3`, p.slot.flightEnd)}</RecField>}
+          <RecField label="Vége">{dateTime(`${k}-4`, p.slot.end)}</RecField>
+          <RecField label={req?.kind === 'theory' ? 'Terem' : 'Gép'}>{chip(`${k}-r`, resource)}</RecField>
+          {p.comment && (
+            <RecField label="Komment" wide>
+              {chip(`${k}-c`, p.comment)}
+            </RecField>
+          )}
+        </div>
+      ),
+    })
+  }
+
+  const renderRow = (row: Row) => {
+    if (row.kind === 'booked') return bookedRow(row.b)
+    if (row.kind === 'cancel') return cancelRow(row.c)
+    if (row.kind === 'released') return releasedRow(row.m, row.from)
+    if (row.kind === 'unit') return unitRow(row.team, row.unit, row.members)
+    if (row.kind === 'unitChange') return unitChangeRow(row.team, row.unit, row.members)
+    if (row.p.change) return changeRow(row.p, row.p.change)
+    return proposalRow(row.p)
+  }
+
+  const accept = (): void => app.updatePlan((plan) => acceptPlan(plan, result.proposals, nowIso()))
 
   return (
     <div className="page">
@@ -631,41 +732,106 @@ export function RecordingList() {
         title="Rögzítési lista"
         week={<WeekTag />}
         actions={
-          <>
-            {importCount > 0 && (
-              <Button variant="primary" onClick={() => void copyForImport('fli:all', importEntries)} title="Az összes még fel nem vitt foglalás a FlightLogger-import szkriptjének (FLI-03)">
-                {copied?.key === 'fli:all' ? (copied.ok ? 'Vágólapon' : 'Nem sikerült') : `Mind a FlightLoggerbe (${importCount})`}
-              </Button>
-            )}
-            <Button variant="ghost" onClick={() => void readReceiptRef.current(false)} title="A FlightLogger-import visszaigazolása a vágólapról: a létrehozott foglalások rögzítettek lesznek">
-              Visszaigazolás beolvasása
+          warningCount > 0 ? (
+            <Button variant="ghost" onClick={() => app.navigate('warnings')} title="Ellenőrizd rögzítés előtt">
+              <Badge tone="warn">{warningCount}</Badge> figyelmeztetés
             </Button>
-            {warningCount > 0 && (
-              <Button variant="ghost" onClick={() => app.navigate('warnings')} title="Ellenőrizd rögzítés előtt">
-                <Badge tone="warn">{warningCount}</Badge> figyelmeztetés
-              </Button>
-            )}
-            {/* A terv elfogadása (TRV-18) innen is: ugyanaz, mint a Tervezetben. */}
-            <Button
-              variant={weekPlan.acceptedAt ? 'ghost' : 'primary'}
-              title="A mostani helyek lesznek az újratervezés alapja: hét közbeni változásnál a motor a lehető legkevesebbet mozdít (terv stabilitása)."
-              onClick={() => app.updatePlan((plan) => acceptPlan(plan, result.proposals, nowIso()))}
-            >
-              {weekPlan.acceptedAt ? `Elfogadva: ${dateTimeShort(weekPlan.acceptedAt, timezone)} – újra elfogadom` : 'Terv elfogadása'}
-            </Button>
-          </>
+          ) : undefined
         }
-        lead="Vidd fel a foglalásokat a FlightLoggerbe: a mezők az űrlap sorrendjében vannak, a gombbal vágólapra másolhatók. Felvitel után jelöld rögzítettnek; a terv ezt a helyet megtartja. Ha az iskola tiltja a figyelmeztetéses foglalást, az ilyen tételt a FlightLogger elutasíthatja."
+        lead={
+          manual
+            ? 'Kézi mód: a tételek mezői az űrlap sorrendjében másolhatók; felvitel után jelöld a tételt. A terv a rögzített helyet megtartja.'
+            : 'A foglalásokat az import szkript viszi fel a FlightLoggerbe. Ide visszatérve az adatok azonnal frissülnek, és a FlightLoggerben elvégzett tételek maguktól készre váltanak.'
+        }
       />
 
-      {importNotice && (
-        <div className={`banner ${importNotice.ok ? 'info' : 'error'} row wrap`} role="status">
-          <span>{importNotice.text}</span>
-          <Button small variant="ghost" onClick={() => setImportNotice(null)}>
-            Bezárás
-          </Button>
-        </div>
+      {rows.length > 0 && (
+        <section className="rec-hero" aria-label="A rögzítés állása">
+          <div className="rec-hero-main">
+            <div className="rec-hero-progress">
+              <div className="rec-hero-count">
+                <strong>
+                  {doneTotal}/{counted.length}
+                </strong>{' '}
+                kész
+              </div>
+              <div className="progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={counted.length} aria-valuenow={doneTotal} aria-label="Elvégzett tételek">
+                <div className="progress-fill" style={{ width: `${counted.length ? (doneTotal / counted.length) * 100 : 0}%` }} />
+              </div>
+              <div className="rec-hero-chips">
+                {openTotal === 0 ? (
+                  <span className="ok-text">✓ Minden tétel a FlightLoggerben van.</span>
+                ) : (
+                  [...openByLabel.values()].map(({ status, n }) => (
+                    <Badge key={status.label} tone={status.tone}>
+                      {n} {status.label}
+                    </Badge>
+                  ))
+                )}
+              </div>
+            </div>
+            <div className="rec-hero-cta">
+              {!manual && importCount > 0 && (
+                <>
+                  <Button
+                    variant="primary"
+                    disabled={app.dataLoading}
+                    onClick={() => void copyForImport()}
+                    title={app.dataLoading ? 'Frissítés folyamatban: utána látszik, mi került már fel' : 'Az összes elvégzendő tétel a FlightLogger-import szkriptjének (FLI-03)'}
+                  >
+                    {app.dataLoading ? 'Frissítés…' : copied?.key === 'fli:all' ? (copied.ok ? '✓ Vágólapon' : 'Nem sikerült') : `Mind a FlightLoggerbe (${importCount})`}
+                  </Button>
+                  <span className="small muted">Utána a FlightLoggerben: Import → beillesztés (⌘V / Ctrl+V) → Foglalás megkezdése.</span>
+                </>
+              )}
+              {manual && openTotal > 0 && (
+                <span className="small muted">
+                  Kézi mód.{' '}
+                  <button type="button" className="link" onClick={() => app.navigate('settings', { settingsTab: 'FlightLogger-import' })}>
+                    Automatikusra váltás
+                  </button>
+                </span>
+              )}
+            </div>
+          </div>
+          {importNotice && (
+            <div className={`rec-hero-notice ${importNotice.ok ? 'ok' : 'error'}`} role="status">
+              <span>
+                {importNotice.text}
+                {importNotice.ok && ' A FlightLoggerben nyisd meg az Import panelt, és illeszd be. Ide visszatérve az adatok azonnal frissülnek, és a felvitt tételek készre váltanak.'}
+              </span>
+              <Button small variant="ghost" onClick={() => setImportNotice(null)}>
+                Bezárás
+              </Button>
+            </div>
+          )}
+          <div className="rec-hero-foot">
+            {/* A terv elfogadása (TRV-18) innen is: ugyanaz, mint a Tervezetben. */}
+            {weekPlan.acceptedAt ? (
+              <span className="small muted">
+                Terv elfogadva: {dateTimeShort(weekPlan.acceptedAt, timezone)} ·{' '}
+                <button type="button" className="link" onClick={accept} title="A mostani helyek lesznek az újratervezés alapja.">
+                  újra elfogadom
+                </button>
+              </span>
+            ) : (
+              <span className="row wrap">
+                <Button small onClick={accept} title="A mostani helyek lesznek az újratervezés alapja: hét közbeni változásnál a motor a lehető legkevesebbet mozdít (terv stabilitása).">
+                  Terv elfogadása
+                </Button>
+                <span className="small muted">a hét közbeni változásoknál ehhez képest mozdít a lehető legkevesebbet</span>
+              </span>
+            )}
+            {manual && (
+              <span className="rec-field inline">
+                <span className="rec-label">Oktató</span>
+                <span className="rec-values">{chip('instructor', instructor)}</span>
+              </span>
+            )}
+          </div>
+        </section>
       )}
+
       {app.watch?.capacity && <CapacityNotice capacity={app.watch.capacity} />}
       {watchItems.length > 0 && <WatchSection items={watchItems} />}
 
@@ -675,155 +841,16 @@ export function RecordingList() {
         </Card>
       ) : (
         <>
-          <div className="rec-summary">
-            <div className="rec-field">
-              <span className="rec-label">Oktató (minden foglalásnál)</span>
-              <div className="rec-values">
-                {chip('instructor', instructor)}
-              </div>
-            </div>
-            <div className="rec-progress" aria-label="Rögzítés állása">
-              <strong>
-                {recordedCount}/{total}
-              </strong>{' '}
-              rögzítve
-              <div className="progress-track">
-                <div className="progress-fill" style={{ width: `${total ? (recordedCount / total) * 100 : 0}%` }} />
-              </div>
-            </div>
-          </div>
-
           {days.map((day) => {
             const dayRows = rows.filter((r) => localParts(toMs(r.start), timezone).date === day)
-            const items = dayRows.flatMap((r) => (r.kind === 'proposal' ? [r.p] : r.kind === 'unit' || r.kind === 'unitChange' ? [...r.members] : []))
-            const open = items.filter((p) => !p.standby && stateOf(p) !== 'done').length + dayRows.filter((r) => r.kind === 'cancel' && !r.c.done).length
+            const open = dayRows.filter((r) => !(r.kind === 'proposal' && r.p.standby) && rowStatus(r).open).length
             return (
               <section key={day} className="rec-day" aria-label={dayLabel(day)}>
                 <div className="rec-day-head">
                   <h2>{dayLabel(day)}</h2>
-                  <span className="small muted">{open === 0 ? 'minden rögzítve' : `${open} rögzítendő`}</span>
+                  {open === 0 ? <span className="small ok-text">✓ kész</span> : <span className="small muted">{open} teendő</span>}
                 </div>
-                {dayRows.map((row) => {
-                  if (row.kind === 'booked') return bookedRow(row.b)
-                  if (row.kind === 'cancel') return cancelRow(row.c)
-                  if (row.kind === 'released') return releasedRow(row.m, row.from)
-                  if (row.kind === 'unit') return unitRow(row.team, row.unit, row.members)
-                  if (row.kind === 'unitChange') return unitChangeRow(row.team, row.unit, row.members)
-                  if (row.p.change) return changeRow(row.p, row.p.change)
-                  const p = row.p
-                  const req = reqOf(p.requestId)
-                  const k = keyOf(p)
-                  const status = statusOf(p)
-                  const state = stateOf(p)
-                  // A rögzítés óta a feladat (időtartam) változott: a FlightLoggerben is át kell írni (H02).
-                  const savedSlot = weekPlan.recordedSlots?.[p.requestId]
-                  const resized = state === 'resized'
-                  const done = state === 'done'
-                  // A FlightLoggerben lemondták: nincs mit átírni, a döntés a javasolt változtatások között van.
-                  const lapsed = state === 'cancelled'
-                  const students = req?.studentIds.map((id) => personName(bundle, id)).join(', ') ?? ''
-                  const task = req?.lectureId ? (bundle.directory.lectures[req.lectureId]?.name ?? '') : ''
-                  const type = req ? (req.kind === 'flight' ? 'Egynövendékes repülés' : requestKindLabel(req)) : ''
-                  const resource = resourceLabel(bundle, p.slot.resourceId ?? p.slot.classroomId)
-                  const severe = p.warnings.some((w) => w.kind === 'limitExceeded' || w.kind === 'doubleBooking')
-                  return (
-                    <article key={k} className={`rec-item${done ? ' done' : ''}${severe ? ' warn' : ''}`}>
-                      <header className="rec-head">
-                        <span className="rec-time">
-                          {timeOf(p.slot.start, timezone)}–{timeOf(p.slot.end, timezone)}
-                        </span>
-                        <span className="rec-title">
-                          <strong>{students || '–'}</strong>
-                          <span className="small muted">{[task || type, resource].filter(Boolean).join(' · ')}</span>
-                        </span>
-                        <span className="rec-actions">
-                          {p.warnings.length > 0 && (
-                            <span title={p.warnings.map((w) => resolveText(w.message, bundle, weekPlan.requests)).join('\n')}>
-                              <Badge tone={severe ? 'danger' : 'warn'}>figyelmeztetés</Badge>
-                            </span>
-                          )}
-                          {OTHER_STATUS[status] && <Badge tone="info">{OTHER_STATUS[status]}</Badge>}
-                          {p.standby ? (
-                            <Badge tone="info">standby – nem kell rögzíteni</Badge>
-                          ) : lapsed ? (
-                            <Badge tone="danger">a FlightLoggerben lemondták</Badge>
-                          ) : resized ? (
-                            <>
-                              <Badge tone="warn">a FlightLoggerben átírandó</Badge>
-                              <Button small variant="primary" onClick={() => setStatus(p, 'recorded')} title="A FlightLoggerben a foglalást átírtam az új időtartamra">
-                                Átírtam a FlightLoggerben
-                              </Button>
-                              <Button small variant="ghost" onClick={() => setStatus(p, 'planned')} title="Mégsem rögzítettem: a tétel újra tervezhető">
-                                Visszavonás
-                              </Button>
-                            </>
-                          ) : done ? (
-                            <>
-                              <Badge tone="ok">✓ rögzítve</Badge>
-                              <Button small variant="ghost" onClick={() => setStatus(p, 'planned')} title="Mégsem rögzítettem: a tétel újra tervezhető">
-                                Visszavonás
-                              </Button>
-                            </>
-                          ) : (
-                            <>
-                              {req && importButton(k, importEntriesOf([p.requestId]))}
-                              <Button small variant="primary" onClick={() => setStatus(p, 'recorded')} title="Felvittem a FlightLoggerbe">
-                                Rögzítettnek jelölöm
-                              </Button>
-                            </>
-                          )}
-                        </span>
-                      </header>
-                      {resized && savedSlot && (
-                        <p className="small rec-note">
-                          A rögzítés óta megváltozott a feladat vagy az időtartam: a FlightLoggerben {timeOf(savedSlot.start, timezone)}–{timeOf(savedSlot.end, timezone)} van, a terv szerint{' '}
-                          {timeOf(p.slot.start, timezone)}–{timeOf(p.slot.end, timezone)}. Írd át a meglévő foglalást (ne vegyél fel újat), a mezők lent másolhatók.
-                        </p>
-                      )}
-                      {lapsed && <p className="small rec-note">{LAPSED_NOTE}</p>}
-                      {!done && !lapsed && !p.standby && (
-                        <div className="rec-fields">
-                          <RecField label="Növendék">
-                            {chip(`${k}-s`, students)}
-                          </RecField>
-                          <RecField label="Program">
-                            {chip(`${k}-p`, req && req.kind !== 'theory' ? programOf(req.studentIds[0]) : '')}
-                          </RecField>
-                          <RecField label="Foglalástípus">
-                            {chip(`${k}-t`, type)}
-                          </RecField>
-                          <RecField label="Feladat">
-                            {chip(`${k}-l`, task)}
-                          </RecField>
-                          <RecField label="Kezdés">
-                            {dateTime(`${k}-1`, p.slot.start)}
-                          </RecField>
-                          {p.slot.flightStart && (
-                            <RecField label="Repülés kezdete">
-                              {dateTime(`${k}-2`, p.slot.flightStart)}
-                            </RecField>
-                          )}
-                          {p.slot.flightEnd && (
-                            <RecField label="Repülés vége">
-                              {dateTime(`${k}-3`, p.slot.flightEnd)}
-                            </RecField>
-                          )}
-                          <RecField label="Vége">
-                            {dateTime(`${k}-4`, p.slot.end)}
-                          </RecField>
-                          <RecField label={req?.kind === 'theory' ? 'Terem' : 'Gép'}>
-                            {chip(`${k}-r`, resource)}
-                          </RecField>
-                          {p.comment && (
-                            <RecField label="Komment" wide>
-                              {chip(`${k}-c`, p.comment)}
-                            </RecField>
-                          )}
-                        </div>
-                      )}
-                    </article>
-                  )
-                })}
+                {dayRows.map(renderRow)}
               </section>
             )
           })}

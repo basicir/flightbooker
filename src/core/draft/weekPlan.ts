@@ -134,6 +134,11 @@ export const WeekPlanSchema = z.strictObject({
   /** A párosított FlightLogger-foglalás azonosítója (az áthelyezett foglalás így is megtalálható). */
   recordedBookings: z.record(id, id).optional(),
   /**
+   * A FlightLogger-importba kiküldött új foglalások helye (FLI-08): a frissítés ezen a helyen
+   * keresi őket, így a feladat nélküli repülést és az elméletet is felismeri (visszaigazolás nincs).
+   */
+  exportedSlots: z.record(id, slot).optional(),
+  /**
    * FlightLogger-jelölések (9.7): a tervezett igénynek már van FlightLogger-foglalása, amelyet a
    * terv szerinti helyre át kell írni, illetve (halasztásnál) le kell mondani. Nem rögzítés: az
    * igényt a motor ugyanúgy tervezi; a javasolt hely kézi döntésként kerül be.
@@ -583,7 +588,7 @@ export function markCancelled(plan: WeekPlan, requestId: string, nowIso: string)
  */
 export function applyCompletedChanges(
   plan: WeekPlan,
-  completed: ReadonlyArray<{ readonly requestId: string; readonly kind: 'move' | 'cancel'; readonly bookingId: string; readonly slot?: Slot }>,
+  completed: ReadonlyArray<{ readonly requestId: string; readonly kind: 'move' | 'cancel'; readonly bookingId: string; readonly slot?: Slot; readonly newBookingId?: string }>,
   nowIso: string,
 ): WeekPlan {
   let next = plan
@@ -591,7 +596,8 @@ export function applyCompletedChanges(
     const change = next.flChanges?.[c.requestId]
     if (!change || change.kind !== c.kind || change.bookingId !== c.bookingId) continue
     if (change.kind === 'move') {
-      if (c.slot) next = completeMove(next, c.requestId, c.slot, nowIso)
+      // Új foglalásként felvitt áthelyezésnél az új foglalás azonosítója (FLI-08, KBR-13).
+      if (c.slot) next = completeMove(next, c.requestId, c.slot, nowIso, c.newBookingId)
     } else next = setRecordingStatus(next, c.requestId, 'planned', undefined, nowIso)
   }
   return next
@@ -676,6 +682,22 @@ export function manualMoveCount(plan: WeekPlan): number {
 }
 
 /** A rögzített helyek a motor bemenetéhez (H02, 9.6). */
+/**
+ * A FlightLogger-importba kiküldött új foglalások megjegyzése (FLI-08): a frissítés a kiküldött
+ * helyen keresi őket. Változás nélkül ugyanaz az objektum.
+ */
+export function markExported(plan: WeekPlan, items: ReadonlyArray<{ readonly requestId: string; readonly slot: Slot }>): WeekPlan {
+  const current = plan.exportedSlots ?? {}
+  const fresh = items.filter((x) => JSON.stringify(current[x.requestId]) !== JSON.stringify(x.slot))
+  if (fresh.length === 0) return plan
+  return { ...plan, exportedSlots: { ...current, ...Object.fromEntries(fresh.map((x) => [x.requestId, x.slot])) } }
+}
+
+/** A motor bemenete: a kiküldött új foglalások helye (`markExported`). */
+export function exportedInput(plan: WeekPlan): Array<{ readonly requestId: string; readonly slot: Slot }> {
+  return Object.entries(plan.exportedSlots ?? {}).map(([requestId, slot]) => ({ requestId, slot }))
+}
+
 export function recordedInput(plan: WeekPlan): RecordedEntry[] {
   return Object.entries(plan.recordedSlots ?? {})
     .filter(([id]) => plan.recording[id] === 'recorded')

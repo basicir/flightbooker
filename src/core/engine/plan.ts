@@ -60,6 +60,8 @@ export interface PlanInput {
    * (`lectureSequences`). A motor időben is ezt a sorrendet tartja.
    */
   readonly sequences?: ReadonlyArray<readonly string[]>
+  /** A FlightLogger-importba kiküldött új foglalások helye (FLI-08, `markExported`). */
+  readonly exported?: ReadonlyArray<{ readonly requestId: string; readonly slot: Slot }>
   readonly options?: PlanOptions
 }
 
@@ -129,7 +131,7 @@ const ORDER_INDEPENDENT: ReadonlySet<Criterion> = new Set<Criterion>(['instructo
 export function plan(input: PlanInput): PlanResult {
   // A FlightLogger-foglalások párosítása (9.6): a már lefoglalt igény nem kerül újra tervbe.
   const deferredIds = deferredRequestIds(input)
-  const linked = linkBookings({ snapshot: input.snapshot, requests: input.requests, recorded: input.recorded ?? [], deferred: deferredIds, changes: effectiveChanges(input) })
+  const linked = linkBookings({ snapshot: input.snapshot, requests: input.requests, recorded: input.recorded ?? [], deferred: deferredIds, changes: effectiveChanges(input), exported: input.exported ?? [] })
   const ctx = new PlanningContext(withoutSuperseded(input.snapshot, linked.superseded), input.settings, input.requests, input.options)
   const requests = [...input.requests].sort((a, b) => a.id.localeCompare(b.id))
   const byId = new Map(requests.map((r) => [r.id, r]))
@@ -1054,7 +1056,7 @@ export function plan(input: PlanInput): PlanResult {
     let change: Proposal['change']
     if (mark && !p.standby) {
       if (mark.from && samePlaceAs(slot, mark.from)) completedMoves.push({ requestId: mark.requestId, kind: 'move', bookingId: mark.bookingId, slot: mark.from })
-      else change = { kind: 'move', bookingId: mark.bookingId, ...(mark.from ? { from: mark.from } : {}), ...(mark.shared ? { shared: true as const } : {}) }
+      else change = { kind: 'move', bookingId: mark.bookingId, ...(mark.from ? { from: mark.from } : {}), ...(mark.shared ? { shared: true as const } : {}), ...(mark.created ? { created: true as const } : {}) }
     }
     return {
       requestId: e.request.id,

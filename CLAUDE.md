@@ -47,7 +47,8 @@ Open-Meteo előrejelzéséből heti foglalási tervezetet készít egy oktatóna
   elrendezés-elemzés, oszlopszerepek a „Következő − Aktuális = Hátralévő” összefüggésből, lajstrom-
   illesztés a flottához. `src/main/maintenanceSheet/` – képdekódolás (JPEG/PNG, EXIF) és helyi OCR
   (tesseract.js). A nyelvi modell csak a programmal szállított fájlból töltődhet (ALP-02), a
-  fotó nem hagyja el a gépet és nem kerül mentésre. Mentés előtt a felhasználó mindig átnézi.
+  fotó nem hagyja el a gépet és nem kerül mentésre. Az Indítópulton beillesztéssel (⌘V) is beolvasható; a biztos
+  sorokat 5 mp után magától menti, ha a felhasználó nem kéri az átnézést (`autoAccept.ts`, 2026-11-30), a többit nem.
 - `tests/local/` – gitignore-olt mappa valódi üzemi adatokhoz (pl. a táblázat fotói); a rájuk
   épülő teszt kimarad, ha a mappa hiányzik. Szintetikus tesztkép: `tests/fixtures/maintenanceSheet/`.
 - `tools/felderites.ts` – parancssori felderítő eszköz (`npm run felderites`), a felhasználó futtatja.
@@ -57,7 +58,10 @@ Open-Meteo előrejelzéséből heti foglalási tervezetet készít egy oktatóna
 - `src/core/flImport/` és `tools/tampermonkey/flightlogger-import.user.js` – FlightLogger-import (koncepció
   5.10, `docs/flightlogger-import-terv.md`): a rögzítési lista tételei vágólapon a szkripthez, amely a
   FlightLogger saját foglalási ablakát tölti ki; a mentést mindig az oktató nyomja meg, API-hívás nincs.
-  A szkript az appba `?raw` importtal kerül (Beállítások → FlightLogger-import). Visszaigazolás vágólapon.
+  A szkript az appba `?raw` importtal kerül (Beállítások → FlightLogger-import). Visszaigazolás nincs (FLI-08): az
+  elvégzett tételeket a FlightLogger friss adata zárja; importcsomag után az app az ablakba visszatérve azonnal frissít,
+  az új foglalást a kiküldött helyén is keresi (`exportedSlots`). Két mód (FLI-17): automatikus (alap, csak import,
+  kézi jelölőgombok és másolómezők nélkül) és kézi.
 - `tools/tampermonkey/foglalas-felvevo.user.js` – fejlesztői felvevő a FlightLogger foglalási felületének
   feltérképezéséhez (kattintások és hatásuk, DOM-pillanatkép, képernyőkép, térkép). Csak figyel, hálózatot
   nem használ; a nevek álnevesítve. Kimenete (ZIP) a `tests/local/fl-felvetel/` alá kerül.

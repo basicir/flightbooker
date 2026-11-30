@@ -123,11 +123,6 @@ export interface FlightbookerApi {
    */
   loadTheoryCatalog(settings: Settings, options?: { readonly force?: boolean }): Promise<TheoryCatalog>
   /**
-   * A vágólap szövege (FLI-08: a FlightLogger-import visszaigazolásához). Csak szöveget ad, a
-   * felület maga dönti el, hogy a saját formátuma-e; más tartalommal nem kezd semmit.
-   */
-  readText(): Promise<string>
-  /**
    * A beállítások exportja fájlba a rendszer mentési ablakával (növendékekkel vagy nélkülük).
    * A mentett fájl neve, vagy `null`, ha a felhasználó mégsem mentett.
    */
@@ -230,7 +225,6 @@ export const IPC = {
   loadWeekPlan: 'plan:load',
   saveWeekPlan: 'plan:save',
   copyText: 'clipboard:write',
-  readText: 'clipboard:read',
   loadTheoryCatalog: 'data:theory-catalog',
   exportSettings: 'settings:export',
   openSettingsFile: 'settings:open-file',

@@ -266,9 +266,6 @@ export function registerIpc(deps: IpcDeps): void {
     return loadTheoryCatalog({ client, now, force, cache: createTheoryCatalogCacheStore(join(cacheDir(), 'elmeletkatalogus.json')) })
   })
 
-  // Csak szöveg, méretkorláttal: a felület a FlightLogger-import visszaigazolását keresi benne (FLI-08).
-  handle(IPC.readText, async (): Promise<string> => (await clipboard.readText()).slice(0, 1_000_000))
-
   // Beállítások exportja és importja: a fájlt mindig a felhasználó választja a rendszer
   // ablakában; a felület fájlrendszert közvetlenül nem ér el.
   handle(IPC.exportSettings, async (event, value: unknown, opts: unknown): Promise<string | null> => {

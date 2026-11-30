@@ -25,6 +25,19 @@ const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, { error: '#RRGGBB alakú 
 export const FL_COLOR_TYPES = ['singleStudent', 'multiStudent', 'groundTraining', 'extraTheory', 'meeting'] as const
 export type FlColorType = (typeof FL_COLOR_TYPES)[number]
 
+/**
+ * A foglalások felvitele a FlightLoggerbe (FLI-17): `import` – automatikusan, a FlightLogger-import
+ * szkripttel, a tételeket a FlightLogger friss adata zárja (FLI-08); `manual` – kézzel, a mezők
+ * másolásával és a tételek kézi jelölésével.
+ */
+export const FL_BOOKING_MODES = ['import', 'manual'] as const
+export type FlBookingMode = (typeof FL_BOOKING_MODES)[number]
+
+/** A foglalások felvitelének módja; alapból automatikus (FLI-17). */
+export function flBookingMode(settings: { readonly flImport?: { readonly mode?: FlBookingMode | undefined; readonly colors?: unknown } | undefined }): FlBookingMode {
+  return settings.flImport?.mode ?? 'import'
+}
+
 /** Az ablak sorrendjét csak érvényes időkre nézzük; a hibás formátumot a regex jelzi. */
 function endsAfterStart(start: string, end: string): boolean {
   try {
@@ -242,10 +255,12 @@ export const SettingsSchema = z
     aircraftOrder: z.array(id).max(1000).optional(),
     /**
      * FlightLogger-import (5.10): a létrehozott foglalás kitöltőszíne típusonként (FLI-12). Hiányzó
-     * típusnál nincs szín: a FlightLogger alapja marad.
+     * típusnál nincs szín: a FlightLogger alapja marad. `mode` (FLI-17): a foglalások felvitele
+     * automatikusan, az import szkripttel (alapértelmezés), vagy kézzel, a mezők másolásával.
      */
     flImport: z
       .strictObject({
+        mode: z.enum(FL_BOOKING_MODES).optional(),
         colors: z.strictObject(
           Object.fromEntries(FL_COLOR_TYPES.map((k) => [k, hexColor.optional()])) as Record<(typeof FL_COLOR_TYPES)[number], z.ZodOptional<typeof hexColor>>,
         ),

@@ -1,5 +1,5 @@
 import type { Settings } from '@core/config/schema'
-import { SettingsSchema } from '@core/config/schema'
+import { flBookingMode, SettingsSchema } from '@core/config/schema'
 import { formatIssues } from '@core/config/settings'
 import { applySettingsImport, readSettingsImport, type SettingsImportFile } from '@core/config/transfer'
 import { useEffect, useState } from 'react'
@@ -19,7 +19,7 @@ import {
   WorkTimeEditor,
 } from '../components/settingsEditors'
 import { Badge, Button, Card, ChoiceList, Dialog, ErrorList, Field, PageHeader, TextInput } from '../components/ui'
-import { FlImportColors, FlImportGuide } from '../components/flImportGuide'
+import { FlBookingModeChoice, FlImportColors, FlImportGuide } from '../components/flImportGuide'
 import { UpdateSettings } from '../components/updateSettings'
 import { SETTINGS_TAB_HELP } from '../help/helpContent'
 import { useHelpTopic } from '../help/HelpPanel'
@@ -185,8 +185,15 @@ export function SettingsScreen() {
         {tab === 'Frissítés' && <UpdateSettings />}
         {tab === 'FlightLogger-import' && (
           <div className="stack">
-            <FlImportColors settings={draft} onChange={change} />
-            <FlImportGuide />
+            <FlBookingModeChoice settings={draft} onChange={change} />
+            {flBookingMode(draft) === 'import' ? (
+              <>
+                <FlImportColors settings={draft} onChange={change} />
+                <FlImportGuide />
+              </>
+            ) : (
+              <p className="muted small">Az import szkript telepítése és a színek beállítása az automatikus módnál látszik.</p>
+            )}
           </div>
         )}
         {tab === 'Adatforrás' && (

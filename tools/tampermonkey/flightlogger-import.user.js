@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Foglalástervező – FlightLogger-import
 // @namespace    flightbooker
-// @version      1.6.0
+// @version      1.7.0
 // @description  A Foglalástervező rögzítési listájából másolt foglalásokat a FlightLogger saját foglalási ablakában tölti ki, egyenként. A mentést (Create) mindig te nyomod meg; a szkript nem használ API-t és hálózatot.
 // @match        https://*.flightlogger.net/*
 // @grant        none
@@ -19,8 +19,8 @@
  * 3. „Foglalás megkezdése”: a szkript megnyitja a FlightLogger ablakát, kiválasztja a típust és
  *    kitölti a mezőket. Ellenőrizd, pótold, amit a panel felsorol, és nyomd meg a Create gombot.
  *    Mentés után magától nyílik a következő; ha mentés nélkül zárod be az ablakot, megáll.
- * 4. Minden mentés után a visszaigazolás a vágólapra kerül: a Foglalástervezőbe visszatérve a
- *    tételek magától rögzítettek lesznek (vagy: Rögzítési lista → „Visszaigazolás beolvasása”).
+ * 4. Visszaigazolás nincs: a Foglalástervezőbe visszatérve az app a FlightLogger friss adatából
+ *    ismeri fel a felvitt, átírt és lemondott foglalásokat.
  *
  * A szkript csak a FlightLogger saját felületét kezeli: nem küld kérést, nem nyomja meg a mentést.
  * A lista a böngésző helyi tárában van ezen az oldalon; a panel „Lista törlése” gombja törli.
@@ -28,7 +28,7 @@
 ;(function () {
   'use strict'
   if (window.top !== window) return
-  const VERSION = '1.6.0'
+  const VERSION = '1.7.0'
   {
     const prev = window.flightbookerImport
     const newer = (a, b) => {
@@ -64,9 +64,6 @@
   // ------------------------------------------------------------------ alapok
 
   const IMPORT_FORMAT = 'flightbooker-fl-import'
-  const RECEIPT_FORMAT = 'flightbooker-fl-receipt'
-  /** A visszaigazolás változata; csomagból az 1-es (csak új foglalások) és a 2-es (átírások is) is jó. */
-  const FORMAT_VERSION = 2
   const KEY = 'fb-import:allapot'
   const HOST_ID = 'fb-import-panel'
   const OWN = 'data-fb-import'
@@ -222,8 +219,7 @@
         continue
       }
       if (!pkg || pkg.format !== IMPORT_FORMAT) {
-        if (pkg && pkg.format === RECEIPT_FORMAT) errors.push('Ez visszaigazolás, nem importcsomag: a Foglalástervezőbe való.')
-        else errors.push('Nem Foglalástervező-importcsomag.')
+        errors.push('Nem Foglalástervező-importcsomag.')
         continue
       }
       if (pkg.version !== 1 && pkg.version !== 2) {
@@ -260,32 +256,6 @@
     S.items.sort((a, b) => (a.data.date + pad(a.data.minutes.start)).localeCompare(b.data.date + pad(b.data.minutes.start)))
     save()
     return { added, updated }
-  }
-
-  function receiptText() {
-    const items = S.items
-      .filter((x) => x.status === 'created' || x.status === 'skipped')
-      .map((x) => ({
-        id: x.data.id,
-        requestIds: x.data.requestIds,
-        partOf: x.data.partOf || 1,
-        status: x.status,
-        ...(x.data.update ? { update: true, bookingId: x.data.update.bookingId } : {}),
-        ...(x.data.cancel ? { cancel: true } : {}),
-        ...(x.newBookingId && !x.data.update ? { bookingId: x.newBookingId } : {}),
-        at: x.at || new Date().toISOString(),
-      }))
-    return JSON.stringify({ format: RECEIPT_FORMAT, version: FORMAT_VERSION, createdAt: new Date().toISOString(), items })
-  }
-  async function copyReceipt(silent) {
-    try {
-      await navigator.clipboard.writeText(receiptText())
-      if (!silent) setMessage('A visszaigazolás a vágólapon: a Foglalástervezőbe visszatérve beolvassa.', 'ok')
-      return true
-    } catch {
-      if (!silent) setMessage('A vágólapra írás nem sikerült; kattints ide a panelen, majd próbáld újra.', 'error')
-      return false
-    }
   }
 
   // ------------------------------------------------------------------ a FlightLogger oldala
@@ -817,8 +787,7 @@
     if (!item) {
       run.active = false
       const done = S.items.filter((x) => x.status === 'created').length
-      setMessage(`Kész: ${done} foglalás mentve. A visszaigazolás a vágólapon (a Foglalástervezőbe visszatérve beolvassa).`, 'ok')
-      void copyReceipt(true)
+      setMessage(`Kész: ${done} foglalás mentve. A Foglalástervezőbe visszatérve az app frissít, és felismeri őket.`, 'ok')
       return
     }
     run.item = item
@@ -902,7 +871,6 @@
     item.at = new Date().toISOString()
     item.notes = []
     save()
-    void copyReceipt(true)
     render()
     if (run.active) {
       await sleep(700)
@@ -930,16 +898,10 @@
     item.at = new Date().toISOString()
     item.notes = []
     save()
-    void copyReceipt(true)
     // Ha a nap látszik, megnézzük, hogy megjelent-e az új foglalás (csak tájékoztatás; átírásnál nincs új).
     if (!item.data.update && item.data.date === displayedDate()) {
       const appeared = await waitFor(() => [...bookingIds()].some((id) => !before.has(id)), 6000).catch(() => false)
       if (!appeared) item.notes = ['A naptárban nem látom az új foglalást – ellenőrizd.']
-      else {
-        // Az új foglalás azonosítója a visszaigazolásba (ha egyértelmű).
-        const fresh = [...bookingIds()].filter((id) => !before.has(id))
-        if (fresh.length === 1) item.newBookingId = fresh[0].replace(/^bookingBlock/, '')
-      }
       save()
     }
     render()
@@ -1579,8 +1541,8 @@ textarea { width: 100%; box-sizing: border-box; height: 64px; font: 12px/1.3 ui-
       html += `</div>`
     })
     if (items.length) {
-      html += `<div class="row"><button data-act="receipt" ${created || items.some((x) => x.status === 'skipped') ? '' : 'disabled'}>Visszaigazolás másolása</button><button class="warn" data-act="clear">Lista törlése</button></div>`
-      if (confirmClear) html += `<div class="msg warn">Törlöd a teljes listát? A még be nem olvasott visszaigazolás is elvész – előbb másold ki, ha kell.<div class="row" style="margin-top:6px"><button class="warn" data-act="clear-yes">Igen, törlöm</button><button data-act="clear-no">Mégse</button></div></div>`
+      html += `<div class="row"><button class="warn" data-act="clear">Lista törlése</button></div>`
+      if (confirmClear) html += `<div class="msg warn">Törlöd a teljes listát?<div class="row" style="margin-top:6px"><button class="warn" data-act="clear-yes">Igen, törlöm</button><button data-act="clear-no">Mégse</button></div></div>`
       html += `<p class="muted">A mentést mindig te nyomod meg; a szkript csak kitölti az ablakot. FlightLogger-import ${VERSION}</p>`
     }
     if (html !== lastPanelHtml || !ui.body.firstChild) {
@@ -1623,7 +1585,6 @@ textarea { width: 100%; box-sizing: border-box; height: 64px; font: 12px/1.3 ui-
       it.at = new Date().toISOString()
       it.notes = ['Kézzel felvittnek jelölve.']
       save()
-      void copyReceipt(true)
       render()
     } else if (act === 'skip' && it) {
       it.status = 'skipped'
@@ -1641,8 +1602,7 @@ textarea { width: 100%; box-sizing: border-box; height: 64px; font: 12px/1.3 ui-
       S.items.splice(i, 1)
       save()
       render()
-    } else if (act === 'receipt') void copyReceipt(false)
-    else if (act === 'clear') {
+    } else if (act === 'clear') {
       confirmClear = true
       render()
     } else if (act === 'clear-no') {
@@ -1756,6 +1716,6 @@ textarea { width: 100%; box-sizing: border-box; height: 64px; font: 12px/1.3 ui-
   }
 
   // Teszteléshez a konzolból.
-  const api = { version: VERSION, get state() { return S }, run, parsePackages, importText, displayedDate, drawGhosts, start, stop, receiptText, textScore, dispose }
+  const api = { version: VERSION, get state() { return S }, run, parsePackages, importText, displayedDate, drawGhosts, start, stop, textScore, dispose }
   window.flightbookerImport = api
 })()

@@ -269,6 +269,8 @@ export interface Proposal {
     readonly from?: Slot
     /** Közös (többnövendékes) foglalásból válik ki: új foglalás kell, a régiből csak kivenni (KBR-13). */
     readonly shared?: true
+    /** Az importba kiküldött új foglalása már megvan; a régiből kell még kivenni (FLI-08). */
+    readonly created?: true
   }
 }
 
@@ -424,14 +426,14 @@ export interface PlanResult {
    */
   readonly supersededBookings: readonly string[]
   /** Áthelyezendőnek jelölt igények (9.7), elhelyezve vagy sem; `from`: a foglalás mostani helye. */
-  readonly plannedMoves: ReadonlyArray<{ readonly requestId: string; readonly bookingId: string; readonly from?: Slot; readonly shared?: true }>
+  readonly plannedMoves: ReadonlyArray<{ readonly requestId: string; readonly bookingId: string; readonly from?: Slot; readonly shared?: true; readonly created?: true }>
   /**
    * Lemondandónak jelölt igények (9.7): az igény halasztott, a FlightLogger-foglalását le kell
    * mondani. `done`: az oktató jelezte, hogy lemondta, a frissítés még nem hozta le.
    */
   readonly plannedCancels: ReadonlyArray<{ readonly requestId: string; readonly bookingId: string; readonly slot: Slot; readonly done: boolean; readonly shared?: true }>
   /** A frissítés szerint a FlightLoggerben már elvégzett tervbe tett változtatások. */
-  readonly completedChanges: ReadonlyArray<{ readonly requestId: string; readonly kind: 'move' | 'cancel'; readonly bookingId: string; readonly slot?: Slot }>
+  readonly completedChanges: ReadonlyArray<{ readonly requestId: string; readonly kind: 'move' | 'cancel'; readonly bookingId: string; readonly slot?: Slot; readonly newBookingId?: string }>
   /** Halasztott igények, amelyeknek a foglalása a legutóbbi frissítés szerint még megvan. */
   readonly deferredStillBooked: ReadonlyArray<{ readonly requestId: string; readonly bookingId: string; readonly slot: Slot }>
   /**

@@ -1,8 +1,9 @@
 import { createDefaultSettings } from '@core/config/defaults'
 import { pruneBlockedPeriods } from '@core/config/blockedPeriods'
 import type { PlanInput } from '@core/engine/plan'
-import type { Settings } from '@core/config/schema'
-import { applyCompletedChanges, changesInput, createWeekPlan, defaultWeekStart, lockedCarriedIds, mondayOf, normalizeChanges, normalizeTeams, recordedInput, rememberBookingIds, syncDeferred, type WeekPlan } from '@core/draft/weekPlan'
+import { flBookingMode, type Settings } from '@core/config/schema'
+import { openImportEntries } from '@core/flImport/importBookings'
+import { applyCompletedChanges, changesInput, createWeekPlan, defaultWeekStart, exportedInput, lockedCarriedIds, mondayOf, normalizeChanges, normalizeTeams, recordedInput, rememberBookingIds, syncDeferred, type WeekPlan } from '@core/draft/weekPlan'
 import type { WeekWatch } from '@core/engine/weekWatch'
 import type { DataBundle } from '@core/model/dataBundle'
 import type { BookingRequest, Decision, DecisionIssue, PlanResult } from '@core/model/planning'
@@ -104,6 +105,12 @@ interface AppContextValue {
   readonly setWeek: (weekStart: string) => Promise<void>
   readonly updatePlan: (change: (plan: WeekPlan) => WeekPlan) => void
   readonly resetApp: (options?: { clearApiKey?: boolean }) => Promise<void>
+  /**
+   * Importcsomag ment ki a FlightLoggerbe (FLI-08): amíg van nyitott importtétel, az ablakba
+   * visszatérve az adatok azonnal frissülnek (az órás korlát nélkül), hogy a felvitt foglalás ne
+   * maradjon felviendő, és a „Mind a FlightLoggerbe” ne kínálja fel újra.
+   */
+  readonly markImportSent: () => void
 }
 
 export interface SideWatch {
@@ -125,6 +132,8 @@ const watchable = (r: PlanResult): boolean =>
 
 /** A figyelt adat ennyi idő után frissül a háttérben (hét közbeni figyelés). */
 const WATCH_REFRESH_MS = 60 * 60_000
+/** Importcsomag után az ablakba visszatérve legfeljebb ilyen gyakran frissít (FLI-08). */
+const IMPORT_REFRESH_MIN_MS = 30_000
 /** A háttérben letöltött hét adata ennyi ideig használható megnyitáskor újratöltés nélkül. */
 const SIDE_BUNDLE_FRESH_MS = 10 * 60_000
 
@@ -424,14 +433,17 @@ export function AppProvider(props: { children: ReactNode }) {
   const recordedKey = weekPlan ? JSON.stringify(recordedInput(weekPlan)) : ''
   // A foglalási tervbe tett FlightLogger-változtatások (9.7) is a terv bemenetei.
   const changesKey = weekPlan ? JSON.stringify(changesInput(weekPlan)) : ''
+  // Az importba kiküldött új foglalások helye: a frissítés ezen a helyen keresi őket (FLI-08).
+  const exportedKey = weekPlan ? JSON.stringify(exportedInput(weekPlan)) : ''
   const planWeek = weekPlan?.weekStart
   const nowIso = toIso(Math.floor(now / 300_000) * 300_000)
   const planInput = useMemo((): PlanInput | null => {
     if (!bundle || !settings || !requests || !decisions || bundle.snapshot.weekStart !== planWeek) return null
     const recorded = JSON.parse(recordedKey || '[]') as NonNullable<PlanInput['recorded']>
     const changes = JSON.parse(changesKey || '[]') as NonNullable<PlanInput['changes']>
-    return buildPlanInput(bundle, settings, { requests, decisions, previousPlan, recorded, changes }, nowIso, routeSnapshotWeather)
-  }, [bundle, settings, requests, decisions, previousPlan, recordedKey, changesKey, planWeek, nowIso, routeSnapshotWeather])
+    const exported = JSON.parse(exportedKey || '[]') as NonNullable<PlanInput['exported']>
+    return buildPlanInput(bundle, settings, { requests, decisions, previousPlan, recorded, changes, exported }, nowIso, routeSnapshotWeather)
+  }, [bundle, settings, requests, decisions, previousPlan, recordedKey, changesKey, exportedKey, planWeek, nowIso, routeSnapshotWeather])
 
   // Késleltetett újratervezés: gépelés közben (időtartam, megjegyzés) nem indul minden betűnél.
   useEffect(() => {
@@ -636,7 +648,7 @@ export function AppProvider(props: { children: ReactNode }) {
           if (weekStartRef.current === ws) continue
           const synced = syncDeferred(saved, previous)
           const wp: WeekPlan = { ...synced, requests: prepareRequests(fresh, s, synced) }
-          const input = buildPlanInput(fresh, s, { requests: wp.requests, decisions: wp.decisions, previousPlan: wp.previousPlan, recorded: recordedInput(wp), changes: changesInput(wp) }, toIso(Date.now()))
+          const input = buildPlanInput(fresh, s, { requests: wp.requests, decisions: wp.decisions, previousPlan: wp.previousPlan, recorded: recordedInput(wp), changes: changesInput(wp), exported: exportedInput(wp) }, toIso(Date.now()))
           const base = await planner().plan(input)
           const w = await planner().watch(input, base, { dismissals: wp.watchDismissals ?? [], noRestore: locks, capacity: { catalog: fresh.directory.lectures, progress: progressMap(fresh, s) } })
           setSideWatches((all) => (weekStartRef.current === ws ? all : { ...all, [ws]: { weekStart: ws, watch: w, fetchedAt: fresh.fetchedAt, bundle: fresh, requests: wp.requests, checkedMs: Date.now() } }))
@@ -655,6 +667,42 @@ export function AppProvider(props: { children: ReactNode }) {
     if (phase.kind !== 'ready' || dataLoading || !bundleFetchedAt) return
     void checkOtherWeeks(weekStart)
   }, [phase.kind, dataLoading, bundleFetchedAt, weekStart, checkOtherWeeks])
+
+  // Importcsomag után (FLI-08): az ablakba visszatérve azonnal frissít, amíg van nyitott importtétel.
+  const importOpen = useMemo(
+    () => (settings && result && weekPlan && bundle && flBookingMode(settings) === 'import' ? openImportEntries(result, weekPlan, bundle.snapshot.bookings).length > 0 : false),
+    [settings, result, weekPlan, bundle],
+  )
+  const importSentRef = useRef(false)
+  const importOpenRef = useRef(importOpen)
+  const lastImportRefresh = useRef(0)
+  useEffect(() => {
+    importOpenRef.current = importOpen
+    if (!importOpen) importSentRef.current = false
+  }, [importOpen])
+  const markImportSent = useCallback(() => {
+    importSentRef.current = true
+  }, [])
+  const importTick = useCallback(() => {
+    const s = settingsRef.current
+    const fetched = bundleWeek.current === weekStartRef.current ? bundleFetchedAtRef.current : undefined
+    if (!s || loadingRef.current || !fetched || !importSentRef.current || !importOpenRef.current) return
+    if (Date.now() - lastImportRefresh.current < IMPORT_REFRESH_MIN_MS) return
+    lastImportRefresh.current = Date.now()
+    void loadData(weekStartRef.current, s)
+  }, [loadData])
+  useEffect(() => {
+    if (phase.kind !== 'ready') return
+    const onVisible = (): void => {
+      if (document.visibilityState === 'visible') importTick()
+    }
+    window.addEventListener('focus', importTick)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.removeEventListener('focus', importTick)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [phase.kind, importTick])
 
   // Óránkénti frissítés, ha az oktató épp nem szerkeszt; az ablak előtérbe kerülésekor is.
   const watchTick = useCallback(() => {
@@ -736,6 +784,7 @@ export function AppProvider(props: { children: ReactNode }) {
     setWeek,
     updatePlan,
     resetApp,
+    markImportSent,
   }
   return <AppContext.Provider value={value}>{props.children}</AppContext.Provider>
 }

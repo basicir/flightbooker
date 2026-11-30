@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultSettings, DEFAULT_LIMIT_RULES, DEFAULT_WEIGHTS } from '../../../src/core/config/defaults'
-import { SettingsSchema, type Settings } from '../../../src/core/config/schema'
+import { flBookingMode, SettingsSchema, type Settings } from '../../../src/core/config/schema'
 import { migrateRaw, parseSettings, parseSettingsJson, serializeSettings } from '../../../src/core/config/settings'
 import type { LimitRule } from '../../../src/core/model/limits'
 import type { StudentSettings, WeatherLimits } from '../../../src/core/model'
@@ -299,5 +299,17 @@ describe('FlightLogger-import színek (FLI-12)', () => {
     const base = createDefaultSettings()
     expect(SettingsSchema.safeParse({ ...base, flImport: { colors: { singleStudent: 'piros' } } }).success).toBe(false)
     expect(SettingsSchema.safeParse({ ...base, flImport: { colors: { rental: '#26A69A' } } }).success).toBe(false)
+  })
+})
+
+describe('a foglalások felvitelének módja (FLI-17)', () => {
+  it('alapból automatikus (import); a kézi mód elmenthető, más érték nem', () => {
+    const base = createDefaultSettings()
+    expect(flBookingMode(base)).toBe('import')
+    expect(flBookingMode({ ...base, flImport: { colors: {} } })).toBe('import')
+    const manual = { ...base, flImport: { colors: {}, mode: 'manual' as const } }
+    expect(SettingsSchema.safeParse(manual).success).toBe(true)
+    expect(flBookingMode(manual)).toBe('manual')
+    expect(SettingsSchema.safeParse({ ...base, flImport: { colors: {}, mode: 'auto' } }).success).toBe(false)
   })
 })

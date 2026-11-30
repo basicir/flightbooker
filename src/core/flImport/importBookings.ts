@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import type { WeekPlan } from '../draft/weekPlan'
-import { completeMove, markCancelled, setRecordingStatus } from '../draft/weekPlan'
 import { bookingStudentIds } from '../model/bookingStudents'
 import { theoryTypeOf, type BookingRequest, type ExistingBooking, type PlannedTeam, type PlanResult, type Proposal, type Slot, type TeamUnit } from '../model/planning'
 import { localParts, toMs } from '../time/zoned'
@@ -9,15 +8,15 @@ import { localParts, toMs } from '../time/zoned'
  * FlightLogger-import (5.10, FLI-02, FLI-03, FLI-08): a rögzítési lista tételei a FlightLogger
  * foglalási ablakának szerkezetében, vágólapra másolható csomagként. A csomagot a Tampermonkey-
  * szkript (`tools/tampermonkey/flightlogger-import.user.js`) tölti be a FlightLogger saját
- * ablakába; a mentést mindig az oktató nyomja meg. Visszafelé a szkript visszaigazolást ad, amely
- * alapján az app a létrehozott tételeket rögzítettnek jelöli.
+ * ablakába; a mentést mindig az oktató nyomja meg. Visszaigazolás nincs (2026-11-30): az app a
+ * FlightLogger friss adatából ismeri fel az elvégzett tételeket (`bookingLink`), az újonnan
+ * felvitteket a kiküldött helyük alapján is (`exportedInput`).
  *
  * Tiszta függvények: a neveket és címkéket a hívó adja (`ImportContext`), így a csomag csak a
  * vágólapra kerül, tárolva nem lesz.
  */
 
 export const FL_IMPORT_FORMAT = 'flightbooker-fl-import'
-export const FL_RECEIPT_FORMAT = 'flightbooker-fl-receipt'
 /**
  * 2: a csapat tételei mellett a FlightLoggerben átírandó (áthelyezendő) foglalások is (`update`).
  * A régebbi szkript az ilyen csomagot nem fogadja el, így nem vesz fel újat a meglévő helyett.
@@ -117,31 +116,6 @@ export const FlImportPackageSchema = z.object({
 })
 export type FlImportPackage = z.infer<typeof FlImportPackageSchema>
 
-export const FlReceiptSchema = z.object({
-  format: z.literal(FL_RECEIPT_FORMAT),
-  // Az 1.x szkriptek 1-es visszaigazolása is beolvasható.
-  version: z.union([z.literal(1), z.literal(2)]),
-  createdAt: z.string().max(40),
-  items: z
-    .array(
-      z.object({
-        id: z.string().min(1).max(1000),
-        requestIds: z.array(z.string().min(1).max(200)).min(1).max(20),
-        partOf: z.int().min(1).max(50).optional(),
-        status: z.enum(['created', 'skipped']),
-        /** A szkript egy meglévő foglalást írt át (áthelyezés), nem újat vett fel. */
-        update: z.boolean().optional(),
-        /** A szkript egy meglévő foglalás lemondását kísérte végig. */
-        cancel: z.boolean().optional(),
-        /** Az eredmény FlightLogger-foglalása (átírásnál a meglévő, új foglalásnál, ha látta). */
-        bookingId: z.string().min(1).max(200).optional(),
-        at: z.string().max(40),
-      }),
-    )
-    .max(1000),
-})
-export type FlReceipt = z.infer<typeof FlReceiptSchema>
-
 /** Nevek és címkék a csomaghoz (a felület adja a névjegyzékből). */
 export interface ImportContext {
   readonly timezone: string
@@ -204,14 +178,14 @@ export type ImportEntry =
       readonly requestIds: readonly string[]
       readonly bookingId: string
       readonly slot: Slot
-      /** Igaz, ha tervbe tett lemondás (a visszaigazolás lezárja); hamis, ha csak a csapat átírását kíséri. */
+      /** Igaz, ha tervbe tett lemondás; hamis, ha csak a csapat átírását kíséri. */
       readonly planned: boolean
     }
   | {
       /**
        * Kiválás közös foglalásból (KBR-13): a többnövendékes foglalás átírása a bent maradó
        * növendékre (egynövendékes foglalás, az ő eddigi idejével), így a kiváló növendék kikerül
-       * belőle. `leaving`: a kiváló igények (a visszaigazolás ezek kivételét zárja le).
+       * belőle. `leaving`: a kiváló igények.
        */
       readonly kind: 'leave'
       readonly request: BookingRequest
@@ -411,7 +385,7 @@ const withColor = (ctx: ImportContext, b: FlImportBooking): FlImportBooking => {
  * foglalás színéhez nem nyúlunk, és a csomag megjelöli, hogy nem új foglalás; lemondásnál a
  * tétel a meglévő foglalás helyét mutatja.
  */
-/** A közös foglalásból kiválást kísérő átírás azonosítója a csomagban (és a visszaigazolásban). */
+/** A közös foglalásból kiválást kísérő átírás azonosítója a csomagban. */
 const LEAVE_PREFIX = 'leave:'
 
 export function importBookingsFor(ctx: ImportContext, entry: ImportEntry): FlImportBooking[] {
@@ -520,6 +494,8 @@ export function openImportEntries(
     const tu = unitOf.get(p.requestId)
     if (!tu) {
       handled.add(p.requestId)
+      // Az új foglalása már a FlightLoggerben van (a régi közösből kell még kivenni, KBR-13).
+      if (p.change?.created) continue
       const m = moveOf(p)
       if (m && request.kind === 'theory' && theoryTypeOf(request) === 'extraTheory' && request.studentIds.length > 1) {
         const perStudent: Record<string, ImportUpdate> = {}
@@ -615,117 +591,4 @@ export function openImportEntries(
 export function importPackageText(bookings: readonly FlImportBooking[], timezone: string, createdAt: string): string {
   const pkg: FlImportPackage = { format: FL_IMPORT_FORMAT, version: FL_IMPORT_VERSION, createdAt, timezone, bookings: [...bookings] }
   return JSON.stringify(pkg)
-}
-
-/** Visszaigazolás felismerése egy (vágólapról olvasott) szövegben; más tartalomra `null`. */
-export function parseReceipt(textValue: string): FlReceipt | null {
-  const trimmed = textValue.trim()
-  if (!trimmed.startsWith('{') || !trimmed.includes(FL_RECEIPT_FORMAT)) return null
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(trimmed)
-  } catch {
-    return null
-  }
-  const result = FlReceiptSchema.safeParse(parsed)
-  return result.success ? result.data : null
-}
-
-export interface ReceiptOutcome {
-  readonly plan: WeekPlan
-  /** Most rögzítettnek jelölt igények (az áthelyezettek is). */
-  readonly recorded: readonly string[]
-  /** Ezek közül a FlightLoggerben átírt (áthelyezett) igények. */
-  readonly moved: readonly string[]
-  /** A FlightLoggerben lemondott (tervbe tett lemondású) igények. */
-  readonly cancelled: readonly string[]
-  /** Már korábban rögzítettek (nincs teendő). */
-  readonly already: readonly string[]
-  /** Részben létrehozott (extra elméletnél nem minden növendéké) vagy a tervben nem található igények. */
-  readonly pending: readonly string[]
-  /** A FlightLoggerben kihagyott tételek igényei. */
-  readonly skipped: readonly string[]
-}
-
-/**
- * A visszaigazolás alkalmazása (FLI-08): a létrehozott tételek igényei rögzítettek lesznek a terv
- * szerinti helyükkel (H02). Csak a tervben ma is meglévő, még nem rögzített igényekre hat; az
- * extra elmélet akkor rögzített, ha minden növendékének foglalása létrejött.
- */
-export function applyReceipt(plan: WeekPlan, receipt: FlReceipt, proposals: readonly Proposal[], nowIso: string): ReceiptOutcome {
-  const createdParts = new Map<string, Set<string>>()
-  const needed = new Map<string, number>()
-  const skipped = new Set<string>()
-  const cancelDone = new Set<string>()
-  /** Igényenként az eredmény foglalása (egy foglalásnál; több részesnél nem egyértelmű). */
-  const bookingOf = new Map<string, string | null>()
-  /** A szkript a meglévő foglalást írta át (az azonosító marad, ha a visszaigazolás nem adja meg). */
-  const updated = new Set<string>()
-  for (const item of receipt.items) {
-    // Kiválás közös foglalásból (KBR-13): az átírás a kiváló igények kivételét zárja le; a
-    // halasztottét lemondottnak jelöli, az áthelyezettét a saját új foglalása zárja.
-    if (item.id.startsWith(LEAVE_PREFIX)) {
-      if (item.status === 'created') for (const rid of item.requestIds) cancelDone.add(rid)
-      continue
-    }
-    for (const rid of item.requestIds) {
-      if (item.status === 'skipped') {
-        if (!item.cancel) skipped.add(rid)
-        continue
-      }
-      if (item.cancel) {
-        cancelDone.add(rid)
-        continue
-      }
-      bookingOf.set(rid, bookingOf.has(rid) ? null : (item.bookingId ?? null))
-      if (item.update) updated.add(rid)
-      const parts = createdParts.get(rid) ?? new Set<string>()
-      parts.add(item.id)
-      createdParts.set(rid, parts)
-      needed.set(rid, Math.max(needed.get(rid) ?? 1, item.partOf ?? 1))
-    }
-  }
-  let next = plan
-  const recorded: string[] = []
-  const moved: string[] = []
-  const cancelled: string[] = []
-  const already: string[] = []
-  for (const rid of cancelDone) {
-    // Csak a tervbe tett lemondás zárul le; az átírást kísérő lemondás (csapat) a saját tétele szerint.
-    if (next.flChanges?.[rid]?.kind !== 'cancel' || next.flChanges[rid]?.doneAt) continue
-    next = markCancelled(next, rid, nowIso)
-    cancelled.push(rid)
-  }
-  const pending: string[] = []
-  for (const [rid, parts] of createdParts) {
-    const proposal = proposals.find((p) => p.requestId === rid && !p.standby)
-    if (!proposal || !plan.requests.some((r) => r.id === rid)) {
-      pending.push(rid)
-      continue
-    }
-    // Áthelyezés (9.7): a FlightLoggerben átírták (vagy a már nem létező helyett újat vettek fel)
-    // erre a helyre: a jelölés lezárul, az igény itt rögzített.
-    if (proposal.change?.kind === 'move' && next.flChanges?.[rid]?.kind === 'move') {
-      if (parts.size < (needed.get(rid) ?? 1)) {
-        pending.push(rid)
-        continue
-      }
-      const id = bookingOf.get(rid)
-      next = completeMove(next, rid, proposal.slot, nowIso, id ? id : updated.has(rid) ? undefined : null)
-      recorded.push(rid)
-      moved.push(rid)
-      continue
-    }
-    if (next.recording[rid] === 'recorded') {
-      already.push(rid)
-      continue
-    }
-    if (parts.size < (needed.get(rid) ?? 1)) {
-      pending.push(rid)
-      continue
-    }
-    next = setRecordingStatus(next, rid, 'recorded', proposal.slot, nowIso, bookingOf.get(rid) ?? undefined)
-    recorded.push(rid)
-  }
-  return { plan: next, recorded, moved, cancelled, already, pending, skipped: [...skipped].filter((rid) => !createdParts.has(rid)) }
 }

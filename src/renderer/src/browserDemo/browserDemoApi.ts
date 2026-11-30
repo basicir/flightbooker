@@ -88,9 +88,6 @@ export function createBrowserDemoApi(): FlightbookerApi {
     async copyText(text) {
       await navigator.clipboard?.writeText(text)
     },
-    async readText() {
-      return (await navigator.clipboard?.readText()) ?? ''
-    },
     async loadTheoryCatalog() {
       return demoTheoryCatalog(new Date())
     },

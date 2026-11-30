@@ -336,15 +336,16 @@ export const HELP: readonly HelpChapter[] = [
           ),
           h('Beolvasás fotóról'),
           steps(
-            'Kattints az Indítópult jobb felső sarkában a **Karbantartási táblázat beolvasása fotóról** gombra, vagy húzd a karbantartási táblázat fotóját a kártyára (vágólapról be is illesztheted).',
+            'A legegyszerűbb: másold a fotót, és az Indítópulton illeszd be (**⌘V** / **Ctrl+V**) – más gombot nem kell megnyomni. Megy a jobb felső **Karbantartási táblázat beolvasása fotóról** gombbal, vagy a fotót a kártyára húzva is.',
             'A program néhány másodperc alatt felismeri a táblázatot, és a lajstromokat a flottádhoz illeszti.',
-            'Nézd át a felismert értékeket – a bizonytalan sorokat kiemeli –, javíts, ha kell, majd mentsd.',
+            'Lent megjelenik egy értesítés: a biztos (egyező) sorokat **5 másodperc múlva magától menti**. Ha előbb meg akarod nézni, nyomd meg az **Átnézem** gombot; ha az értesítés fölé viszed az egeret, a visszaszámlálás megáll. Mentés után a **Visszavonás** visszaállítja a korábbi értékeket.',
+            'Az ellenőrizendő sorokat magától nem menti: a kártyán kiemelve várnak, javíts, ha kell, majd mentsd.',
           ),
           info(
             'A szövegfelismerés helyben fut, a programmal szállított nyelvi modellel. A fotó nem hagyja el a gépet, és nem kerül mentésre – csak a beolvasott óraszámok.',
           ),
           important(
-            'Mentés előtt mindig vesd össze a felismert számokat a fotóval; a program ezt minden beolvasásnál külön kéri. Ha a táblázaton lévő dátum nem a mai, az értékek azzal a dátummal mentődnek, és a mai értéket a program továbbra is kéri.',
+            'Ha a táblázat dátuma nem olvasható, vagy nem a közelmúlté, a program semmit nem ment magától: nézd át. Ha a táblázaton lévő dátum nem a mai, az értékek azzal a dátummal mentődnek, és a mai értéket a program továbbra is kéri.',
           ),
           p(
             'Ha minden repülőgépnél megvan a mai érték, a kártya ezt jelzi.',
@@ -573,16 +574,18 @@ export const HELP: readonly HelpChapter[] = [
         blocks: [
           p('Átvitel a FlightLoggerbe.'),
           list(
-            '**Oktató.** Minden foglalásnál ugyanaz; egy kattintással vágólapra másolható.',
-            '**Haladás.** Hány tételt rögzítettél már a hétből.',
-            '**Rögzített tétel.** Összecsukva, „✓ rögzítve” jelzéssel; a **Visszavonás** újranyitja.',
-            '**Rögzítettnek jelölöm.** Miután felvitted a foglalást a FlightLoggerbe, ezzel jelzed. A terv ezt a helyet ezután megtartja, újratervezéskor nem mozdítja.',
-            '**Másolható mezők.** A FlightLogger űrlapjának sorrendjében: növendék, program, foglalástípus, feladat, kezdés, repülés kezdete és vége, vége, gép vagy terem. A mező melletti ikon vágólapra másolja az értéket.',
+            '**Állás.** A lap tetején: hány tétel van kész, és mi van még hátra (felviendő, áthelyezendő, lemondandó…), szöveges címkékkel.',
+            '**Tételek.** Naponként, időrendben; minden sor jobb oldalán az állapota. A kész tétel halványabb.',
+            '**Mégsem.** A tervbe tett változtatás (áthelyezés, halasztás) visszavonása: a foglalás marad, ahol a FlightLoggerben van.',
           ),
           p('A közös briefing csapat egy többnövendékes foglalásként jelenik meg, a tagok adataival.'),
-          h('FlightLogger-import'),
+          h('Automatikus mód (alap): FlightLogger-import'),
           p(
-            'A **FlightLoggerbe** (tételenként) és a **Mind a FlightLoggerbe** gomb importcsomagot másol: a FlightLogger foglalási oldalán az Import panelbe illesztve a szkript egyenként kitölti a FlightLogger saját ablakát, a mentést te nyomod meg. Mentés után ide visszatérve a tételek magától rögzítettek lesznek; a **Visszaigazolás beolvasása** gomb ugyanezt kézzel kéri. A telepítés leírása: Beállítások → FlightLogger-import.',
+            'Egyetlen fő lépés: **Mind a FlightLoggerbe**. A gomb importcsomagot másol: a FlightLogger foglalási oldalán az Import panelbe illesztve a szkript egyenként kitölti a FlightLogger saját ablakát (új foglalás, átírás, lemondás, kivétel a közös foglalásból), a mentést te nyomod meg. Ide visszatérve az adatok azonnal frissülnek, és a FlightLoggerben elvégzett tételek maguktól készre váltanak – gombot nem kell nyomni. Amit közvetlenül a FlightLoggerben intézel, azt is a frissítés ismeri fel. A telepítés leírása: Beállítások → FlightLogger-import.',
+          ),
+          h('Kézi mód'),
+          p(
+            'Beállítások → FlightLogger-import → **Kézi**. Ekkor a tételek mezői a FlightLogger űrlapjának sorrendjében másolhatók (növendék, program, foglalástípus, feladat, kezdés, repülés kezdete és vége, vége, gép vagy terem), és a felvitel után a tételt kézzel jelölöd: **Rögzítettnek jelölöm**, **Átírtam**, **Áthelyeztem**, **Lemondtam**, **Kivettem**. A **Visszavonás** újranyitja a rögzített tételt.',
           ),
           important('A „figyelmeztetés” címkés tételt a FlightLogger elutasíthatja, ha az iskola tiltja a figyelmeztetéses foglalást.'),
         ],

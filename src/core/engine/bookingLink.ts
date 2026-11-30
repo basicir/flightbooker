@@ -103,9 +103,10 @@ export interface LinkResult {
   readonly deferredStillBooked: readonly BookingLink[]
   /**
    * Áthelyezendőnek jelölt igény; `from`: a foglalás mostani helye (ha még megvan). `shared`: a
-   * foglalás többnövendékes, és más növendék benne marad (KBR-13).
+   * foglalás többnövendékes, és más növendék benne marad (KBR-13). `created`: az importba kiküldött
+   * új foglalása már megvan, csak a régi közösből kell még kivenni.
    */
-  readonly plannedMoves: ReadonlyArray<{ readonly requestId: string; readonly bookingId: string; readonly from?: Slot; readonly shared?: true }>
+  readonly plannedMoves: ReadonlyArray<{ readonly requestId: string; readonly bookingId: string; readonly from?: Slot; readonly shared?: true; readonly created?: true }>
   /**
    * Tervbe tett lemondás; `done`: az oktató jelezte, hogy lemondta, a frissítés még nem hozta le.
    * `shared`: nem a foglalást kell lemondani, csak a növendéket kivenni belőle.
@@ -116,8 +117,11 @@ export interface LinkResult {
    * (például kiválva máshová került, de a régiből nem vették ki).
    */
   readonly leftInShared: readonly BookingLink[]
-  /** A frissítés szerint már elvégzett tervbe tett változtatások (a tervezetből törölhetők). */
-  readonly completedChanges: ReadonlyArray<{ readonly requestId: string; readonly kind: PlannedChange['kind']; readonly bookingId: string; readonly slot?: Slot }>
+  /**
+   * A frissítés szerint már elvégzett tervbe tett változtatások (a tervezetből törölhetők).
+   * `newBookingId`: áthelyezésnél az új foglalás, ha nem a régi foglalást írták át.
+   */
+  readonly completedChanges: ReadonlyArray<{ readonly requestId: string; readonly kind: PlannedChange['kind']; readonly bookingId: string; readonly slot?: Slot; readonly newBookingId?: string }>
 }
 
 export interface LinkInput {
@@ -128,6 +132,11 @@ export interface LinkInput {
   readonly deferred?: ReadonlySet<string>
   /** A foglalási tervbe tett, a FlightLoggerben még elvégzendő változtatások. */
   readonly changes?: readonly PlannedChange[]
+  /**
+   * A FlightLogger-importba kiküldött új foglalások helye (FLI-08): a rögzítettnek nem jelölt igény
+   * foglalását ezen a helyen is keresi (a feladat nélküli repülést és az elméletet a feladat nem azonosítja).
+   */
+  readonly exported?: ReadonlyArray<{ readonly requestId: string; readonly slot: Slot }>
 }
 
 /**
@@ -274,6 +283,8 @@ export function linkBookings(input: LinkInput): LinkResult {
   const completedChanges: Array<LinkResult['completedChanges'][number]> = []
   /** Foglalásonként a kiváló (áthelyezendő vagy halasztott) igények növendékei. */
   const leaving = new Map<string, Set<string>>()
+  /** Az importba kiküldött új foglalások helye (FLI-08). */
+  const exportedSlot = new Map((input.exported ?? []).map((x) => [x.requestId, x.slot]))
   for (const c of [...(input.changes ?? [])].sort((a, b) => a.requestId.localeCompare(b.requestId))) {
     const request = requestById.get(c.requestId)
     if (!request || changed.has(request.id)) continue
@@ -283,9 +294,20 @@ export function linkBookings(input: LinkInput): LinkResult {
     const current = b && isFree(b, request) && seatedOn(b, request) ? b : undefined
     if (current) leaving.set(current.id, new Set([...(leaving.get(current.id) ?? []), seatOf(current, request)]))
     if (c.kind === 'move') {
+      // Új foglalásként kiküldött áthelyezés (közös foglalásból kiválás, vagy a régi már nincs meg):
+      // a kiküldött helyen talált foglalás az új (FLI-08, KBR-13).
+      const sent = exportedSlot.get(request.id)
+      const created = sent ? active.find((x) => x.id !== current?.id && isFree(x, request) && atSlot(request, sent)(x)) : undefined
+      if (created && !current) {
+        // Kész: az új foglalás megvan, a régiben már nincs benne.
+        links.push(link(request, created, 'slot'))
+        completedChanges.push({ requestId: request.id, kind: 'move', bookingId: c.bookingId, slot: bookingSlotFor(created, request), newBookingId: created.id })
+        continue
+      }
+      if (created) claim(created, request)
       // A terv szerinti hely csak a tervezés után ismert; ott dől el, hogy kell-e még átírni.
       if (current) supersede(current, request)
-      plannedMoves.push({ requestId: request.id, bookingId: c.bookingId, ...(current ? { from: bookingSlotFor(current, request) } : {}) })
+      plannedMoves.push({ requestId: request.id, bookingId: c.bookingId, ...(current ? { from: bookingSlotFor(current, request) } : {}), ...(created ? { created: true as const } : {}) })
       continue
     }
     if (!current) {
@@ -357,10 +379,17 @@ export function linkBookings(input: LinkInput): LinkResult {
     }
   }
 
-  // 2. A FlightLoggerben közvetlenül lefoglalt (rögzítettnek nem jelölt) igények
+  // 2. A FlightLoggerben közvetlenül lefoglalt (rögzítettnek nem jelölt) igények: az importba
+  // kiküldött helyen (FLI-08), különben a növendék és a feladat szerint.
   const others = input.requests.filter((r) => !recordedIds.has(r.id)).sort((a, b) => a.id.localeCompare(b.id))
   for (const request of others) {
     if (input.deferred?.has(request.id)) continue
+    const sent = exportedSlot.get(request.id)
+    const atSent = sent ? active.find((b) => isFree(b, request) && atSlot(request, sent)(b)) : undefined
+    if (atSent) {
+      links.push(link(request, atSent, 'slot'))
+      continue
+    }
     const found = closestTo(byLecture(request), Number.NEGATIVE_INFINITY)
     if (found) links.push(link(request, found, 'lecture'))
   }

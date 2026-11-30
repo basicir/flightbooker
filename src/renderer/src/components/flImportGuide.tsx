@@ -1,8 +1,40 @@
-import { FL_COLOR_TYPES, type FlColorType, type Settings } from '@core/config/schema'
+import { FL_COLOR_TYPES, flBookingMode, type FlBookingMode, type FlColorType, type Settings } from '@core/config/schema'
 import { useState } from 'react'
 import importScript from '../../../../tools/tampermonkey/flightlogger-import.user.js?raw'
 import { api } from '../bridge'
-import { Button } from './ui'
+import { Button, ChoiceList } from './ui'
+
+/**
+ * A foglalások felvitelének módja (FLI-17). Automatikusnál a Rögzítési listán csak az import
+ * látszik, a kézi felvitel eszközei (mezők másolása, kézi jelölőgombok) nem.
+ */
+export function FlBookingModeChoice(props: { settings: Settings; onChange: (s: Settings) => void }) {
+  const mode = flBookingMode(props.settings)
+  const set = (value: FlBookingMode): void =>
+    props.onChange({ ...props.settings, flImport: { ...props.settings.flImport, colors: props.settings.flImport?.colors ?? {}, mode: value } })
+  return (
+    <div className="stack">
+      <h3>Foglalás a FlightLoggerben</h3>
+      <ChoiceList<FlBookingMode>
+        name="fl-booking-mode"
+        value={mode}
+        onChange={set}
+        options={[
+          {
+            value: 'import',
+            label: 'Automatikus – az import szkripttel',
+            hint: 'A Rögzítési lista „Mind a FlightLoggerbe” gombja a szkriptnek adja a foglalásokat; ide visszatérve az adatok frissülnek, és az elvégzett tételek maguktól készre váltanak. A kézi másolómezők és jelölőgombok rejtve.',
+          },
+          {
+            value: 'manual',
+            label: 'Kézi – a mezők másolásával',
+            hint: 'A Rögzítési listán minden mező másolható; a FlightLoggerben te viszed fel, és a tételt kézzel jelölöd rögzítettnek, lemondottnak vagy átírtnak.',
+          },
+        ]}
+      />
+    </div>
+  )
+}
 
 const COLOR_LABELS: Readonly<Record<FlColorType, string>> = {
   singleStudent: 'Egynövendékes repülés (Single student)',
@@ -26,7 +58,7 @@ export function FlImportColors(props: { settings: Settings; onChange: (s: Settin
       const v = k === key ? value : colors[k]
       if (v) next[k] = v
     }
-    props.onChange({ ...props.settings, flImport: { colors: next } })
+    props.onChange({ ...props.settings, flImport: { ...props.settings.flImport, colors: next } })
   }
   return (
     <div className="stack">
@@ -139,8 +171,8 @@ export function FlImportGuide() {
         </li>
         <li>A naptár tetején lévő sorban egy foglalásra kattintva lent a naptárban ugyanaz a foglalás keretet kap, és odagörget (Esc: kijelölés vége).</li>
         <li>
-          Minden mentés után a <strong>visszaigazolás a vágólapra</strong> kerül. A Foglalástervezőbe visszatérve a Rögzítési lista magától beolvassa, és a létrehozott tételeket
-          rögzítettnek jelöli. Ha nem tette meg: a panelen „Visszaigazolás másolása”, itt pedig „Visszaigazolás beolvasása”.
+          A Foglalástervezőbe visszatérve az adatok <strong>azonnal frissülnek</strong>, és a FlightLoggerben elvégzett tételek maguktól készre váltanak: a felvitt foglalást a
+          helye (és repülésnél a növendék és a feladat) alapján ismeri fel, az átírást és a lemondást a foglalás új állapotáról. Visszaigazolást nem kell másolni.
         </li>
       </ol>
 

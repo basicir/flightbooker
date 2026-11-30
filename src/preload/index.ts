@@ -35,7 +35,6 @@ const api: FlightbookerApi = {
   loadWeekPlan: (weekStart) => ipcRenderer.invoke(IPC.loadWeekPlan, weekStart),
   saveWeekPlan: (plan) => ipcRenderer.invoke(IPC.saveWeekPlan, plan),
   copyText: (text) => ipcRenderer.invoke(IPC.copyText, text),
-  readText: () => ipcRenderer.invoke(IPC.readText),
   loadTheoryCatalog: (settings, options) => ipcRenderer.invoke(IPC.loadTheoryCatalog, settings, options),
   exportSettings: (settings, options) => ipcRenderer.invoke(IPC.exportSettings, settings, options),
   openSettingsFile: () => ipcRenderer.invoke(IPC.openSettingsFile),
