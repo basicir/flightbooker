@@ -5,7 +5,7 @@ import { FlightsQuery, LogbookEntriesQuery, LogbookSummationQuery } from './flig
 import { IntrospectionQuery } from './introspection'
 import { ProgramsQuery, TrainingLecturesQuery, TrainingsQuery, UserProgramsQuery } from './programs'
 import { SubjectCategoriesQuery, TheoryProgramsQuery } from './theory'
-import { UserAvailabilitiesQuery, UsersByRoleQuery } from './users'
+import { UserAvailabilitiesQuery, UserLookupQuery, UsersByRoleQuery } from './users'
 import { ViewerQuery } from './viewer'
 
 export {
@@ -24,6 +24,7 @@ export {
   TrainingLecturesQuery,
   TrainingsQuery,
   UserAvailabilitiesQuery,
+  UserLookupQuery,
   UserProgramsQuery,
   UsersByRoleQuery,
   ViewerQuery,
@@ -36,6 +37,7 @@ export const ALL_QUERIES = [
   AircraftAvailabilitiesQuery,
   BookingsQuery,
   UsersByRoleQuery,
+  UserLookupQuery,
   UserAvailabilitiesQuery,
   ClassroomsQuery,
   ClassesQuery,

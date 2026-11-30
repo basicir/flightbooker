@@ -166,7 +166,7 @@ A csapat 29 pontja és kilenc későbbi kérése 62 követelménnyé bomlott, az
 | ALP-03 | A FlightLoggert csak olvassa, írási műveletet technikailag sem tud küldeni. | Csapat | MVP |
 | ALP-04 | A foglalásokat az oktató rögzíti: kézzel, vagy a FlightLogger-import segítségével (5.10), amely kitölti a FlightLogger ablakát, de a mentést minden foglalásnál az oktató nyomja meg (2026-11-22). | Csapat | MVP |
 | ALP-05 | A tartós adatok külön konfigurációs fájlban, a számítógépen tárolódnak. | Csapat | MVP |
-| ALP-06 | Az API-kulcs az operációs rendszer titoktárolójában van. A fejlesztői (DEV) változat a fő változat kulcsát csak a felhasználó kérésére és a macOS Kulcskarika engedélyével veheti át (FRS-11); a felhasználó döntése: 2026. november 25. | Új | MVP |
+| ALP-06 | Az API-kulcs az operációs rendszer titoktárolójában van. A fejlesztői (DEV) változat a fő változat kulcsát csak a felhasználó kérésére és a macOS Kulcskarika engedélyével veheti át (FRS-11); a felhasználó döntése: 2026. november 25. A hibakereső lekérdező eszköz (`npm run lekeres`) ugyanígy, a Kulcskarika engedélyével olvashatja ki, csak a memóriában tartja, és nem írja ki; a felhasználó döntése: 2026. november 30. | Új | MVP |
 | ALP-07 | A beállítások menthetők és másik gépre átvihetők. | Új | Később |
 | ALP-08 | A felület mindig mutatja az utolsó adatfrissítés idejét. | Új | MVP |
 

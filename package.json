@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "felderites": "tsx tools/felderites.ts",
+    "lekeres": "tsx tools/lekeres.ts",
     "dist:mac": "electron-vite build && electron-builder --mac",
     "dist:win": "electron-vite build && electron-builder --win",
     "dev:web": "vite --config vite.web.config.mts",

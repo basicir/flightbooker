@@ -25,9 +25,11 @@ Open-Meteo előrejelzéséből heti foglalási tervezetet készít egy oktatóna
    hálózatot.
 3. **API-kulcs (ALP-06).** Csak `safeStorage`-ban (Keychain / DPAPI) tárolódik, sosem a beállítási
    fájlban. A kulcsot mindig a felhasználó írja be. Nem kerülhet csevegésbe, naplóba, jelentésbe,
-   hibaüzenetbe, tesztbe vagy fixture-be. Egyetlen kivétel (a felhasználó döntése, 2026-11-25, FRS-11): a
+   hibaüzenetbe, tesztbe vagy fixture-be. Kivételek (a felhasználó döntései): 2026-11-25, FRS-11: a
    Foglalástervező DEV a fő változat kulcsát gombbal átveheti, a macOS Kulcskarika engedélyével; a kulcs ekkor is
-   csak a memóriában van, és a DEV titoktárolójába kerül. Ugyanez vonatkozik a DEV kiadás gombjának
+   csak a memóriában van, és a DEV titoktárolójába kerül. 2026-11-30: a hibakereső lekérdező eszköz
+   (`npm run lekeres`, a felhasználó futtatja) ugyanígy, a Kulcskarika engedélyével olvassa ki a kulcsot; csak a
+   memóriában tartja, és nem írja ki. Ugyanez vonatkozik a DEV kiadás gombjának
    GitHub-tokenjére (FRS-09): azt is a felhasználó írja be a DEV-be, és csak a titoktárolóba kerül.
 4. **Nincs személyes adat a repóban.** Tesztadat csak szintetikus lehet (`tests/fixtures/`).
    Név, e-mail, foglalási komment nem kerül jelentésbe vagy naplóba. A `reports/` és a gyorsítótár
@@ -49,6 +51,9 @@ Open-Meteo előrejelzéséből heti foglalási tervezetet készít egy oktatóna
 - `tests/local/` – gitignore-olt mappa valódi üzemi adatokhoz (pl. a táblázat fotói); a rájuk
   épülő teszt kimarad, ha a mappa hiányzik. Szintetikus tesztkép: `tests/fixtures/maintenanceSheet/`.
 - `tools/felderites.ts` – parancssori felderítő eszköz (`npm run felderites`), a felhasználó futtatja.
+- `tools/lekeres.ts` – hibakereső lekérdező eszköz (`npm run lekeres -- raeres --email … [--het …]`): egy személy
+  heti ráérése a motor szabálya szerint összefoglalva. A felhasználó futtatja, és a kimenetet kitakarva adja át;
+  Claude a FlightLogger API-t nem hívja helyette. Új adatfajta új alparancsként, rögzített lekérdezéssel jöhet.
 - `src/core/flImport/` és `tools/tampermonkey/flightlogger-import.user.js` – FlightLogger-import (koncepció
   5.10, `docs/flightlogger-import-terv.md`): a rögzítési lista tételei vágólapon a szkripthez, amely a
   FlightLogger saját foglalási ablakát tölti ki; a mentést mindig az oktató nyomja meg, API-hívás nincs.

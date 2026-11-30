@@ -25,6 +25,28 @@ export const UsersByRoleQuery = defineQuery<
   `,
 )
 
+/**
+ * Egy felhasználó keresése e-mail-cím vagy hívójel szerint (pontos egyezés). A hibakereső
+ * lekérdező eszköz használja (`npm run lekeres`), hogy a növendéket az azonosítója nélkül is meg
+ * lehessen adni; az e-mail-címet nem kéri le, csak szűr vele.
+ */
+export const UserLookupQuery = defineQuery<{ users: Connection<Pick<User, 'id' | 'callSign' | 'firstName' | 'lastName'>> }, PageVariables & { email?: string; callSign?: string }>(
+  'UserLookup',
+  /* GraphQL */ `
+    query UserLookup($email: String, $callSign: String, $first: Int, $after: String) {
+      users(email: $email, callSign: $callSign, first: $first, after: $after) {
+        ${PAGE_INFO}
+        nodes {
+          id
+          callSign
+          firstName
+          lastName
+        }
+      }
+    }
+  `,
+)
+
 /** ADT-02, SZB-03: egy felhasználó ráérései. Az iskolánál külön engedélyezendő funkció. */
 export const UserAvailabilitiesQuery = defineQuery<
   { user: { id: string; availabilities: Connection<UserAvailability> } | null },
