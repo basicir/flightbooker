@@ -162,8 +162,10 @@ export function FlImportGuide() {
         <li>
           <strong>Áthelyezés</strong>: a FlightLoggerben már meglévő foglalás új helyét (a Rögzítési listán „áthelyezendő a FlightLoggerben”) a szkript nem új
           foglalásként veszi fel, hanem a régi napra lapoz, megnyitja a meglévő foglalást, és átírja benne az időt, a gépet vagy a termet. Ellenőrizd, majd nyomd meg az{' '}
-          <strong>Update</strong> gombot. Ha a foglalás összetétele is változik (például két egyéni repülésből közös briefinges pár lett), a típust és a
-          növendékeket is átírja, a fölöslegessé vált foglalást pedig lemondásra teszi.
+          <strong>Update</strong> gombot. Ha a foglalás összetétele is változik (például két egyéni repülésből közös briefinges pár lett, vagy egy növendék
+          kiválik a közös foglalásból), a típust és a növendékeket is átírja, a fölöslegessé vált foglalást pedig lemondásra teszi. Ha a kikerülő növendéket
+          nem sikerül kivennie (például a FlightLogger nem engedi a típust átállítani), a mezőjét pirossal kiemeli, és a panel leírja, mit kell kézzel elvégezni.
+          A régi napra több napot is lapoz; ha a naptár mégsem lép tovább, lapozz kézzel, és indítsd újra.
         </li>
         <li>
           <strong>Lemondás</strong>: a lemondandó foglalást a szkript megnyitja, és kiemeli a <strong>Cancel</strong> gombot. A lemondást és amit a FlightLogger

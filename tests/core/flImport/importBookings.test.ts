@@ -253,7 +253,10 @@ describe('FlightLogger-import: átírás, lemondás, vegyes csapat (FLI-14, FLI-
 
   it('szétvált pár: az első tag átírja (növendékkel együtt), a második újat kap', () => {
     const proposals = [proposal('a', flightSlot, move('X', oldA)), proposal('b', { ...flightSlot, start: '2026-11-17T10:00:00.000Z', end: '2026-11-17T12:00:00.000Z' }, move('X', oldA))]
-    expect(kinds(openImportEntries({ proposals, teams: [] }, plan))).toEqual(['single:X!', 'single:új'])
+    const entries = openImportEntries({ proposals, teams: [] }, plan)
+    expect(kinds(entries)).toEqual(['single:X!', 'single:új'])
+    // A szkript ellenőrzi, hogy a másik növendék kikerült-e az átírt foglalásból (KBR-13).
+    expect(importBookingsFor(ctx, entries[0]!)[0]?.update).toMatchObject({ bookingId: 'X', full: true, leaving: [{ callSign: '12_MIN', name: 'Minta Anna' }] })
   })
 
   it('a tervbe tett lemondás lemondási tétel; a kész lemondás nem', () => {

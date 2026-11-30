@@ -95,7 +95,8 @@ describe('a rögzített csapattag halasztása (KBR-05, 9.7)', () => {
       requestIds: ['a'],
       flType: 'Single student',
       students: [{ name: 'Teszt Dóra', lesson: 'III./4. Útvonal' }],
-      update: { bookingId: 'B1', full: true, from: { start: '10:00', end: '15:00' } },
+      // A szkript ezzel ellenőrzi, hogy a kiváló növendék tényleg kikerült-e.
+      update: { bookingId: 'B1', full: true, from: { start: '10:00', end: '15:00' }, leaving: [{ name: 'Teszt Aladár' }] },
       // A bent maradó növendék ideje marad: közös kezdés, az ő repülése, közös vég.
       times: { briefing: { time: '10:00' }, start: { time: '12:55' }, end: { time: '15:00' }, debriefing: { time: '15:00' } },
     })

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Foglalástervező – FlightLogger-import
 // @namespace    flightbooker
-// @version      1.7.0
+// @version      1.8.0
 // @description  A Foglalástervező rögzítési listájából másolt foglalásokat a FlightLogger saját foglalási ablakában tölti ki, egyenként. A mentést (Create) mindig te nyomod meg; a szkript nem használ API-t és hálózatot.
 // @match        https://*.flightlogger.net/*
 // @grant        none
@@ -28,7 +28,7 @@
 ;(function () {
   'use strict'
   if (window.top !== window) return
-  const VERSION = '1.7.0'
+  const VERSION = '1.8.0'
   {
     const prev = window.flightbookerImport
     const newer = (a, b) => {
@@ -556,19 +556,49 @@
 
   // ------------------------------------------------------------------ meglévő foglalás átírása (áthelyezés)
 
-  /** A naptár a kért napra (ÉÉÉÉ-HH-NN) a FlightLogger napléptető gombjaival. */
+  /** A napléptető gomb, ha kattintható (töltés közben a FlightLogger letilthatja). */
+  function dayButton(title) {
+    const ready = (b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true' && getComputedStyle(b).pointerEvents !== 'none'
+    const all = [...document.querySelectorAll(`button[title="${title}"]`)].filter((b) => !isOwn(b) && ready(b))
+    // A látható gombot választja (a fejléc keskeny nézetre is kirajzolódhat); ha egyik sem látszik, az elsőt.
+    return all.find(visible) || all[0] || null
+  }
+  /**
+   * A naptár a kért napra (ÉÉÉÉ-HH-NN) a FlightLogger napléptető gombjaival. Lépésenként megvárja,
+   * hogy a nap tényleg váltson és a gomb újra kattintható legyen (a FlightLogger közben tölt); ha a
+   * kattintás elveszett, újra próbálja. Így több napot is végiglapoz.
+   */
   async function gotoDate(iso) {
-    for (let i = 0; i < 60; i++) {
-      const shown = displayedDate()
-      if (shown === iso) return
+    const target = iso.replace(/-/g, '. ') + '.'
+    let lost = 0
+    for (let i = 0; i < 120; i++) {
+      // Napváltás közben a dátum egy pillanatra hiányozhat: kivárjuk.
+      const shown = displayedDate() || (await until(displayedDate, 4000))
+      if (shown === iso) {
+        await sleep(300)
+        return
+      }
       if (!shown) throw new FillError('Nem látom, melyik nap látszik a naptárban')
       const title = shown < iso ? 'Navigate to next day' : 'Navigate to previous day'
-      const btn = document.querySelector(`button[title="${title}"]`)
-      if (!btn) throw new FillError(`Nincs „${title}” gomb – lapozz kézzel a ${iso.replace(/-/g, '. ')}. napra`)
+      setMessage(`Lapozás a ${target} napra… (most: ${shown.replace(/-/g, '. ')}.)`, 'info')
+      const btn = await until(() => dayButton(title), 6000)
+      if (!btn) throw new FillError(`A „${title}” gomb nem kattintható – lapozz kézzel a ${target} napra, majd indítsd újra`)
       btn.click()
-      await waitFor(() => displayedDate() !== shown, 8000, 'a következő nap a naptárban')
+      const moved = await until(() => {
+        const d = displayedDate()
+        return d && d !== shown
+      }, 4000)
+      if (!moved) {
+        // A kattintás elveszett (például töltés közben): újra.
+        if (++lost >= 4) throw new FillError(`A naptár nem lapoz tovább (${shown.replace(/-/g, '. ')}.) – lapozz kézzel a ${target} napra, majd indítsd újra`)
+        await sleep(500)
+        continue
+      }
+      lost = 0
+      // A nap foglalásai a váltás után töltődnek be: a következő lépés csak ezután jöhet.
+      await sleep(450)
     }
-    throw new FillError(`Nem sikerült a ${iso.replace(/-/g, '. ')}. napra lapozni`)
+    throw new FillError(`Nem sikerült a ${target} napra lapozni`)
   }
   /** Kattintás egy foglalásblokkra, ahogy az egér teszi (a FlightLogger erre nyitja meg). */
   function clickBlock(el) {
@@ -615,14 +645,20 @@
     const t = data.flType
     const flight = t === 'Single student' || t === 'Multi student'
     if (flight && data.update && data.update.full) {
-      // Az összetétel is változik (vegyes vagy szétvált közös briefinges pár): típus, növendékek,
-      // programjuk és feladatuk – a régi kitöltés módszerével, a már jó mezőket kihagyva.
+      // Az összetétel is változik (vegyes vagy szétvált közös briefinges pár, kiválás): típus,
+      // növendékek, programjuk és feladatuk – a régi kitöltés módszerével, a már jó mezőket kihagyva.
       const select = modal.querySelector('#bookingFormTypeSelector, select[name="bookingType"]')
       if (select && select.value !== t) {
-        if ([...select.options].some((o) => o.value === t)) {
+        if (select.disabled) notes.push(`Típus: a FlightLogger itt nem engedi átállítani (${select.value} → ${t}) – állítsd át kézzel, vagy írd át a növendékeket`)
+        else if ([...select.options].some((o) => o.value === t)) {
           setNativeValue(select, t)
-          await sleep(800)
+          // Egynövendékesre váltáskor a második növendék mezője eltűnik: ezt megvárjuk.
+          if (t === 'Single student') await until(() => !modal.querySelector('#student2btn'), 2500)
+          await sleep(500)
+          if (select.isConnected && select.value !== t) notes.push(`Típus: nem állt át (${select.value}) – állítsd ${t}-ra kézzel`)
         } else notes.push(`Típus: ${t} nem választható – állítsd át kézzel`)
+      } else if (!select && t === 'Single student' && modal.querySelector('#student2btn')) {
+        notes.push('Típus: a szerkesztőablakban nincs típusválasztó – a második növendéket kézzel vedd ki')
       }
       const students = data.students || []
       const ids = [
@@ -660,6 +696,27 @@
     }
     await sleep(300)
     for (const label of times) add(checkTimeRow(modal, label, data.times[keyOf[label]]))
+    // Ellenőrzés: a kikerülő növendék már nincs a foglaláson (KBR-13). Ha mégis, a mezőjét kiemeli,
+    // és a panel szól – nem jelzi késznek.
+    const leaving = (data.update && data.update.leaving) || []
+    if (leaving.length) {
+      for (const p of leaving) {
+        const still = [...modal.querySelectorAll('[id^="student"][id$="btn"] > button, [id^="student"][id$="btn"] button')].filter((b) => visible(b) && personScore(clean(b.textContent), p) > 0)
+        if (!still.length) continue
+        for (const b of still) {
+          b.style.outline = '3px solid #dc2626'
+          b.style.outlineOffset = '2px'
+        }
+        notes.push(`${p.callSign || p.name} még benne van a foglalásban (pirossal kiemelve) – vedd ki kézzel: állítsd a típust ${t}-ra, vagy cseréld/töröld a növendékét, és csak utána nyomd meg az Update gombot`)
+      }
+    }
+    // Egynövendékes lett volna, de a második növendék mezője még ki van töltve.
+    const second = modal.querySelector('#student2btn button')
+    if (flight && data.update && data.update.full && t === 'Single student' && second && visible(second) && clean(second.textContent) && !notes.some((n) => / még benne van a foglalásban/.test(n))) {
+      second.style.outline = '3px solid #dc2626'
+      second.style.outlineOffset = '2px'
+      notes.push('A foglalás még többnövendékes (a Student 2 mező ki van töltve) – állítsd a típust Single studentre, vagy vedd ki a második növendéket, és csak utána nyomd meg az Update gombot')
+    }
     return notes
   }
 
