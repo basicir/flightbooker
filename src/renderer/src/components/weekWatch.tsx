@@ -94,7 +94,7 @@ export function watchBadge(item: WatchItem) {
     case 'restore':
       return <Badge tone="info">visszahozható</Badge>
     case 'missing':
-      return <Badge tone="warn">nincs a FlightLoggerben</Badge>
+      return item.cancelled ? <Badge tone="danger">a FlightLoggerben lemondták</Badge> : <Badge tone="warn">nincs a FlightLoggerben</Badge>
     case 'stillBooked':
       return <Badge tone="warn">még foglalva</Badge>
     case 'leftInShared':
@@ -115,7 +115,7 @@ export function watchSummary(item: WatchItem, tz: string): string {
     case 'restore':
       return `halasztva → ${slotShort(item.to, tz)}${item.weather ? ` (${watchWeatherText(item.weather)} idő)` : ''}`
     case 'missing':
-      return `rögzítettnek jelölted (${slotShort(item.slot, tz)}), de nem találom`
+      return item.cancelled ? `a FlightLoggerben lemondták (${slotShort(item.slot, tz)})` : `nincs meg a FlightLoggerben (${slotShort(item.slot, tz)})`
     case 'stillBooked':
       return `halasztva, de a FlightLoggerben még foglalva (${slotShort(item.slot, tz)})`
     case 'leftInShared':

@@ -177,7 +177,9 @@ export function FlImportGuide() {
         <li>A naptár tetején lévő sorban egy foglalásra kattintva lent a naptárban ugyanaz a foglalás keretet kap, és odagörget (Esc: kijelölés vége).</li>
         <li>
           A Foglalástervezőbe visszatérve az adatok <strong>azonnal frissülnek</strong>, és a FlightLoggerben elvégzett tételek maguktól készre váltanak: a felvitt foglalást a
-          helye (és repülésnél a növendék és a feladat) alapján ismeri fel, az átírást és a lemondást a foglalás új állapotáról. Visszaigazolást nem kell másolni.
+          helye (és repülésnél a növendék és a feladat) alapján ismeri fel, az átírást és a lemondást a foglalás új állapotáról. Visszaigazolást nem kell másolni. A megtalált
+          foglalást a program onnantól az azonosítója szerint követi: ha később a FlightLoggerben átírod, az új helyén látja; ha lemondod, eltérésként jelzi, és nem veszi fel
+          újra magától.
         </li>
       </ol>
 

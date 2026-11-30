@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  adoptFlightLoggerBookings,
   applyCompletedChanges,
   changesInput,
   completeMove,
@@ -11,13 +12,13 @@ import {
   planCancel,
   planMove,
   recordedInput,
-  rememberBookingIds,
   restoreDeferred,
   revertChange,
   setRecordingStatus,
   syncDeferred,
   type WeekPlan,
 } from '../../../src/core/draft/weekPlan'
+import { openImportEntries } from '../../../src/core/flImport/importBookings'
 import { linkBookings } from '../../../src/core/engine/bookingLink'
 import { plan, type PlanInput } from '../../../src/core/engine/plan'
 import { dismissalOf, watchWeek, WATCH_NOTICE_MINUTES } from '../../../src/core/engine/weekWatch'
@@ -352,10 +353,7 @@ describe('a tervezet hét közbeni műveletei', () => {
   const later = slotOf(flBooking('y', DAYS[2]!))
 
   it('az áthelyezés az új helyet, az időpontot és a régi foglalást is menti; az elutasítások törlődnek', () => {
-    let wp = setRecordingStatus(base(), 'f1', 'recorded', slot, '2026-11-15T10:00:00.000Z')
-    wp = rememberBookingIds(wp, [{ requestId: 'f1', bookingId: 'fl-1' }, { requestId: 'f2', bookingId: 'fl-2' }])
-    expect(wp.recordedBookings).toEqual({ f1: 'fl-1' })
-    expect(rememberBookingIds(wp, [{ requestId: 'f1', bookingId: 'fl-1' }])).toBe(wp)
+    let wp = setRecordingStatus(base(), 'f1', 'recorded', slot, '2026-11-15T10:00:00.000Z', 'fl-1')
     wp = dismissWatch(wp, 'f1', 'improve', slot.start, '2026-11-15T10:05:00.000Z')
     wp = markMovedInFlightLogger(wp, 'f1', later, 'fl-1', '2026-11-15T11:00:00.000Z')
     expect(recordedInput(wp)).toEqual([{ requestId: 'f1', slot: later, at: '2026-11-15T11:00:00.000Z', bookingId: 'fl-1' }])
@@ -401,5 +399,89 @@ describe('a tervezet hét közbeni műveletei', () => {
     // Akit csak a kikerült másolat hozott a hétre, az a kijelöltek közül is kikerül.
     expect(next.selectedStudentIds).toEqual(['n1', 'n2'])
     expect(synced.selectedStudentIds).toEqual(['n1'])
+  })
+})
+
+describe('a FlightLoggerben megtalált foglalás követése (FLI-18)', () => {
+  const GENERATED = PLANNED_AT
+  const fl = flBooking('fl-1', DAYS[2]!, '09:30')
+  const slot = slotOf(fl)
+  const later = slotOf(flBooking('y', DAYS[3]!, '13:00'))
+  const weekPlanOf = (requests = [f1]): WeekPlan => ({ ...createWeekPlan('2026-11-16', '2026-11-15T08:00:00.000Z'), requests })
+  const inputOf = (wp: WeekPlan, bookings: ExistingBooking[]): PlanInput => ({
+    snapshot: baseSnapshot({ bookings, weather: weekWeather(), generatedAt: GENERATED }),
+    settings: baseSettings(),
+    requests: wp.requests,
+    decisions: wp.decisions,
+    recorded: recordedInput(wp),
+    changes: changesInput(wp),
+  })
+  /** Az app köre: tervezés, majd a megtalált foglalások átvétele a tervezetbe. */
+  const adopted = (wp: WeekPlan, bookings: ExistingBooking[]): WeekPlan => adoptFlightLoggerBookings(wp, plan(inputOf(wp, bookings)).recordedInFlightLogger, GENERATED)
+
+  it('a megtalált foglalás rögzített lesz az azonosítójával és a helyével; változás nélkül ugyanaz a tervezet', () => {
+    const exported: WeekPlan = { ...weekPlanOf(), exportedSlots: { f1: slot }, watchDismissals: [{ requestId: 'f1', kind: 'improve', from: slot.start, at: GENERATED }] }
+    const wp = adoptFlightLoggerBookings(exported, [{ requestId: 'f1', bookingId: 'fl-1', slot }, { requestId: 'ismeretlen', bookingId: 'fl-2', slot }], GENERATED)
+    expect(wp.recording).toEqual({ f1: 'recorded' })
+    expect(recordedInput(wp)).toEqual([{ requestId: 'f1', slot, at: GENERATED, bookingId: 'fl-1' }])
+    // A kiküldött hely már nem kell; a „marad így” elutasítás megmarad.
+    expect(wp.exportedSlots).toEqual({})
+    expect(wp.watchDismissals).toEqual(exported.watchDismissals)
+    expect(adoptFlightLoggerBookings(wp, [{ requestId: 'f1', bookingId: 'fl-1', slot }], '2026-11-15T12:00:00.000Z')).toBe(wp)
+    // Ha a FlightLoggerben máshová tették, a hely követi; a rögzítés ideje marad.
+    const moved = adoptFlightLoggerBookings(wp, [{ requestId: 'f1', bookingId: 'fl-1', slot: later }], '2026-11-15T12:00:00.000Z')
+    expect(recordedInput(moved)).toEqual([{ requestId: 'f1', slot: later, at: GENERATED, bookingId: 'fl-1' }])
+  })
+
+  it('a tervbe tett változtatás alatt álló igényt nem veszi át (azt a változtatás lezárása rögzíti)', () => {
+    const wp = planMove(weekPlanOf(), 'f1', 'fl-1', later)
+    expect(adoptFlightLoggerBookings(wp, [{ requestId: 'f1', bookingId: 'fl-1', slot }], GENERATED)).toBe(wp)
+  })
+
+  it('a FlightLoggerben átírt foglalás az igényé marad, akkor is, ha már semmi más nem azonosítaná', () => {
+    const wp = adopted(weekPlanOf(), [fl])
+    expect(recordedInput(wp)).toEqual([{ requestId: 'f1', slot, at: GENERATED, bookingId: 'fl-1' }])
+    // Más napra, más gépre és más feladattal: a növendék és a feladat alapján már nem ismerhető fel.
+    const rewritten = flBooking('fl-1', DAYS[4]!, '14:00', { resourceId: 'p2', lectureId: 'L9' })
+    const before = plan(inputOf(weekPlanOf(), [rewritten]))
+    expect(before.proposals.map((p) => p.requestId)).toEqual(['f1'])
+    const after = plan(inputOf(wp, [rewritten]))
+    expect(after.recordedInFlightLogger).toMatchObject([{ requestId: 'f1', bookingId: 'fl-1', slot: { resourceId: 'p2', flightStart: rewritten.flightStart } }])
+    expect(after.proposals).toEqual([])
+    expect(openImportEntries(after, wp, [rewritten])).toEqual([])
+  })
+
+  it('az importtal felvitt elmélet átírva (más idő és terem) sem lesz újra felviendő', () => {
+    const t1 = theory('t1', ['n1'])
+    const sent: Slot = { start: at(DAYS[1]!, '13:00'), end: at(DAYS[1]!, '14:30'), classroomId: 'r1' }
+    const lesson = (start: string, end: string, classroomId: string): ExistingBooking =>
+      existing('th-1', { type: 'theory', start: at(DAYS[1]!, start), end: at(DAYS[1]!, end), classroomId, instructorId: INSTRUCTOR, participantIds: ['n1'] })
+    const wp0: WeekPlan = { ...weekPlanOf([t1]), exportedSlots: { t1: sent } }
+    const input0: PlanInput = { ...inputOf(wp0, [lesson('13:00', '14:30', 'r1')]), exported: [{ requestId: 't1', slot: sent }] }
+    const wp = adoptFlightLoggerBookings(wp0, plan(input0).recordedInFlightLogger, GENERATED)
+    expect(wp.recordedBookings).toEqual({ t1: 'th-1' })
+    const after = plan(inputOf(wp, [lesson('16:00', '17:30', 'r2')]))
+    expect(after.recordedInFlightLogger.map((b) => [b.requestId, b.bookingId, b.slot.classroomId])).toEqual([['t1', 'th-1', 'r2']])
+    expect(after.proposals).toEqual([])
+  })
+
+  it('a FlightLoggerben lemondott foglalás eltérés: lezárt hely, nem felviendő, a figyelés újratervezést vagy halasztást kínál', () => {
+    const wp = adopted(weekPlanOf(), [fl])
+    const input = inputOf(wp, [{ ...fl, status: 'CANCELLED' }])
+    const r = plan(input)
+    expect([r.missingInFlightLogger, r.cancelledInFlightLogger]).toEqual([['f1'], ['f1']])
+    expect(r.proposals).toMatchObject([{ requestId: 'f1', recorded: true, slot: { start: fl.start, resourceId: 'p1' } }])
+    expect(openImportEntries(r, wp, input.snapshot.bookings)).toEqual([])
+    expect(watchWeek(input, r).items).toMatchObject([{ kind: 'missing', requestId: 'f1', cancelled: true }])
+    // Átvétel nélkül (a régi működés) csendben újra felviendő lett volna.
+    const silent = plan(inputOf(weekPlanOf(), [{ ...fl, status: 'CANCELLED' }]))
+    expect(openImportEntries(silent, weekPlanOf(), [])).toHaveLength(1)
+  })
+
+  it('a FlightLoggerből törölt foglalás „nincs meg” eltérés, nem lemondott', () => {
+    const wp = adopted(weekPlanOf(), [fl])
+    const r = plan(inputOf(wp, []))
+    expect([r.missingInFlightLogger, r.cancelledInFlightLogger]).toEqual([['f1'], []])
+    expect(openImportEntries(r, wp, [])).toEqual([])
   })
 })

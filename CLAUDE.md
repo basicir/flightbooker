@@ -60,8 +60,9 @@ Open-Meteo előrejelzéséből heti foglalási tervezetet készít egy oktatóna
   FlightLogger saját foglalási ablakát tölti ki; a mentést mindig az oktató nyomja meg, API-hívás nincs.
   A szkript az appba `?raw` importtal kerül (Beállítások → FlightLogger-import). Visszaigazolás nincs (FLI-08): az
   elvégzett tételeket a FlightLogger friss adata zárja; importcsomag után az app az ablakba visszatérve azonnal frissít,
-  az új foglalást a kiküldött helyén is keresi (`exportedSlots`). Két mód (FLI-17): automatikus (alap, csak import,
-  kézi jelölőgombok és másolómezők nélkül) és kézi.
+  az új foglalást a kiküldött helyén is keresi (`exportedSlots`). A megtalált foglalást rögzítettnek veszi, és onnantól
+  az azonosítója szerint követi (FLI-18, `adoptFlightLoggerBookings`): az ott átírt foglalás nem lesz újra felviendő, a
+  lemondott eltérés lesz. Két mód (FLI-17): automatikus (alap, csak import, kézi jelölőgombok és másolómezők nélkül) és kézi.
 - `tools/tampermonkey/foglalas-felvevo.user.js` – fejlesztői felvevő a FlightLogger foglalási felületének
   feltérképezéséhez (kattintások és hatásuk, DOM-pillanatkép, képernyőkép, térkép). Csak figyel, hálózatot
   nem használ; a nevek álnevesítve. Kimenete (ZIP) a `tests/local/fl-felvetel/` alá kerül.

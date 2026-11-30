@@ -618,9 +618,13 @@ export const HELP: readonly HelpChapter[] = [
         title: 'Egyeztetés a FlightLoggerrel',
         blocks: [
           p(
-            'A rögzítettnek jelölt tételeket a program frissítéskor megkeresi a FlightLoggerben. Ha megtalálja, a tervezeten és a listán „✓ a FlightLoggerben” jelzést kap. Felismeri azt is, ha a foglalást a FlightLoggerben más időpontra tetted, és azt is, ami a FlightLoggerben már megvan, de nem jelölted rögzítettnek – azt nem tervezi újra.',
+            'A program frissítéskor megkeresi a FlightLoggerben a terv tételeit: amit az importtal vittél fel, amit közvetlenül ott foglaltál le, és amit rögzítettnek jelöltél. Amit megtalál, az „✓ a FlightLoggerben” jelzést kap, rögzített lesz, és a program onnantól a foglalás azonosítója szerint követi.',
           ),
-          p('Eltérésként jelzi, ha egy rögzítettnek jelölt foglalást a friss adatban nem talál, vagy ha egy halasztott igény a FlightLoggerben még foglalva van.'),
+          list(
+            '**Ha a FlightLoggerben átírod** (más időre, napra, gépre vagy terembe teszed, hosszabb vagy rövidebb lesz), a program az új helyén mutatja, és azzal számol. Nem lesz újra felviendő, így dupla foglalás sem lesz belőle.',
+            '**Ha a FlightLoggerben lemondod vagy törlöd**, a program nem veszi fel újra magától: a tétel „a FlightLoggerben lemondták” vagy „nincs meg a FlightLoggerben” címkét kap, és a Rögzítési lista tetején eltérésként dönthetsz róla – **Újratervezés** (a mostani időponttól keres új helyet, és újra felviendő lesz), **Halasztás** (a következő hétre kerül), illetve ha csak nem látszik, **Megvan, marad**.',
+          ),
+          p('Eltérésként jelzi azt is, ha egy halasztott igény a FlightLoggerben még foglalva van.'),
         ],
       },
       {

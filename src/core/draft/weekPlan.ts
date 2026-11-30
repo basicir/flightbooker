@@ -5,7 +5,7 @@ import type { PlannedChange, RecordedEntry } from '../engine/bookingLink'
 import { FL_SESSION_TYPES, type BookingRequest, type BriefingSource, type Decision, type Slot } from '../model/planning'
 import type { LocalDate } from '../model/time'
 import { requestShapeFromLecture, type LectureInfo } from '../progress/lectures'
-import { addDays, daysBetween, weekdayIndex } from '../time/zoned'
+import { addDays, daysBetween, toIso, toMs, weekdayIndex } from '../time/zoned'
 
 /**
  * A heti tervezet (4. fejezet: Tervezet): az igények, az oktatói döntések és a rögzítés
@@ -436,19 +436,58 @@ export function setRecordingStatus(plan: WeekPlan, requestId: string, status: Re
   }
 }
 
+/** A hely ISO-időpontjai egységes alakban (a FlightLogger és a motor alakja eltérhet). */
+const normalSlot = (s: Slot): Slot => ({
+  start: toIso(toMs(s.start)),
+  end: toIso(toMs(s.end)),
+  ...(s.flightStart ? { flightStart: toIso(toMs(s.flightStart)) } : {}),
+  ...(s.flightEnd ? { flightEnd: toIso(toMs(s.flightEnd)) } : {}),
+  ...(s.resourceId ? { resourceId: s.resourceId } : {}),
+  ...(s.classroomId ? { classroomId: s.classroomId } : {}),
+})
+
+const sameSlot = (a: Slot | undefined, b: Slot): boolean => a !== undefined && JSON.stringify(normalSlot(a)) === JSON.stringify(normalSlot(b))
+
 /**
- * A motor által párosított FlightLogger-foglalások azonosítójának megjegyzése (csak a rögzített
- * igényeknél): ha a FlightLoggerben áthelyezik, az azonosító alapján is megtalálható. Változás
- * nélkül ugyanazt a tervezetet adja.
+ * A FlightLoggerben megtalált foglalások átvétele (9.6, FLI-18). Amit a frissítés az igényhez a
+ * FlightLoggerben talált (az importból, közvetlenül felvive vagy rögzítettnek jelölve), az rögzített
+ * lesz a foglalás azonosítójával és mostani helyével, és onnantól a motor az azonosító szerint követi:
+ * - a FlightLoggerben átírt (más időre, napra, gépre vagy terembe tett) foglalást bárhol megtalálja,
+ *   így az igény nem válik újra felviendővé, és nem lesz belőle dupla foglalás;
+ * - a lemondott vagy törölt foglalás eltérés lesz (újratervezés vagy halasztás), nem tűnik el csendben.
+ *
+ * A már rögzített igénynél a hely a FlightLogger szerinti helyet követi, az időpont nem változik.
+ * `generatedAt`: a frissítés ideje (ehhez mérve az adat nem régebbi a rögzítésnél). A tervbe tett
+ * változtatás (9.7) alatt álló igényt nem érinti: azt a változtatás lezárása rögzíti. A hét közbeni
+ * javaslatok elutasításai megmaradnak. Változás nélkül ugyanazt a tervezetet adja.
  */
-export function rememberBookingIds(plan: WeekPlan, links: ReadonlyArray<{ readonly requestId: string; readonly bookingId: string }>): WeekPlan {
-  let next: Record<string, string> | undefined
-  for (const l of links) {
-    if (plan.recording[l.requestId] !== 'recorded' || plan.recordedBookings?.[l.requestId] === l.bookingId) continue
-    next ??= { ...(plan.recordedBookings ?? {}) }
-    next[l.requestId] = l.bookingId
+export function adoptFlightLoggerBookings(
+  plan: WeekPlan,
+  links: ReadonlyArray<{ readonly requestId: string; readonly bookingId: string; readonly slot: Slot }>,
+  generatedAt: string,
+): WeekPlan {
+  const known = new Set(plan.requests.map((r) => r.id))
+  const fresh = links.filter((l) => {
+    if (!known.has(l.requestId) || plan.flChanges?.[l.requestId]) return false
+    const recorded = plan.recording[l.requestId] === 'recorded'
+    return !recorded || plan.recordedBookings?.[l.requestId] !== l.bookingId || !sameSlot(plan.recordedSlots?.[l.requestId], l.slot)
+  })
+  if (fresh.length === 0) return plan
+  const recording = { ...plan.recording }
+  const recordedSlots = { ...(plan.recordedSlots ?? {}) }
+  const recordedAt = { ...(plan.recordedAt ?? {}) }
+  const recordedBookings = { ...(plan.recordedBookings ?? {}) }
+  const { exportedSlots } = plan
+  const exported = exportedSlots ? { ...exportedSlots } : undefined
+  for (const l of fresh) {
+    if (recording[l.requestId] !== 'recorded' || !recordedAt[l.requestId]) recordedAt[l.requestId] = generatedAt
+    recording[l.requestId] = 'recorded'
+    recordedSlots[l.requestId] = normalSlot(l.slot)
+    recordedBookings[l.requestId] = l.bookingId
+    // A kiküldött hely már nem kell: a foglalást az azonosítója szerint keressük.
+    if (exported) delete exported[l.requestId]
   }
-  return next ? { ...plan, recordedBookings: next } : plan
+  return { ...plan, recording, recordedSlots, recordedAt, recordedBookings, ...(exported ? { exportedSlots: exported } : {}) }
 }
 
 /**

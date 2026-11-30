@@ -15,7 +15,7 @@ import { studentProgress, syllabusLabel } from '../progress'
 import { useApp } from '../state'
 import { WeekTag } from '../components/weekTag'
 import { teamName } from '../components/teams'
-import { recordingStateOf, type RecordingState } from '../recordingState'
+import { flightLoggerGaps, recordingStateOf, type RecordingState } from '../recordingState'
 
 /**
  * Rögzítési lista (9.6, TRV-14): napokra bontva, időrendben, foglalásonként egy sor, az állapota
@@ -38,7 +38,11 @@ const keyOf = (p: Proposal): string => (p.standby ? `${p.requestId}#standby` : p
 
 /** A rögzített, de a FlightLoggerben azóta lemondott tétel (9.6): nincs mit átírni vagy újra felvinni. */
 const LAPSED_NOTE =
-  'Rögzítettnek jelölted, de a FlightLoggerben azóta lemondták, így nincs meglévő foglalás, amit át kellene írni. Fent, a „Javasolt változtatások” között döntsd el: újratervezés vagy halasztás.'
+  'A FlightLoggerben lemondták ezt a foglalást, ezért a program nem veszi fel újra magától. Fent, a „Javasolt változtatások” között döntsd el: újratervezés vagy halasztás.'
+
+/** A rögzített, de a FlightLoggerben nem található tétel (9.6, FLI-18): nem lesz magától újra felviendő. */
+const GONE_NOTE =
+  'A legutóbbi frissítés szerint ez a foglalás nincs meg a FlightLoggerben, ezért a program nem veszi fel újra magától. Fent, a „Javasolt változtatások” között döntsd el: újratervezés, halasztás, vagy megvan és marad.'
 
 /** A (még) hatás nélküli köztes állapotok jelzése (a párosítás az M5-ben jön). */
 const OTHER_STATUS: Partial<Record<RecordingStatus, string>> = { checked: 'ellenőrzött', different: 'eltérő' }
@@ -60,6 +64,7 @@ const STATUS = {
   leave: { label: 'kiválik a közös foglalásból', tone: 'warn', open: true },
   resized: { label: 'átírandó', tone: 'warn', open: true },
   lapsed: { label: 'a FlightLoggerben lemondták', tone: 'danger', open: true },
+  gone: { label: 'nincs meg a FlightLoggerben', tone: 'danger', open: true },
   cancel: { label: 'lemondandó', tone: 'warn', open: true },
   takeOut: { label: 'közös foglalás: lemondás + társ újra', tone: 'warn', open: true },
   cancelled: { label: '✓ lemondva', tone: 'ok', open: false },
@@ -156,16 +161,16 @@ export function RecordingList() {
   const warningCount = result.proposals.reduce((n, p) => n + p.warnings.length, 0) + result.warnings.length
   // A tervbe tett áthelyezés a FlightLoggerben még elvégzendő, akkor is, ha az igény rögzített volt.
   const statusOf = (p: Proposal): RecordingStatus => (p.standby || p.change ? 'planned' : (weekPlan.recording[p.requestId] ?? 'planned'))
-  // A rögzített, de a FlightLoggerben azóta lemondott tétel nem átírandó, hanem döntésre vár.
-  const cancelledInFl = new Set(result.cancelledInFlightLogger)
-  const stateOf = (p: Proposal): RecordingState => recordingStateOf(p, weekPlan, cancelledInFl)
+  // A rögzített, de a FlightLoggerben azóta lemondott vagy nem található tétel nem átírandó, hanem döntésre vár.
+  const gaps = flightLoggerGaps(result, weekPlan)
+  const stateOf = (p: Proposal): RecordingState => recordingStateOf(p, weekPlan, gaps)
   const watchItems = app.watch?.items ?? []
 
   const proposalStatus = (p: Proposal): RowStatus => {
     if (p.standby) return STATUS.standby
     if (p.change) return p.change.shared ? STATUS.leave : STATUS.move
     const state = stateOf(p)
-    return state === 'cancelled' ? STATUS.lapsed : state === 'resized' ? STATUS.resized : state === 'done' ? STATUS.done : STATUS.toCreate
+    return state === 'cancelled' ? STATUS.lapsed : state === 'missing' ? STATUS.gone : state === 'resized' ? STATUS.resized : state === 'done' ? STATUS.done : STATUS.toCreate
   }
   const rowStatus = (row: Row): RowStatus => {
     switch (row.kind) {
@@ -179,7 +184,15 @@ export function RecordingList() {
         return STATUS.move
       case 'unit': {
         const states = row.members.map(stateOf)
-        return states.includes('cancelled') ? STATUS.lapsed : states.includes('resized') ? STATUS.resized : states.every((s) => s === 'done') ? STATUS.done : STATUS.toCreate
+        return states.includes('cancelled')
+          ? STATUS.lapsed
+          : states.includes('missing')
+            ? STATUS.gone
+            : states.includes('resized')
+              ? STATUS.resized
+              : states.every((s) => s === 'done')
+                ? STATUS.done
+                : STATUS.toCreate
       }
       case 'proposal':
         return proposalStatus(row.p)
@@ -474,8 +487,8 @@ export function RecordingList() {
       extra:
         status === STATUS.resized ? (
           <span className="small rec-note">A csapat ideje a rögzítés óta megváltozott: a FlightLoggerben a meglévő foglalást írd át (ne vegyél fel újat).</span>
-        ) : status === STATUS.lapsed ? (
-          <span className="small rec-note">{LAPSED_NOTE}</span>
+        ) : status === STATUS.lapsed || status === STATUS.gone ? (
+          <span className="small rec-note">{status === STATUS.lapsed ? LAPSED_NOTE : GONE_NOTE}</span>
         ) : null,
       actions: manual ? (
         status === STATUS.resized ? (
@@ -599,10 +612,8 @@ export function RecordingList() {
       time: `${timeOf(b.slot.start, timezone)}–${timeOf(b.slot.end, timezone)}`,
       title: students,
       meta: metaOf(task || type, resourceLabel(bundle, b.slot.resourceId ?? b.slot.classroomId)),
-      status: {
-        ...STATUS.inFlightLogger,
-        label: `✓ a FlightLoggerben${b.detected ? ' (felismerve)' : b.moved ? ' (ott áthelyezve)' : ''}`,
-      },
+      // A megtalált foglalást a program átveszi és követi (FLI-18): a felismerés módja nem állapot.
+      status: STATUS.inFlightLogger,
       badges: (
         <>
           {lengthDiffers && (
@@ -681,8 +692,8 @@ export function RecordingList() {
             A rögzítés óta megváltozott a feladat vagy az időtartam: a FlightLoggerben {timeOf(savedSlot.start, timezone)}–{timeOf(savedSlot.end, timezone)} van, a terv szerint{' '}
             {timeOf(p.slot.start, timezone)}–{timeOf(p.slot.end, timezone)}. Írd át a meglévő foglalást (ne vegyél fel újat).
           </span>
-        ) : status === STATUS.lapsed ? (
-          <span className="small rec-note">{LAPSED_NOTE}</span>
+        ) : status === STATUS.lapsed || status === STATUS.gone ? (
+          <span className="small rec-note">{status === STATUS.lapsed ? LAPSED_NOTE : GONE_NOTE}</span>
         ) : null,
       actions: manual ? (
         status === STATUS.resized ? (
@@ -1077,8 +1088,8 @@ function WatchSection(props: { items: readonly WatchItem[] }) {
                   </span>
                   <span className="small">
                     {item.cancelled
-                      ? `Rögzítettnek jelölted (${slotLine(item.slot, bundle, timezone)}), de a FlightLoggerben lemondták. Újratervezésnél a motor a mostani időponttól keres új helyet; halasztásnál a következő hétre kerül.`
-                      : `Rögzítettnek jelölted (${slotLine(item.slot, bundle, timezone)}), de a legutóbbi frissítés szerint nincs ilyen foglalás a FlightLoggerben (törölték, vagy még nem vitted fel). Ha most viszed fel, a következő frissítés után ez a jelzés eltűnik.`}
+                      ? `A FlightLoggerben lemondták ezt a foglalást (${slotLine(item.slot, bundle, timezone)}). Újratervezésnél a motor a mostani időponttól keres új helyet, és újra felviendő lesz; halasztásnál a következő hétre kerül.`
+                      : `A legutóbbi frissítés szerint ez a foglalás nincs meg a FlightLoggerben (${slotLine(item.slot, bundle, timezone)}): törölték, másik hétre került, vagy fel sem vitték. Ha most viszed fel, a következő frissítés után ez a jelzés eltűnik.`}
                   </span>
                 </span>
                 <span className="rec-actions">

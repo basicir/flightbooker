@@ -84,6 +84,9 @@ A felvételek: `tests/local/fl-felvetel/` (gitignore-olt, álnevesített).
 - Helyette: a „✓ a FlightLoggerben” állapotot az adatfrissítés adja (`bookingLink`): repülésnél a
   növendék és a feladat, az importba kiküldött új foglalásnál a kiküldött hely (`exportedSlots`) alapján;
   az átírást és a lemondást a foglalás új állapota zárja (`applyCompletedChanges`).
+- 2026-11-30 óta (FLI-18) a megtalált foglalás rögzített lesz az azonosítójával (`adoptFlightLoggerBookings`), és onnantól
+  az azonosító szerint párosul: a FlightLoggerben átírt foglalás nem lesz újra felviendő, a lemondott vagy törölt eltérés
+  (újratervezés vagy halasztás), és az import nem kínálja fel újra.
 - Importcsomag után, amíg van nyitott importtétel, az app az ablakba visszatérve azonnal frissít (az órás
   korlát nélkül, legfeljebb félpercenként), hogy a felvitt tétel ne maradjon felviendő (dupla foglalás).
 

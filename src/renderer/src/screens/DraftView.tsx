@@ -464,7 +464,7 @@ export function DraftView() {
           {resourceLabel(bundle, b.resourceId ?? b.classroomId)}
           <br />
           {linked ? (
-            <Badge tone="ok">✓ a FlightLoggerben{links.some((l) => l.detected) ? ' (felismerve)' : links.some((l) => l.moved) ? ' (ott áthelyezve)' : ''}</Badge>
+            <Badge tone="ok">✓ a FlightLoggerben</Badge>
           ) : (
             <Badge tone="neutral">{b.instructorId === me ? 'saját foglalás, nem a terv igénye' : 'más foglalása'}</Badge>
           )}
@@ -788,7 +788,7 @@ export function DraftView() {
                 )}
                 {selectedProposal.recorded ? (
                   <>
-                    <span className="small muted">Rögzítettnek jelölted: a helye le van zárva. A rögzítési listán vonhatod vissza.</span>
+                    <span className="small muted">Rögzített (a FlightLoggerben van, vagy rögzítettnek jelölted): a helye le van zárva.</span>
                     {toMs(selectedProposal.slot.start) > now && (
                       <Button
                         small

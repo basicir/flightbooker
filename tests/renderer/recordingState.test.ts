@@ -4,7 +4,7 @@ import { plan, type PlanInput } from '../../src/core/engine/plan'
 import { watchWeek } from '../../src/core/engine/weekWatch'
 import type { BookingRequest, ExistingBooking, Slot } from '../../src/core/model/planning'
 import { toMs } from '../../src/core/time/zoned'
-import { recordingStateOf } from '../../src/renderer/src/recordingState'
+import { flightLoggerGaps, recordingStateOf } from '../../src/renderer/src/recordingState'
 import { at, baseSettings, baseSnapshot, DAYS, existing, flight, INSTRUCTOR, weekWeather } from '../fixtures/syntheticWeek'
 
 /**
@@ -55,14 +55,16 @@ describe('rögzítési lista: lemondott foglalás (9.6)', () => {
     expect(result.cancelledInFlightLogger).toEqual(['f1'])
     // A hibás állapot oka: a motor a döntésig lezárt helyet a mostani időtartamra igazítja.
     expect(toMs(proposal.slot.end)).not.toBe(toMs(fl.end))
-    expect(recordingStateOf(proposal, weekPlan, new Set(result.cancelledInFlightLogger))).toBe('cancelled')
+    expect(recordingStateOf(proposal, weekPlan, flightLoggerGaps(result, weekPlan))).toBe('cancelled')
   })
 
-  it('a meg nem talált (nem lemondott) foglalás eltérő ideje továbbra is átírandó', () => {
+  it('a meg nem talált (nem lemondott) foglalás „nincs meg”; a „Megvan, marad” után az eltérő ideje átírandó', () => {
     const { weekPlan, result, proposal } = setup({ ...fl, id: 'other', start: at(DAYS[4]!, '08:00'), end: at(DAYS[4]!, '09:00'), flightStart: undefined, flightEnd: undefined, lectureId: 'Lx', participantIds: ['n9'] }, longer)
     expect(result.cancelledInFlightLogger).toEqual([])
     expect(result.missingInFlightLogger).toEqual(['f1'])
-    expect(recordingStateOf(proposal, weekPlan, new Set(result.cancelledInFlightLogger))).toBe('resized')
+    expect(recordingStateOf(proposal, weekPlan, flightLoggerGaps(result, weekPlan))).toBe('missing')
+    const kept = dismissWatch(weekPlan, 'f1', 'missing', fl.start, generatedAt)
+    expect(recordingStateOf(proposal, kept, flightLoggerGaps(result, kept))).toBe('resized')
   })
 
   it('a meglévő, változatlan foglalás rögzített; a nem rögzített tétel nyitott', () => {
@@ -70,8 +72,9 @@ describe('rögzítési lista: lemondott foglalás (9.6)', () => {
     expect(result.recordedInFlightLogger.map((b) => b.requestId)).toEqual(['f1'])
     const planned = { ...weekPlan, recording: {} }
     const fake = { requestId: 'f1', slot: slotOf(fl), warnings: [] } as unknown as Parameters<typeof recordingStateOf>[0]
-    expect(recordingStateOf(fake, weekPlan, new Set())).toBe('done')
-    expect(recordingStateOf(fake, planned, new Set())).toBe('open')
+    const none = { cancelled: new Set<string>(), missing: new Set<string>() }
+    expect(recordingStateOf(fake, weekPlan, none)).toBe('done')
+    expect(recordingStateOf(fake, planned, none)).toBe('open')
   })
 
   it('a lemondást a korábbi „Megvan, marad” sem rejti el a javasolt változtatások közül', () => {

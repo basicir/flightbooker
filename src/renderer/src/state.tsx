@@ -3,7 +3,7 @@ import { pruneBlockedPeriods } from '@core/config/blockedPeriods'
 import type { PlanInput } from '@core/engine/plan'
 import { flBookingMode, type Settings } from '@core/config/schema'
 import { openImportEntries } from '@core/flImport/importBookings'
-import { applyCompletedChanges, changesInput, createWeekPlan, defaultWeekStart, exportedInput, lockedCarriedIds, mondayOf, normalizeChanges, normalizeTeams, recordedInput, rememberBookingIds, syncDeferred, type WeekPlan } from '@core/draft/weekPlan'
+import { adoptFlightLoggerBookings, applyCompletedChanges, changesInput, createWeekPlan, defaultWeekStart, exportedInput, lockedCarriedIds, mondayOf, normalizeChanges, normalizeTeams, recordedInput, syncDeferred, type WeekPlan } from '@core/draft/weekPlan'
 import type { WeekWatch } from '@core/engine/weekWatch'
 import type { DataBundle } from '@core/model/dataBundle'
 import type { BookingRequest, Decision, DecisionIssue, PlanResult } from '@core/model/planning'
@@ -499,17 +499,17 @@ export function AppProvider(props: { children: ReactNode }) {
   }, [planned, dismissKey, nextLocks, planner, bundle])
   const watch = !result ? null : !watchable(result) ? EMPTY_WATCH : watched?.result === result ? watched.watch : null
 
-  // A párosított FlightLogger-foglalás azonosítója a rögzített igényhez (9.6): ha ott
-  // áthelyezik, így is megtalálható.
+  // A FlightLogger friss adatának átvétele a tervezetbe, csak a mostani bemenet eredményéből (egy
+  // közben módosított tervezetre ne kerüljön vissza régi párosítás):
+  // - a FlightLoggerben (a frissítés szerint) már elvégzett tervbe tett változtatások lezárása (9.7);
+  // - a megtalált foglalások rögzítettek lesznek, és onnantól az azonosítójuk szerint követjük őket
+  //   (FLI-18): az ott átírt foglalás nem lesz újra felviendő, a lemondott eltérésként jelenik meg.
   useEffect(() => {
-    if (!result || !weekPlan || planned?.week !== weekPlan.weekStart) return
-    const links = result.recordedInFlightLogger.filter((l) => !l.detected)
-    if (rememberBookingIds(weekPlan, links) !== weekPlan) updatePlan((p) => rememberBookingIds(p, links))
-    // A FlightLoggerben (a frissítés szerint) már elvégzett tervbe tett változtatások lezárása.
-    if (result.completedChanges.length > 0 && applyCompletedChanges(weekPlan, result.completedChanges, new Date().toISOString()) !== weekPlan) {
-      updatePlan((p) => applyCompletedChanges(p, result.completedChanges, new Date().toISOString()))
-    }
-  }, [result, weekPlan, planned?.week, updatePlan])
+    if (!result || !weekPlan || !planned || planned.week !== weekPlan.weekStart || planned.input !== planInput) return
+    const generatedAt = planned.input.snapshot.generatedAt
+    const sync = (p: WeekPlan): WeekPlan => adoptFlightLoggerBookings(applyCompletedChanges(p, result.completedChanges, new Date().toISOString()), result.recordedInFlightLogger, generatedAt)
+    if (sync(weekPlan) !== weekPlan) updatePlan(sync)
+  }, [result, weekPlan, planned, planInput, updatePlan])
 
   // Mérőszám (U10): a legtöbb egyszerre nyitott dilemma.
   const dilemmaCount = result?.dilemmas.length ?? 0
