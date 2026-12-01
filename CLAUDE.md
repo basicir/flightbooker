@@ -85,6 +85,19 @@ Open-Meteo előrejelzéséből heti foglalási tervezetet készít egy oktatóna
   exportja a FlightLogger Programs oldaláról (az iskolai kulccsal a programszerkezet nem olvasható).
   Személyes adat nem lehet benne; a felhasználó a saját adatmappájában is bővítheti.
 
+## Refaktorálás és hibafeltárás (2026-12-01-től)
+
+Terv és haladás: `docs/refaktor-terv.md`; feltárt hibák: `docs/hibajegyzek.md` (HJ-azonosítók); promptok:
+`docs/claude-promptok.md`; skillek: `.claude/skills/fb-*` (`/fb-refaktor`, `/fb-hibavadaszat`, `/fb-hibajavitas`,
+`/fb-ux`, `/fb-szalak`).
+
+- Refaktor és viselkedésváltozás soha nincs egy commitban. „Refaktor:” commitban a motor aranymintái bájtra
+  azonosak (`vitest -u` tilos); „Viselkedés: HJ-xxx – …” commitban minden aranyminta-eltérés indokolt.
+- A motort (`src/core/engine/`, `draft/`, `limits/`) csak a biztonsági háló (0. fázis) elkészülte után szabad
+  átalakítani.
+- A feltárás közben talált hibát nem javítjuk menet közben: HJ-bejegyzés és `it.fails` bizonyító teszt, a javítás
+  sorrendjéről a felhasználó dönt.
+
 ## Konvenciók
 
 - Kódazonosítók angolul, a felület és a jelentések szövegei magyarul.

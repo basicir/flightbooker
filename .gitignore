@@ -18,9 +18,11 @@ secret.bin
 .env
 .env.*
 
-# Claude Code: helyi beállítások és külső skillek (nem a program része)
+# Claude Code: helyi beállítások és külső skillek (nem a program része); a projekt saját
+# skilljei (fb-*) a repóban vannak
 .claude/settings.local.json
-.claude/skills/
+.claude/skills/*
+!.claude/skills/fb-*/
 
 # Rendszerfájlok
 .DS_Store

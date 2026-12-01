@@ -1,0 +1,207 @@
+# Refaktorálás és hibafeltárás – munkaterv
+
+Indult: 2026-12-01. A cél, hogy a Foglalástervező profi szintre kerüljön: a foglalási motor átlátható
+lépéssorként (pipeline) működjön, a rejtett hibák, a befejezetlen részek és a felület gyenge pontjai
+előkerüljenek és javuljanak, **funkcióvesztés nélkül, és úgy, hogy a program közben egyszer se romoljon el.**
+
+Kapcsolódó fájlok:
+
+- `docs/hibajegyzek.md` – a feltárt hibák, elvarratlan szálak és UX-problémák nyilvántartása (HJ-azonosítók).
+- `docs/claude-promptok.md` – kész promptok és sablonok a munkához (hogyan írd le Claude-nak, mit szeretnél).
+- `.claude/skills/fb-*` – a projekt saját skilljei (`/fb-refaktor`, `/fb-hibavadaszat`, `/fb-hibajavitas`,
+  `/fb-ux`, `/fb-szalak`).
+
+## Kiinduló állapot (felmérés, 2026-12-01)
+
+- **Tesztek:** 84 tesztfájl, 912 teszt, mind zöld, kb. 24 mp. Van tulajdonságteszt (véletlen hetek, kizáró
+  feltételek), aranyteszt a pontozásra és sok forgatókönyv-teszt.
+- **Ami hiányzik a biztonságos refaktorhoz:** nincs „aranyminta” (golden master) a motor **teljes kimenetére**.
+  Ha egy átalakítás miatt a motor más helyet választ egy igénynek, de kizáró feltételt nem sért, ma valószínűleg
+  egyetlen teszt sem bukik el. Ez az első pótolandó dolog.
+- **A motor szerkezete:** a `plan()` (`src/core/engine/plan.ts:144`) egyetlen, kb. 1080 soros függvény, kb. 15
+  közös, menet közben módosuló gyűjteménnyel (`placed`, `deferred`, `dilemmas`, `unplaced` …) és kb. 30 belső
+  segédfüggvénnyel, amelyek ezeket a gyűjteményeket közvetlenül írják. A lépései (0–5.) kommentben már meg vannak
+  jelölve, csak nincsenek szétválasztva. A `PlanningContext` (`src/core/engine/context.ts`) 1646 soros osztály.
+- **A motort sok helyről, sokszor hívják:** `autoResolveDecisions`, `trialPlan`, `findOpenings`, `explore`, a
+  `weekPlan`, és a felületen a `planWorker`. Ezért a futásidő is számít.
+- **Nagy felületi fájlok:** `RecordingList.tsx` (1216 sor), `settingsEditors.tsx` (1065), `DraftView.tsx` (921),
+  `state.tsx` (796).
+- **Követelmény-nyomkövetés** (`bash .claude/skills/fb-szalak/kovetes.sh`): a `docs/*.md` követelménytábláiban
+  143 azonosító van (132 MVP). 18-ra sem a kód, sem a teszt nem hivatkozik (ebből 11 MVP, 4 „Később/Elvetve”,
+  3 „2. kör”), további 5 MVP-re csak teszt hivatkozik, 31-re pedig van kód, de nincs teszt. Ezek egy része csak
+  jelöletlen, más része valódi hiány – az 1. fázis dönti el.
+
+## Aranyszabályok (a refaktor teljes ideje alatt)
+
+1. **Refaktor és viselkedésváltozás soha nincs egy commitban.**
+   - *Refaktor-commit* („Refaktor: …”): a motor aranymintái **bájtra azonosak** maradnak; `vitest -u` tilos.
+   - *Viselkedés-commit* („Viselkedés: HJ-xxx – …”): hibajavítás vagy szándékos változás; minden aranyminta-eltérést
+     egyenként meg kell indokolni a commit leírásában.
+2. **Előbb háló, aztán vágás.** A motort csak a 0. fázis (biztonsági háló) elkészülte után szabad átalakítani.
+3. **Kis lépések.** Egy lépés lehetőleg legfeljebb kb. 300 módosított sor, a végén `npm run typecheck`,
+   `npm run lint`, `npm test` zöld, és saját commitja van. Ha egy lépés piros lesz, és az oka nem nyilvánvaló:
+   visszaállítás, és kisebb lépés.
+4. **A hibát előbb teszt bizonyítja**, csak utána jön a javítás.
+5. **Nincs funkcióvesztés.** A követelmény-azonosítók listája az ellenőrzőlista: ami előtte le volt fedve, az utána
+   is le van fedve (a `kovetes.sh` kimenete nem romolhat).
+6. **Mérföldkő végén megállunk** (CLAUDE.md): a felhasználó a Foglalástervező DEV-ben kipróbálja; a `main`-re csak az
+   ő döntésével kerül.
+7. **Futásidő-keret:** az átalakított motor legfeljebb 20%-kal lehet lassabb a kiindulásnál (mérőteszt).
+8. A projekt alapszabályai változatlanok: csak olvasás (ALP-03), engedélyezési lista (ALP-02), API-kulcs (ALP-06),
+   nincs személyes adat a repóban – az aranyminták **csak szintetikus** hetekből készülnek.
+
+## Fázisok
+
+### 0. Biztonsági háló
+
+- **0.1 Aranyminta a motorra.** A `property.test.ts` véletlen-hét generátora (`randomWorld`) átkerül a
+  `tests/fixtures/` alá, és kb. 300 rögzített magú hét, valamint a meglévő forgatókönyvek teljes `plan()`-kimenete
+  stabil sorrendű JSON-ként a `tests/core/engine/__golden__/` alá kerül (`toMatchFileSnapshot`).
+  Három döntési útvonallal: döntés nélkül; „a többit döntse el a rendszer” (`autoResolveDecisions`); és „minden
+  dilemmánál az első nem ajánlott lehetőség” (hogy a döntéskezelő ágak is lefussanak).
+- **0.2 Aranyminta a motorra épülőkre:** `weekPlan` (tervezet), `weekWatch`, `findOpenings`, `importBookings`.
+- **0.3 Determinizmus:** ugyanaz a bemenet kétszer → azonos kimenet; az igények sorrendjét összekeverve → azonos
+  kimenet. Ha nem így van, az már az első hibajegy.
+- **0.4 Lefedettség** (javaslat, a felhasználó dönt: új fejlesztői függőség, `@vitest/coverage-v8`, pontos
+  verzióval). Megmutatja, a `plan.ts` mely ágait nem éri el egyik aranyminta-hét sem; addig bővítjük a heteket, amíg
+  a motor ágainak legalább kb. 85%-a lefut.
+- **0.5 Futásidő-mérés** a 0.1 heteire, a kiinduló érték rögzítésével.
+- **0.6 A háló próbája:** szándékosan elrontunk egy konstanst (pl. `SAME_PLACE_TOLERANCE_MS`) – az aranymintáknak el
+  kell bukniuk. Utána visszaállítjuk. Kiinduló címke: `git tag refaktor-alap`.
+
+Kész, ha: az aranyminták a repóban vannak, a próba megbukott-majd-zöld, a futásidő rögzítve. **Mérföldkő.**
+
+### 1. Feltárás (kódot nem javít, csak bizonyít és jegyez)
+
+Sorrend a kockázat szerint:
+
+1. motor: `plan.ts`, `context.ts`, `bookingLink.ts`, `teams.ts`, `weekWatch.ts`, `openings.ts`, `explore.ts`
+2. limitek: `src/core/limits/`, karbantartás: `engine/maintenance.ts`
+3. tervezet: `src/core/draft/` (`weekPlan.ts`, `paidTime.ts`)
+4. FlightLogger-import: `src/core/flImport/`, a Tampermonkey-szkript
+5. adatfrissítés: `src/main/data/refresh.ts`, `mapping.ts`
+6. felület: `state.tsx`, `planWorker.ts`, `planner.ts`, a képernyők
+
+Eszközök: `/fb-hibavadaszat <terület>`, `/fb-szalak`, `/fb-ux`. Minden megerősített hiba bizonyító tesztet kap
+`it.fails('HJ-xxx: …')` formában (a tesztsor zöld marad, amíg a hiba él; javításkor `it`-re vált).
+
+Kész, ha: minden terület át van nézve, a hibajegyzék súlyosság szerint rendezett. **Mérföldkő:** a felhasználó
+eldönti, mi javuljon a refaktor előtt (S1), mi utána, és mi nem.
+
+### 2. A súlyos hibák javítása (S1, esetleg S2)
+
+`/fb-hibajavitas HJ-xxx`, hibánként egy viselkedés-commit, az aranyminta-eltérések indoklásával.
+Ami a refaktort nem zavarja, az ráér a 3. fázis után (átalakított kódban könnyebb javítani). **Mérföldkő.**
+
+### 3. A motor pipeline-ná alakítása
+
+Célszerkezet:
+
+```
+src/core/engine/
+  plan.ts                     plan(input) – csak a lépések sorrendje (kb. 100 sor)
+  pipeline/
+    env.ts                    PlanEnv: csak olvasható környezet (ctx, settings, requests, byId,
+                              csapatok, küszöbök, FlightLogger-párosítás)
+    state.ts                  PlanState: a menet közbeni állapot egy helyen, ellenőrzött műveletekkel
+                              (commit, defer, unplace, addDilemma …) és invariánsokkal
+    helpers.ts                env-függő segédfüggvények (label, callSign, thresholdFor, bestOf …)
+    stages/
+      recorded.ts             0. FlightLoggerben már meglévő igények (9.6, H02)
+      decisions.ts            1. oktatói döntések (TRV-06, TRV-12)
+      teamDecisions.ts        1b. csapatdöntések (KBR-07)
+      fixedTimes.ts           2. fix időpontok ütközése (9.1)
+      tiers.ts                2b–3. elsőbbségi rétegek: csapatok → mohó elhelyezés → helyi javítás →
+                              ismétlő kör (ELS-02, 7.1)
+      acceptedWarnings.ts     vállalt figyelmeztetéses helyek (LIM-02, 8.4)
+      standby.ts              4. standby elmélet (SZB-15)
+      proposals.ts            5. javaslatok, áthelyezések
+      warnings.ts             általános figyelmeztetések (NOV-08, ERF-05, A6, A10)
+      assemble.ts             PlanResult összeállítása
+```
+
+Lépések (mindegyik külön refaktor-commit, az aranyminták végig azonosak):
+
+- **3.1** `PlanEnv` és `PlanState` típus és létrehozó függvény; a `plan()` ezeken keresztül éri el a gyűjteményeket.
+  Logika nem mozdul.
+- **3.2** A csak env-től függő segédfüggvények kiköltöznek a `helpers.ts`-be.
+- **3.3** A számozott szakaszok egyenként kiköltöznek a `stages/` alá, 0-tól 5-ig, szakaszonként egy commit.
+- **3.4** A `PlanState` műveletei őrzik az invariánsokat: egy igény pontosan egy helyen van (elhelyezett, halasztott,
+  el nem helyezett, FlightLoggerben rögzített, zárolt). A tesztekben (és a DEV-buildben) minden szakasz után
+  ellenőrizzük.
+- **3.5** Szakaszonkénti egységtesztek (most már külön is tesztelhetők).
+- **3.6** (javaslat) Lépésnapló (`state.trace`): melyik szakasz mit döntött és miért – a felület „miért ide
+  került?” magyarázatához és a hibakereséshez. Személyes adat nem kerül bele, csak azonosítók.
+- **3.7** (javaslat, a felhasználó dönt) **Árnyékfutás a DEV-ben:** az átalakítás idejére a régi motor
+  `planLegacy` néven megmarad, de csak a `@dev-tools` aliason át, így a fő kiadásba nem kerül be. A Foglalástervező
+  DEV a valódi adaton mindkettőt lefuttatja, és ha eltérnek, jelzi az eltérő tételek számát (nevet nem naplóz).
+  Ez a valódi heteken is igazolja, amit az aranyminta a szintetikusakon. A fázis végén törlődik.
+
+Kész, ha: a `plan.ts` csak a lépések sorrendje, egy szakasz sem hosszabb kb. 250 sornál, az aranyminták azonosak,
+a futásidő a kereten belül van. **Mérföldkő.**
+
+### 4. A `PlanningContext` szétbontása
+
+Előbb a meglévő osztály marad homlokzatnak, mögötte válnak külön a felelősségek: foglaltság és naptár (ki mikor
+foglalt), kiértékelés (kizáró kódok, pontozás), limit-előrevetítés, időjárás és karbantartás, gyorsítótárak. Utána
+a hívók egyenként átállnak. Aranyminták végig azonosak. **Mérföldkő.**
+
+### 5. Felület
+
+- A `state.tsx` szétbontása területenként (adat, beállítások, döntések, tervezet, rögzítés), kifejezett
+  műveletekkel és származtatott értékekkel.
+- A nagy képernyők (`RecordingList`, `DraftView`, `settingsEditors`) kisebb összetevőkre bontása.
+- A feltárt UX-hibák (S2, S3) javítása.
+- (javaslat, a felhasználó dönt) Összetevő-tesztek: `@testing-library/react` + `jsdom`, új fejlesztői függőségek.
+
+**Mérföldkő.**
+
+### 6. Főfolyamat és adatfolyam
+
+`src/main/data/refresh.ts`, `mapping.ts`, a FlightLogger-import és a frissítés: egységes hibakezelés, csendes
+hibák (elnyelt kivételek, mindent eltakaró alapértékek) felszámolása. **Mérföldkő.**
+
+### 7. Zárás
+
+`/code-review high` a `refaktor-alap..dev` különbségre, a dokumentáció (koncepció, CLAUDE.md „Felépítés”)
+frissítése, a Claude Docs-beli koncepciódokumentum szinkronizálása. A `main`-re a felhasználó adja ki.
+
+## Haladás
+
+| Fázis | Állapot | Megjegyzés |
+|---|---|---|
+| 0. Biztonsági háló | nincs elkezdve | |
+| 1. Feltárás | nincs elkezdve | |
+| 2. Súlyos hibák | nincs elkezdve | |
+| 3. Motor-pipeline | nincs elkezdve | |
+| 4. PlanningContext | nincs elkezdve | |
+| 5. Felület | nincs elkezdve | |
+| 6. Főfolyamat | nincs elkezdve | |
+| 7. Zárás | nincs elkezdve | |
+
+## Eszközök
+
+**A projekt saját skilljei** (`.claude/skills/fb-*`, a repóban):
+
+| Parancs | Mire való |
+|---|---|
+| `/fb-refaktor [lépés]` | A terv következő (vagy megadott) refaktor-lépése, aranyminta-ellenőrzéssel, egy commitban. |
+| `/fb-hibavadaszat <terület>` | Egy modul vagy funkció szisztematikus átvizsgálása; bizonyító teszt + hibajegy, javítás nélkül. |
+| `/fb-hibajavitas <HJ-xxx vagy leírás>` | Egy hiba javítása: piros teszt → javítás → aranyminta-eltérések indoklása. |
+| `/fb-ux [képernyő]` | A felület bejárása a böngészős előnézetben, UX-hibák a hibajegyzékbe. |
+| `/fb-szalak` | Elvarratlan szálak: követelmény-nyomkövetés, félbehagyott funkciók, halott kód. |
+
+**Beépített Claude Code-eszközök:**
+
+- **Tervező mód** (Shift+Tab): nagyobb lépés előtt Claude előbb tervet ír, és csak jóváhagyás után módosít.
+- `/code-review` – hibakereső átnézés a módosításokra (fázis végén `high`), `/simplify` – egyszerűsítés,
+  `/security-review` – biztonsági átnézés (a 6. fázisban fontos).
+- **Külön munkafa (worktree):** kockázatos kísérlet külön ágon, a `dev` érintetlen marad.
+
+**Ajánlott bővítmények** (a claude.ai bővítménykatalógusából, nem kötelezők):
+
+- *Superpowers* – `systematic-debugging`, `test-driven-development`, `verification-before-completion`,
+  `writing-plans`: fegyelmezett hibakeresés és „csak bizonyítékkal kész”.
+- *pr-review-toolkit* (Anthropic) – `silent-failure-hunter` (elnyelt hibák), `type-design-analyzer`,
+  `pr-test-analyzer`, `code-simplifier`: pont a feltárás és a refaktor átnézéséhez.
+- *feature-dev* (Anthropic) – `code-explorer` és `code-architect` ügynök: a 3–4. fázis szerkezeti tervezéséhez.
