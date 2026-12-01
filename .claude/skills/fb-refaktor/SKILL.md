@@ -46,10 +46,13 @@ Belső függvény kiemelésekor figyelj: ha egy `let` változót zárt be, azt �
 ## 4. Ellenőrzés
 
 1. `npm run typecheck`, `npm run lint`, `npm test`.
-2. **Az aranyminták bájtra azonosak.** `vitest -u` (vagy `--update`) refaktor-lépésben **tilos**. Ha egy aranyminta
-   eltér, a lépés megváltoztatta a viselkedést: keresd meg a diffben, miért (gyakran sorrend), és javítsd az
-   átalakítást. Ha nem találod gyorsan: `git restore` a lépés fájljaira, és kisebb lépéssel próbáld újra.
-3. A futásidő-mérő teszt a kereten belül van (legfeljebb +20% a kiindulóhoz képest).
+2. **Az aranyminta bájtra azonos** (`tests/golden/README.md`): a teljes `npm test` zöld, és a
+   `tests/golden/manifest.json` nem változott. `npm run golden:update` refaktor-lépésben **tilos**. Ha a háló eltérést
+   jelez, a lépés megváltoztatta a viselkedést: `npm run golden:diff` megmutatja, melyik hívás melyik mezője tér el
+   (gyakran sorrend), és az átalakítást kell javítani. Ha nem találod gyorsan: `git restore` a lépés fájljaira, és
+   kisebb lépéssel próbáld újra.
+3. `npm run perf:check`: a futásidő a kereten belül van (legfeljebb +20% a kiindulóhoz képest).
+   Fázis végén `npm run golden:proba` is: a háló ugyanannyi szándékos hibát kap el, mint kiinduláskor.
 4. Ha a lépés új modult hozott létre, a `src/core/` szabályai (nincs Electron, fájl, hálózat) érvényesek rá; az
    ESLint ezt ellenőrzi.
 

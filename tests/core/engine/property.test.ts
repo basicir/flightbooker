@@ -4,103 +4,19 @@ import { maintenanceLimits, projectMaintenance, type UsageInterval } from '../..
 import type { Settings } from '../../../src/core/config/schema'
 import { autoResolveDecisions, AUTO_RESOLVABLE } from '../../../src/core/engine/autoResolve'
 import { plan } from '../../../src/core/engine/plan'
-import type { BookingRequest, ExistingBooking, PlanResult } from '../../../src/core/model/planning'
+import type { ExistingBooking, PlanResult } from '../../../src/core/model/planning'
 import type { Snapshot } from '../../../src/core/model/snapshot'
 import { localTimeToMinutes, WEEKDAYS } from '../../../src/core/model/time'
 import { localParts, localToMs, toMs } from '../../../src/core/time/zoned'
 import { assessHour, hourValues } from '../../../src/core/weather/rating'
-import { at, baseSettings, baseSnapshot, DAYS, existing, flight, rng, theory, TZ, weekWeather } from '../../fixtures/syntheticWeek'
+import { randomWorld, wideWorld, type World } from '../../fixtures/randomWorld'
+import { at, baseSettings, baseSnapshot, DAYS, existing, flight, rng, TZ } from '../../fixtures/syntheticWeek'
 
 /**
  * Tulajdonságteszt (M3): véletlen, de rögzített magú heteken a motor egyetlen saját
  * javaslata sem sérthet kizáró feltételt (7.2). Az ellenőrzés független a motor
  * kiértékelő kódjától: közvetlenül a bemenetből számol.
  */
-
-interface World {
-  readonly snapshot: Snapshot
-  readonly settings: Settings
-  readonly requests: BookingRequest[]
-}
-
-function randomWorld(seed: number): World {
-  const r = rng(seed)
-  const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(r() * xs.length)]!
-  const s = baseSettings()
-
-  // Rossz idős időszakok
-  const badDays = new Set(DAYS.filter(() => r() < 0.3))
-  const weather = weekWeather((date, hour) => badDays.has(date) && hour >= 6 + Math.floor(r() * 4) && hour < 18)
-
-  // Meglévő foglalások: más oktatók, saját foglalás, karbantartás, hosszú kiesés
-  const bookings: ExistingBooking[] = []
-  for (let i = 0; i < 12; i++) {
-    const d = pick(DAYS.slice(0, 5))
-    const h = 7 + Math.floor(r() * 8)
-    const res = pick(['p1', 'p2', 'c1'])
-    const kind = r()
-    const start = at(d, `${String(h).padStart(2, '0')}:00`)
-    const end = at(d, `${String(h + 2).padStart(2, '0')}:00`)
-    if (kind < 0.5) bookings.push(existing(`x${i}`, { resourceId: res, instructorId: 'masik', start, end, flightStart: start, flightEnd: end, participantIds: [pick(['n1', 'n2', 'n3', 'zz'])] }))
-    else if (kind < 0.7) bookings.push(existing(`x${i}`, { type: 'meeting', instructorId: 'oktato-1', participantIds: ['oktato-1'], start, end }))
-    else if (kind < 0.85) bookings.push(existing(`x${i}`, { type: 'maintenance', resourceId: res, start: at(d, '00:00'), end: at(d, '23:00'), ...(r() < 0.5 ? { maintenanceLevel: 50 as const } : {}) }))
-    else bookings.push(existing(`x${i}`, { type: 'operation', resourceId: res, start: at(DAYS[0]!, '06:00'), end: at(DAYS[4]!, '20:00') }))
-  }
-
-  // Beállítások: kevés gépóra, tiltott időszakok, szigorú napi limit, ráérések
-  const settings: Settings = {
-    ...s,
-    aircraftHours: Object.fromEntries(Object.entries(s.aircraftHours).map(([id, e]) => [id, { ...e, hoursUntilMaintenance: 1 + Math.floor(r() * 10) }])),
-    instructor: {
-      ...s.instructor,
-      blockedPeriods: r() < 0.5 ? [{ id: 'b', kind: 'weekly', weekday: pick(WEEKDAYS.slice(0, 5)), start: '12:00', end: '13:30' }] : [],
-    },
-    limits: { ...s.limits, rules: s.limits.rules.map((rule) => (rule.id === 'oktato-repult-nap' ? { ...rule, limit: 2 + Math.floor(r() * 4) } : rule)) },
-    students: s.students.map((st) => ({ ...st, allowedResources: r() < 0.3 ? [{ aircraftType: 'PIPER P28A' }, { aircraftType: 'CESSNA 152' }] : [{ aircraftType: 'PIPER P28A' }], priority: 1 + Math.floor(r() * 5), ...(r() < 0.3 ? { weatherLimits: { maxCrosswindKt: 8 } } : {}) })),
-  }
-  const availabilities: Snapshot['availabilities'] = r() < 0.5 ? { n2: [{ start: at(DAYS[1]!, '08:00'), end: at(DAYS[1]!, '12:00'), unavailable: true }] } : {}
-
-  const requests: BookingRequest[] = []
-  const flights = 6 + Math.floor(r() * 10)
-  for (let i = 0; i < flights; i++) requests.push(flight(`f${i}`, pick(['n1', 'n2', 'n3', 'n4', 'n5']), { daylightOnly: r() < 0.7 }))
-  if (r() < 0.6) requests.push({ ...flight('sim', pick(['n1', 'n2'])), kind: 'simulator', daylightOnly: false })
-  if (r() < 0.6) requests.push(theory('th', ['n1', 'n2', 'n3']))
-
-  return { snapshot: baseSnapshot({ bookings, weather, availabilities }), settings, requests }
-}
-
-/**
- * Tágabb világ (Tesztelés, 1. pont): sok szabad gép, preferált gépek, elmélet és repülés
- * vegyesen, más oktatók foglalásai. Ebben jött elő a motorpróba miatti oktatói átfedés (H01).
- */
-function wideWorld(seed: number): World {
-  const r = rng(seed * 7919)
-  const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(r() * xs.length)]!
-  const s = baseSettings()
-  const settings: Settings = {
-    ...s,
-    aircraftHours: Object.fromEntries(Object.entries(s.aircraftHours).map(([id, e]) => [id, { ...e, hoursUntilMaintenance: 6 + Math.floor(r() * 30) }])),
-    students: s.students.map((st) => ({
-      ...st,
-      allowedResources: [{ aircraftType: 'PIPER P28A' }, { aircraftType: 'CESSNA 152' }],
-      ...(r() < 0.5 ? { preferredResources: [{ aircraftId: pick(['p1', 'p2', 'c1']) }] } : {}),
-      priority: 1 + Math.floor(r() * 5),
-    })),
-  }
-  const bookings: ExistingBooking[] = []
-  for (let i = 0; i < 6; i++) {
-    const d = pick(DAYS.slice(0, 5))
-    const h = 8 + Math.floor(r() * 6)
-    const start = at(d, `${String(h).padStart(2, '0')}:00`)
-    const end = at(d, `${String(h + 1).padStart(2, '0')}:30`)
-    bookings.push(existing(`x${i}`, { resourceId: pick(['p1', 'p2', 'c1']), instructorId: 'masik', start, end, flightStart: start, flightEnd: end, participantIds: ['zz'] }))
-  }
-  const requests: BookingRequest[] = []
-  const n = 8 + Math.floor(r() * 8)
-  for (let i = 0; i < n; i++) requests.push(flight(`f${String(i).padStart(2, '0')}`, pick(['n1', 'n2', 'n3', 'n4', 'n5']), { durations: { briefing: 30, main: pick([45, 60, 90]), debriefing: 15 } }))
-  if (r() < 0.5) requests.push(theory('th', ['n1', 'n2']))
-  return { snapshot: baseSnapshot({ bookings }), settings, requests }
-}
 
 /** A gép napi első repülésénél a briefing előtt ott a motorpróba ideje (SZB-05), a többinél nincs. */
 function runUpProblems(world: World, result: PlanResult): string[] {

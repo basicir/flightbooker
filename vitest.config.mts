@@ -13,6 +13,9 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts', 'src/**/*.test.ts'],
     environment: 'node',
+    // Hívásnapló-aranyminta (refaktor-terv 0.1, tests/golden/README.md).
+    globalSetup: ['tests/golden/globalSetup.ts'],
+    setupFiles: ['tests/golden/setup.ts'],
     // Lefedettség (refaktor-terv 0.4): csak `npm run test:coverage` futtatja; a jelentés a gitignore-olt
     // coverage/ alá kerül (HTML: coverage/index.html).
     coverage: {

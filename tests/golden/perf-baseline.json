@@ -1,0 +1,6 @@
+{
+  "medianMs": 4767,
+  "seeds": 24,
+  "rounds": 5,
+  "note": "A fejlesztő gépén mérve (npm run perf:check)."
+}

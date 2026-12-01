@@ -37,10 +37,11 @@ Szintetikus adattal írj tesztet, amely **a hiba miatt** bukik el (vagy fordíts
 ## 5. Ellenőrzés és aranyminták
 
 1. `npm run typecheck`, `npm run lint`, `npm test`.
-2. Ha aranyminták térnek el: nézd át **mindegyik** eltérést. Mindegyiknek a javítás közvetlen következményének kell
-   lennie (írd le egy mondatban, miért). Ha van megmagyarázhatatlan eltérés, állj meg és jelezd.
-3. Csak ezután frissítsd az aranymintákat (`npx vitest run -u <érintett tesztfájlok>`), és nézd meg a `git diff`-et,
-   hogy csak a várt fájlok változtak.
+2. Ha az aranyminta eltérést jelez: `npm run golden:diff` (mezőnként mutatja, mi változott a HEAD-hez képest). Nézd
+   át **mindegyik** eltérést: mindegyiknek a javítás közvetlen következményének kell lennie (írd le egy mondatban,
+   miért). Ha van megmagyarázhatatlan eltérés, állj meg és jelezd.
+3. Csak ezután frissítsd az aranymintát: `npm run golden:update`, majd `npm test` (teljes futás, zöld), és a
+   `git diff tests/golden/manifest.json` csak a várt tesztfájlok sorait érintse.
 
 ## 6. Lezárás
 

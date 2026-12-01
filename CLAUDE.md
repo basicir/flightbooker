@@ -92,7 +92,10 @@ Terv és haladás: `docs/refaktor-terv.md`; feltárt hibák: `docs/hibajegyzek.m
 `/fb-ux`, `/fb-szalak`).
 
 - Refaktor és viselkedésváltozás soha nincs egy commitban. „Refaktor:” commitban a motor aranymintái bájtra
-  azonosak (`vitest -u` tilos); „Viselkedés: HJ-xxx – …” commitban minden aranyminta-eltérés indokolt.
+  azonosak (`tests/golden/manifest.json` nem változik, `npm run golden:update` tilos); „Viselkedés: HJ-xxx – …”
+  commitban minden aranyminta-eltérés indokolt (`npm run golden:diff`). A háló leírása: `tests/golden/README.md`.
+- Ha egy új vagy módosított teszt a motort hívja, ugyanabban a commitban `npm run golden:update` kell (különben
+  a teljes futás „új hívás” hibát ad).
 - A motort (`src/core/engine/`, `draft/`, `limits/`) csak a biztonsági háló (0. fázis) elkészülte után szabad
   átalakítani.
 - A feltárás közben talált hibát nem javítjuk menet közben: HJ-bejegyzés és `it.fails` bizonyító teszt, a javítás
