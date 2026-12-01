@@ -13,5 +13,14 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts', 'src/**/*.test.ts'],
     environment: 'node',
+    // Lefedettség (refaktor-terv 0.4): csak `npm run test:coverage` futtatja; a jelentés a gitignore-olt
+    // coverage/ alá kerül (HTML: coverage/index.html).
+    coverage: {
+      provider: 'v8',
+      include: ['src/core/**/*.ts'],
+      exclude: ['src/core/demo/**'],
+      reporter: ['text-summary', 'text', 'html', 'json-summary'],
+      reportsDirectory: 'coverage',
+    },
   },
 })

@@ -37,7 +37,7 @@ const CORE_FORBIDDEN = ['electron', 'fs', 'node:fs', 'fs/promises', 'node:fs/pro
 
 export default defineConfig(
   // .claude/: a fejlesztői eszközök (Claude Code skillek) külső kódja, nem az alkalmazás része.
-  { ignores: ['out/**', 'dist/**', 'release/**', 'node_modules/**', 'reports/**', '.claude/**', 'src/core/airports/data.ts'] },
+  { ignores: ['out/**', 'dist/**', 'coverage/**', 'release/**', 'node_modules/**', 'reports/**', '.claude/**', 'src/core/airports/data.ts'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

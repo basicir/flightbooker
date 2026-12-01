@@ -62,9 +62,14 @@ Kapcsolódó fájlok:
 - **0.2 Aranyminta a motorra épülőkre:** `weekPlan` (tervezet), `weekWatch`, `findOpenings`, `importBookings`.
 - **0.3 Determinizmus:** ugyanaz a bemenet kétszer → azonos kimenet; az igények sorrendjét összekeverve → azonos
   kimenet. Ha nem így van, az már az első hibajegy.
-- **0.4 Lefedettség** (javaslat, a felhasználó dönt: új fejlesztői függőség, `@vitest/coverage-v8`, pontos
-  verzióval). Megmutatja, a `plan.ts` mely ágait nem éri el egyik aranyminta-hét sem; addig bővítjük a heteket, amíg
-  a motor ágainak legalább kb. 85%-a lefut.
+- **0.4 Lefedettség** (eldöntve 2026-12-01: `@vitest/coverage-v8` 5.1.0, `npm run test:coverage`, a jelentés a
+  gitignore-olt `coverage/` alá kerül, HTML: `coverage/index.html`). A teljes tesztsor kiinduló értéke
+  (`src/core`): utasítások 94,6%, ágak 86,3%. A motorban **le nem futó ágak**: `plan.ts` 111/694, `context.ts`
+  72/873, `weekWatch.ts` 68/363, `draft/weekPlan.ts` 49/390, `teams.ts` 33/168, `openings.ts` 17/124,
+  `limits/evaluate.ts` 14/131. A refaktor biztonságát az **aranyminta-tesztek saját** lefedettsége adja (azok
+  ellenőrzik a teljes kimenetet): `npx vitest run --coverage <aranyminta-tesztfájlok>`. Cél: a `plan.ts`-ben ez ne
+  legyen kevesebb a teljes tesztsor 84%-ánál, és a 111 le nem futó ágból minden elérhető kerüljön be egy-egy
+  aranyminta-hétbe; ami elérhetetlen, az halott kód (HJ-bejegyzés).
 - **0.5 Futásidő-mérés** a 0.1 heteire, a kiinduló érték rögzítésével.
 - **0.6 A háló próbája:** szándékosan elrontunk egy konstanst (pl. `SAME_PLACE_TOLERANCE_MS`) – az aranymintáknak el
   kell bukniuk. Utána visszaállítjuk. Kiinduló címke: `git tag refaktor-alap`.
@@ -120,8 +125,22 @@ src/core/engine/
       assemble.ts             PlanResult összeállítása
 ```
 
-Lépések (mindegyik külön refaktor-commit, az aranyminták végig azonosak):
+Lépések (mindegyik külön refaktor-commit, az aranyminták végig azonosak; az árnyékfutás végig egyezik):
 
+- **3.0 Árnyékfutás a DEV-ben** (eldöntve 2026-12-01, a 3.1 előtt készül el). Az aranyminta csak szintetikus
+  heteket lát; az árnyékfutás a valódi heteken igazolja ugyanezt, úgy, hogy valódi adat nem kerül sem a repóba,
+  sem a csevegésbe.
+  - A 3. fázis kezdetén (a 2. fázis javításai után) a motor befagyasztott másolata `planLegacy` néven megmarad,
+    git-címke: `motor-elotte`. Csak a `@dev-tools/ui` aliason át van bekötve, így a fő kiadásba nem kerül
+    (a `tools/release/buildGuard.ts` ellenőrzi).
+  - A Foglalástervező DEV minden tervezés után, a felületet nem akasztva, lefuttatja a régi motort is, és
+    összeveti a két eredményt. A DEV-jelvény: „Árnyékmotor: egyezik” vagy „N eltérés”; a részletek csak
+    igényazonosítót és mezőnevet mutatnak, nevet, e-mailt, kommentet nem, és semmit nem naplóz.
+  - Ha a 3–4. fázis alatt mégis viselkedés-commit kell, ugyanaz a javítás a befagyasztott másolatba is bekerül,
+    különben az árnyékfutás hamis eltérést jelezne.
+  - Eltérésnél a felhasználó szól; a hibát szintetikus hétként reprodukáljuk (`tests/fixtures/`), és az
+    aranymintákba is felvesszük.
+  - A 4. fázis végén (a `PlanningContext` szétbontása után) a másolat és a jelvény törlődik.
 - **3.1** `PlanEnv` és `PlanState` típus és létrehozó függvény; a `plan()` ezeken keresztül éri el a gyűjteményeket.
   Logika nem mozdul.
 - **3.2** A csak env-től függő segédfüggvények kiköltöznek a `helpers.ts`-be.
@@ -132,10 +151,6 @@ Lépések (mindegyik külön refaktor-commit, az aranyminták végig azonosak):
 - **3.5** Szakaszonkénti egységtesztek (most már külön is tesztelhetők).
 - **3.6** (javaslat) Lépésnapló (`state.trace`): melyik szakasz mit döntött és miért – a felület „miért ide
   került?” magyarázatához és a hibakereséshez. Személyes adat nem kerül bele, csak azonosítók.
-- **3.7** (javaslat, a felhasználó dönt) **Árnyékfutás a DEV-ben:** az átalakítás idejére a régi motor
-  `planLegacy` néven megmarad, de csak a `@dev-tools` aliason át, így a fő kiadásba nem kerül be. A Foglalástervező
-  DEV a valódi adaton mindkettőt lefuttatja, és ha eltérnek, jelzi az eltérő tételek számát (nevet nem naplóz).
-  Ez a valódi heteken is igazolja, amit az aranyminta a szintetikusakon. A fázis végén törlődik.
 
 Kész, ha: a `plan.ts` csak a lépések sorrendje, egy szakasz sem hosszabb kb. 250 sornál, az aranyminták azonosak,
 a futásidő a kereten belül van. **Mérföldkő.**
@@ -144,7 +159,7 @@ a futásidő a kereten belül van. **Mérföldkő.**
 
 Előbb a meglévő osztály marad homlokzatnak, mögötte válnak külön a felelősségek: foglaltság és naptár (ki mikor
 foglalt), kiértékelés (kizáró kódok, pontozás), limit-előrevetítés, időjárás és karbantartás, gyorsítótárak. Utána
-a hívók egyenként átállnak. Aranyminták végig azonosak. **Mérföldkő.**
+a hívók egyenként átállnak. Aranyminták végig azonosak, az árnyékfutás végig egyezik. **Mérföldkő.**
 
 ### 5. Felület
 
