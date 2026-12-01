@@ -32,7 +32,36 @@ Formátum (új bejegyzés a lista végére):
 **Döntés / állapot:** …
 ```
 
-_(Még nincs bejegyzés: az 1. fázis tölti fel.)_
+### HJ-001 · S2 · motor/bookingLink · megerősítve
+**Mi a hiba:** ha egy növendéknek ugyanazon a napon, ugyanazon a gépen két foglalása van, és a két hely átfed, a
+program a FlightLogger által visszaadott sorrendtől függően rossz igényhez párosíthatja őket. A rögzített igény
+ilyenkor „a FlightLoggerben máshol van” (áthelyezve) jelzést kap, pedig pontosan a rögzített helyén van, a másik
+igény pedig a rossz foglalást kapja. Mivel a sorrend frissítésenként változhat, a jelzés meg is fordulhat.
+**Mikor jön elő:** két átfedő (vagy egymást érintő) foglalás ugyanazzal a növendékkel és géppel; az egyik igény
+rögzítettnek jelölt, a foglalás azonosítója nélkül (régebbi tervezet, vagy még nem párosított).
+**Bizonyíték:** `tests/core/engine/determinism.test.ts` – `it.fails('HJ-001: …')`; a véletlen hetek közül a
+`richWorld(5)` is ezt mutatja (a determinizmus-próba ezt a hetet ezért kihagyja, amíg a hiba él).
+**Gyökérok:** `src/core/engine/bookingLink.ts`, `linkBookings` 1. a) lépés: `active.find(… atSlot(…))` az első
+átfedő foglalást választja, nem a legjobban illeszkedőt. Ugyanez a minta a 2. lépésben (`atSent`) is.
+**Érintett követelmény:** 9.6, FLI-08, FLI-18
+**Javaslat:** az átfedő jelöltek közül az azonos kezdésű, utána a legnagyobb átfedésű, végül az azonosító szerint
+első nyerjen (mint a `nearest` rendezésnél). Javítás után a `richWorld(5)` visszakerül a determinizmus-próbába.
+**Döntés / állapot:** megerősítve, a 2. fázisra javasolt (a refaktor előtt).
+
+### HJ-002 · S4 · motor (rendezés) · megerősítve (levezetés)
+**Mi a hiba:** a motor a `localeCompare`-t nyelv megadása nélkül használja (a `src/core` alatt 47 helyen, például
+az igények feldolgozási sorrendje, `plan.ts:149`). Ez a futtató környezet nyelvének rendezési szabályát követi.
+Magyar nyelvű rendszeren az Electron-felület (és vele a motor) magyar szabállyal rendez, ahol a `cs`, `dz`, `gy`,
+`ly`, `ny`, `sz`, `ty`, `zs` egy betű. A tesztek angol szabállyal futnak. Az igény-azonosítók (`newRequestId`)
+véletlenszerű kisbetűket tartalmaznak, így egyenlő helyzetben a magyar gépen más igény kerülhet előre, mint a
+teszteken, és két különböző nyelvű gép ugyanarra az adatra más tervet adhat.
+**Mikor jön elő:** egyenlő pontszámú versengésnél, ha az azonosítókban ilyen betűpár áll az eltérés helyén.
+**Bizonyíték:** `node -e` próba: angolul `csa < cz`, magyarul `cz < csa`; a motor a felületen fut (`planWorker`).
+**Érintett követelmény:** 7.1 (determinisztikus motor)
+**Javaslat:** a motorban az azonosítók rendezése nyelvfüggetlen legyen (egyszerű `<` összehasonlítás vagy
+`localeCompare(x, 'en')`); a felületen a nevek rendezése marad magyar (`'hu'`). Ez viselkedés-változás, külön
+„Viselkedés:” commit, az aranyminta-eltérések átnézésével.
+**Döntés / állapot:** megerősítve; javítás a felhasználó döntése szerint (2. fázis vagy a refaktor után).
 
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 

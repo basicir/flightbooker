@@ -34,7 +34,8 @@ Kapcsolódó fájlok:
 ## Aranyszabályok (a refaktor teljes ideje alatt)
 
 1. **Refaktor és viselkedésváltozás soha nincs egy commitban.**
-   - *Refaktor-commit* („Refaktor: …”): a motor aranymintái **bájtra azonosak** maradnak; `vitest -u` tilos.
+   - *Refaktor-commit* („Refaktor: …”): a motor aranymintái **bájtra azonosak** maradnak (`tests/golden/manifest.json`
+     nem változik); `npm run golden:update` tilos.
    - *Viselkedés-commit* („Viselkedés: HJ-xxx – …”): hibajavítás vagy szándékos változás; minden aranyminta-eltérést
      egyenként meg kell indokolni a commit leírásában.
 2. **Előbb háló, aztán vágás.** A motort csak a 0. fázis (biztonsági háló) elkészülte után szabad átalakítani.
@@ -52,29 +53,38 @@ Kapcsolódó fájlok:
 
 ## Fázisok
 
-### 0. Biztonsági háló
+### 0. Biztonsági háló – kész (2026-12-01)
 
-- **0.1 Aranyminta a motorra.** A `property.test.ts` véletlen-hét generátora (`randomWorld`) átkerül a
-  `tests/fixtures/` alá, és kb. 300 rögzített magú hét, valamint a meglévő forgatókönyvek teljes `plan()`-kimenete
-  stabil sorrendű JSON-ként a `tests/core/engine/__golden__/` alá kerül (`toMatchFileSnapshot`).
-  Három döntési útvonallal: döntés nélkül; „a többit döntse el a rendszer” (`autoResolveDecisions`); és „minden
-  dilemmánál az első nem ajánlott lehetőség” (hogy a döntéskezelő ágak is lefussanak).
-- **0.2 Aranyminta a motorra épülőkre:** `weekPlan` (tervezet), `weekWatch`, `findOpenings`, `importBookings`.
-- **0.3 Determinizmus:** ugyanaz a bemenet kétszer → azonos kimenet; az igények sorrendjét összekeverve → azonos
-  kimenet. Ha nem így van, az már az első hibajegy.
-- **0.4 Lefedettség** (eldöntve 2026-12-01: `@vitest/coverage-v8` 5.1.0, `npm run test:coverage`, a jelentés a
-  gitignore-olt `coverage/` alá kerül, HTML: `coverage/index.html`). A teljes tesztsor kiinduló értéke
-  (`src/core`): utasítások 94,6%, ágak 86,3%. A motorban **le nem futó ágak**: `plan.ts` 111/694, `context.ts`
-  72/873, `weekWatch.ts` 68/363, `draft/weekPlan.ts` 49/390, `teams.ts` 33/168, `openings.ts` 17/124,
-  `limits/evaluate.ts` 14/131. A refaktor biztonságát az **aranyminta-tesztek saját** lefedettsége adja (azok
-  ellenőrzik a teljes kimenetet): `npx vitest run --coverage <aranyminta-tesztfájlok>`. Cél: a `plan.ts`-ben ez ne
-  legyen kevesebb a teljes tesztsor 84%-ánál, és a 111 le nem futó ágból minden elérhető kerüljön be egy-egy
-  aranyminta-hétbe; ami elérhetetlen, az halott kód (HJ-bejegyzés).
-- **0.5 Futásidő-mérés** a 0.1 heteire, a kiinduló érték rögzítésével.
-- **0.6 A háló próbája:** szándékosan elrontunk egy konstanst (pl. `SAME_PLACE_TOLERANCE_MS`) – az aranymintáknak el
-  kell bukniuk. Utána visszaállítjuk. Kiinduló címke: `git tag refaktor-alap`.
+A háló leírása és parancsai: `tests/golden/README.md`. Az eredeti terv (kb. 300 hét teljes kimenete JSON-fájlokban)
+helyett **hívásnapló-aranyminta** készült. Egy terv kimenete kb. 13 KB, így a teljes kimenetek több MB-ot tennének
+ki a repóban. A hívásnapló viszont a teljes meglévő tesztsort is a hálóba fogja.
 
-Kész, ha: az aranyminták a repóban vannak, a próba megbukott-majd-zöld, a futásidő rögzítve. **Mérföldkő.**
+- **0.1 Hívásnapló-aranyminta** (`tests/golden/`): a teljes tesztsor minden legkülső motorhívásának bemenet →
+  kimenet lenyomata a `manifest.json`-ban (1434 hívás, 28 tesztfájl, kb. 50 KB). Eltérő kimenet esetén a
+  teszt elbukik; `npm run golden:diff` mezőnként mutatja, mi változott (`útvonal: régi → új`). Frissítés csak
+  viselkedés-változásnál: `npm run golden:update`.
+- **0.2 A motorra épülők** ugyanígy a hálóban vannak: `autoResolveDecisions`, `trialPlan`, `findOpenings` (a próbaterveivel),
+  `watchWeek`, `watchCapacity`, a `draft/weekPlan` függvényei, a `flImport/importBookings` és a `checkLimitsWith`.
+- **0.3 Determinizmus** (`tests/core/engine/determinism.test.ts`): ugyanarra a bemenetre ugyanaz a kimenet (a háló
+  minden hívásnál ellenőrzi); az igények, az időjárás-órák, a rögzítések és a jelölések sorrendje nem számít; a
+  növendékek beállítási sorrendje csak a figyelmeztetések sorrendjét változtatja. **Talált hiba:** a FlightLogger-
+  foglalások sorrendje a párosítást megváltoztathatja (**HJ-001**). Közben előkerült a nyelvfüggő rendezés is
+  (**HJ-002**).
+- **0.4 Lefedettség és gazdag hetek** (`tests/fixtures/randomWorld.ts` `richWorld`, `tests/core/engine/worlds.test.ts`):
+  48 véletlen hét, csapatokkal, fix és preferált időpontokkal, elsőbbséggel, éjszakai repüléssel, határeset- és
+  zivatar-idővel, ráéréssel, rögzített, áthelyezendő, lemondandó és kiküldött foglalásokkal. Mindegyik négy döntési
+  úton fut: döntés nélkül, „döntse el a rendszer”, ellenkező és elavult döntésekkel, újratervezéssel és hét közbeni
+  figyeléssel. Mellettük célzott határesetek vannak. A `src/core` lefedettsége: utasítások 94,6% → 95,4%, ágak
+  86,3% → 87,8%. A motorban le nem futó ágak (előtte → utána): `plan.ts` 111 → 69, `context.ts` 72 → 51,
+  `weekWatch.ts` 68 → 62, `teams.ts` 33 → 30, `bookingLink.ts` 11, `draft/weekPlan.ts` 49, `openings.ts` 17,
+  `limits/evaluate.ts` 14. A maradék nagy része védekező ág (`?? p.evaluation`, `if (!e) continue`). Az 1. fázis
+  dönti el róluk, hogy elérhetetlenek (halott kód) vagy hiányzó teszthelyzetek.
+- **0.5 Futásidő-keret** (`npm run perf:check`, `tests/golden/perf-baseline.json`): 24 gazdag hét medián ideje
+  4,8 mp ezen a gépen (kb. 200 ms tervenként). A refaktor után legfeljebb 20%-kal lehet több.
+- **0.6 A háló próbája** (`npm run golden:proba`): 10 szándékos motorhiba (tűrés, sorrend, konstans, súly,
+  egyenlőségi döntés). A meglévő tesztek 2-t kaptak el, a háló **9-et**. Ismert hiány: az egyenlő súlyú kizáró
+  kódok közti választást (`HARD_CODE_SEVERITY` döntetlen) egyik teszthelyzet sem éri el; ezt az 1. fázis vizsgálja.
+  Kiinduló címke: `refaktor-alap`.
 
 ### 1. Feltárás (kódot nem javít, csak bizonyít és jegyez)
 
@@ -185,7 +195,7 @@ frissítése, a Claude Docs-beli koncepciódokumentum szinkronizálása. A `main
 
 | Fázis | Állapot | Megjegyzés |
 |---|---|---|
-| 0. Biztonsági háló | nincs elkezdve | |
+| 0. Biztonsági háló | kész (2026-12-01) | hívásnapló-aranyminta, 9/10 próba elkapva; HJ-001, HJ-002 |
 | 1. Feltárás | nincs elkezdve | |
 | 2. Súlyos hibák | nincs elkezdve | |
 | 3. Motor-pipeline | nincs elkezdve | |
