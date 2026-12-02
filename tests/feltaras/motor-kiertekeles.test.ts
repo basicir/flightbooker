@@ -89,7 +89,7 @@ describe('lefoglalt (vállalt figyelmeztetéses) repülés és a gép kerete (SZ
     expect(r.projection.crossingRef, r.text).toBeUndefined()
   })
 
-  it.fails('HJ-005: a figyelmeztetéssel vállalt repülés mellett sem tesz annyit a gépre, hogy a karbantartás egy tervezett repülésre essen', () => {
+  it('HJ-005: a figyelmeztetéssel vállalt repülés mellett sem tesz annyit a gépre, hogy a karbantartás egy tervezett repülésre essen', () => {
     // Az f1-et az oktató hétfő 10:00-ra tette, a figyelmeztetés vállalásával.
     const r = onP1([{ kind: 'assign', requestId: 'f1', slot, acceptWarnings: true }])
     // Egyik tervezett repülés sem lépheti át a keretet (és nem eshet a várható karbantartásra).

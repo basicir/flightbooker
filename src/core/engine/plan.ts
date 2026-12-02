@@ -384,7 +384,8 @@ export function plan(input: PlanInput): PlanResult {
           return
         }
         if (d.acceptWarnings) {
-          ctx.reserve({ request, times, standby: false })
+          // Valódi repülés: a gép keretébe a mohó kör alatt is beszámít (HJ-005).
+          ctx.reserve({ request, times, standby: false }, { counted: true })
           acceptedLater.push({ index, decision: d, request })
           placed.set(request.id, { evaluation: e, decidedBy: 'instructor', standby: false })
           return

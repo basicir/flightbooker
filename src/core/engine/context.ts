@@ -209,8 +209,11 @@ export class PlanningContext {
   readonly #consideredStudents: ReadonlyArray<{ readonly priority: number; readonly studentIds: readonly string[] }>
   readonly #consideredCache = new Map<number, readonly string[]>()
   #placements: Placement[] = []
-  /** Lefoglalt, de még el nem helyezett idők (vállalt figyelmeztetéses döntések): csak ütközésként számítanak. */
-  #reserved: Placement[] = []
+  /**
+   * Lefoglalt, de még el nem helyezett idők: ütközésként számítanak. A vállalt figyelmeztetéses döntés (`counted`)
+   * valódi repülés, a gép keretébe is beszámít (HJ-005); a fix időpontok ideiglenes lefoglalása nem.
+   */
+  #reserved: Array<Placement & { readonly counted: boolean }> = []
   #occupancy = new Map<string, Interval[]>()
   #instructorLedger: LimitLedger
   #studentLedgers = new Map<string, LimitLedger>()
@@ -305,7 +308,7 @@ export class PlanningContext {
     const entry = this.settings.aircraftHours[resourceId]
     const from = entry ? localToMs(entry.date, 0, this.tz) : this.nowMs
     const list = (this.#usageByResource.get(resourceId) ?? []).filter((iv) => (iv.kind === 'flight' ? iv.start >= from : iv.end > from))
-    for (const p of this.#placements) {
+    for (const p of [...this.#placements, ...this.#reserved.filter((r) => r.counted)]) {
       if (p.standby || p.times.resourceId !== resourceId || p.request.id === excludeRequestId || p.request.kind !== 'flight') continue
       list.push({ start: p.times.flightStartMs, end: p.times.flightEndMs, kind: 'flight', ref: `p:${p.request.id}` })
     }
@@ -650,9 +653,12 @@ export class PlanningContext {
     }
   }
 
-  /** Az időpont lefoglalása a limitek érintése nélkül; a mohó elhelyezés ezt kerüli. */
-  reserve(p: Placement): void {
-    this.#reserved.push(p)
+  /**
+   * Az időpont lefoglalása a limitek érintése nélkül; a mohó elhelyezés ezt kerüli. A `counted` (vállalt döntés)
+   * lefoglalás a gép keretébe beszámít (HJ-005).
+   */
+  reserve(p: Placement, options: { readonly counted?: boolean } = {}): void {
+    this.#reserved.push({ ...p, counted: options.counted ?? false })
     this.#bump(p)
     this.#rebuild()
   }

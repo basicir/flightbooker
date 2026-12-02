@@ -79,7 +79,7 @@ főfolyamat fázisában. A döntés a felhasználóé.
 |---|---|---|---|---|---|
 | 003 | S1 | adatfrissítés | Hibás foglaláslekérdezés után üres foglaláslista: minden rögzített „hiányzik”, ütköző import, és ez a gyorsítótárba is kerül | teszt || 2 – **javítva** |
 | 004 | S1 | motor/gépóra-keret | Hosszú operációs kiesés repült időnek számít: utána a keret „újraindul”, a gépre korlátlanul tervez | teszt || 2 – **javítva** |
-| 005 | S1 | motor/gépóra-keret | A figyelmeztetéssel vállalt repülés nem számít a keretbe: túltervezés, repülés a várható karbantartásra | teszt | 2 |
+| 005 | S1 | motor/gépóra-keret | A figyelmeztetéssel vállalt repülés nem számít a keretbe: túltervezés, repülés a várható karbantartásra | teszt || 2 – **javítva** |
 | 006 | S1 | karbantartási fotó | Flottán kívüli gép óráit egy betűben eltérő flottabeli géphez rendeli, és magától elmenti (kimaradt betű) | teszt (OCR) | 2 |
 | 007 | S1 | karbantartási fotó | Ugyanez „hasonló jel” cserével (Q–O, O–D, I–J, I–L) | teszt (OCR) | 2 |
 | 008 | S2 | motor/döntések | Az ajánlott „vállalom” válasz visszajátszva megdől, a dilemma visszajön: a munkafolyamat elakad | teszt | 2 |
@@ -170,20 +170,26 @@ ugyanaz a határ, mint a kizáró kiesésé) nem kerül a gépóra-keretbe; a r�
 nem változott (a gazdag hetekben nincs ilyen foglalás). Nyitott kérdés: a több napos bérlés repülési ideje továbbra is a
 teljes foglalás (valódi repülés, de ismeretlen hosszú) – ha előfordul, külön döntés.
 
-### HJ-005 · S1 · motor/gépóra-keret (context, plan) · megerősítve
+### HJ-005 · S1 · motor/gépóra-keret (context, plan) · javítva
 **Mi a hiba:** a figyelmeztetés vállalásával elhelyezett repülés a mohó kör alatt nem számít a gép keretébe, ezért a motor
 a teljes keretet kiosztja a többi igénynek; a kör végén a vállalt repülés is a gépre kerül, és a keret túlcsordul. A
 próbán 3 óra repülés került a 2 tervezhető órára, dilemma nélkül; a motor saját repülése „Kézi felülbírálás” jelzést
 kapott, egy pedig pontosan a várható karbantartás kezdetére esett (SZB-20 tiltja).
 **Mikor jön elő:** `assign` döntés `acceptWarnings: true`-val, és a mohó kör ugyanarra a gépre más repülést is tesz.
-**Bizonyíték:** `tests/feltaras/motor-kiertekeles.test.ts` – `it.fails('HJ-005: …')`; két kontroll (döntés nélkül, illetve
+**Bizonyíték:** `tests/feltaras/motor-kiertekeles.test.ts` – `it('HJ-005: …')`; két kontroll (döntés nélkül, illetve
 vállalás nélkül) zöld.
 **Gyökérok:** `context.ts:211–213` (a `#reserved` csak ütközésként számít), `context.ts:304–313` (a `#usage` csak a
 `#placements`-et járja be), `plan.ts:386–390` és `:938–942`. Közös gyökér a HJ-012-vel.
 **Érintett követelmény:** SZB-06, SZB-20, LIM-02
 **Javaslat:** a lefoglalt (vállalt) repülések számítsanak a keretbe és a limitekbe (HJ-012); a tiszta hely elvételét elég
 az ütközésvizsgálattal kizárni.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (2026-12-02, „Viselkedés: HJ-005”): a vállalt figyelmeztetéses döntés lefoglalása
+(`reserve(…, { counted: true })`) a mohó kör alatt is beszámít a gép keretébe; a fix időpontok ideiglenes lefoglalása
+továbbra is csak ütközés. A limitek része (HJ-012) szándékosan nem változott, az külön javítás. Aranyminta: 31 hívás
+kimenete változott (a gazdag hetek és a bizonyító teszt), mind ugyanabból az okból: a motor saját repülésén a keret
+miatti „Kézi felülbírálás” 1 → 0, a vállalt döntéseken 76 → 56, a túlcsordulás-jelzés (`maintenanceDue`) 179 → 168;
+ahol a vállalt repülés eleve túllépi a keretet, a motor már a kör alatt a várható karbantartással számol, így utána
+(a keret újraindulása után) tervezhet a gépre (2 hívásban emiatt több repülés kapott helyet).
 
 ### HJ-006 · S1 · karbantartási fotó (lajstrom-illesztés) · megerősítve
 **Mi a hiba:** ha a képen egy flottán kívüli gép szerepel (a tesztben HA-DQE, 13 óra), és a flottában van egy betűben
@@ -276,7 +282,8 @@ dilemma.
 kihagyja a limitnaplókból). Közös gyökér a HJ-005-tel.
 **Érintett követelmény:** LIM-02, 7.2, 8.4, TRV-05
 **Javaslat:** a lefoglalt foglalás a limitekben és a keretben is számítson (HJ-005-tel együtt javítandó).
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** megerősítve; a közös gyökér keret-része a HJ-005-tel javítva (a `counted` lefoglalás), a limitekben
+(`#rebuild`) a vállalt döntés még nem számít – a javítás ugyanott egy feltétel.
 
 ### HJ-013 · S2 · motor/standby és FlightLogger (plan) · megerősítve
 **Mi a hiba:** miután az oktató felviszi a FlightLoggerbe a standbyhoz párosított repülést, a következő frissítés után a
