@@ -38,11 +38,21 @@ describe('élő adatfrissítés szintetikus szerverrel (ADT-01–07)', () => {
   })
 
   it('egy rész hibája nem állítja meg a többit', async () => {
-    const client = new FlightLoggerClient({ apiKey: SYNTHETIC.apiKey, fetch: server(['Bookings', 'Flights']) })
+    const client = new FlightLoggerClient({ apiKey: SYNTHETIC.apiKey, fetch: server(['Classes', 'Flights']) })
     const bundle = await refreshLive({ client, fetchForecast: forecast, now: syntheticNow() }, settings, '2026-11-16')
-    expect(bundle.snapshot.bookings).toEqual([])
-    expect(bundle.errors.map((e) => e.split(':')[0])).toEqual(['Foglalások', 'Korábbi foglalások', 'Repülések'])
+    expect(bundle.errors.map((e) => e.split(':')[0])).toEqual(['Osztályok', 'Repülések'])
+    expect(bundle.snapshot.bookings.length).toBeGreaterThan(0)
     expect(bundle.snapshot.fleet).toHaveLength(3)
+  })
+
+  it('a gépek és a foglalások hibája az egész frissítést meghiúsítja: a hiányos adat nem üres FlightLogger (HJ-003)', async () => {
+    for (const [failing, label] of [
+      ['Aircraft', 'Gépek'],
+      ['Bookings', 'Foglalások'],
+    ] as const) {
+      const client = new FlightLoggerClient({ apiKey: SYNTHETIC.apiKey, fetch: server([failing]) })
+      await expect(refreshLive({ client, fetchForecast: forecast, now: syntheticNow() }, settings, '2026-11-16')).rejects.toThrow(new RegExp(`^${label}: `))
+    }
   })
 
   it('első beállításnál csak a névjegyzéket tölti, foglalást és haladást nem kér, és jelzi az előrehaladást', async () => {

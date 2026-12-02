@@ -134,7 +134,8 @@ type Outcome<T> = { readonly ok: true; readonly value: T } | { readonly ok: fals
 
 /**
  * A párhuzamosan futó részek követése: az előrehaladás a még futó részeket és a készek számát
- * mutatja. Egy rész hibája nem állítja meg a többit (13.3).
+ * mutatja. Egy rész hibája nem állítja meg a többit (13.3); hogy a hiba végzetes-e (gépek,
+ * foglalások), azt a feldolgozás dönti el.
  */
 function partRunner(report: (stage: string, done: number, total: number) => void) {
   const running: string[] = []
@@ -372,25 +373,26 @@ export async function refreshLive(deps: RefreshDeps, settings: Settings, weekSta
   }
 
   // ---------- heti adatok ----------
+  // A le nem töltött foglalás nem „üres FlightLogger” (HJ-003): a párosítás a rögzített tételeket hiányzónak, az import
+  // a helyeket szabadnak látná. Ezért a foglalások (a hét eddig eltelt része a korábbiak között van) hibája az egész
+  // frissítést meghiúsítja, mint a gépeké: a felületen a korábbi adat marad, és hiányos csomag a gyorsítótárba sem kerül.
   let bookings: Snapshot['bookings'] = []
   let rawBookings: Booking[] = []
   if (bookingsPart) {
     const outcome = await bookingsPart
-    if (outcome.ok) {
-      rawBookings = outcome.value
-      bookings = rawBookings.map(mapBooking)
-    } else errors.push(outcome.error)
+    if (!outcome.ok) throw new Error(outcome.error)
+    rawBookings = outcome.value
+    bookings = rawBookings.map(mapBooking)
   }
   let pastEntry: HistoryCache['pastBookings']
   if (pastPart) {
     const outcome = await pastPart
-    if (outcome.ok) {
-      pastEntry = outcome.value
-      const seen = new Set(bookings.map((b) => b.id))
-      const windowEnd = pastToMs
-      const past = outcome.value.items.filter((b) => !seen.has(b.id) && Date.parse(b.endsAt) > pastFromMs && Date.parse(b.startsAt) < windowEnd).map(mapBooking)
-      bookings = [...past, ...bookings]
-    } else errors.push(outcome.error)
+    if (!outcome.ok) throw new Error(outcome.error)
+    pastEntry = outcome.value
+    const seen = new Set(bookings.map((b) => b.id))
+    const windowEnd = pastToMs
+    const past = outcome.value.items.filter((b) => !seen.has(b.id) && Date.parse(b.endsAt) > pastFromMs && Date.parse(b.startsAt) < windowEnd).map(mapBooking)
+    bookings = [...past, ...bookings]
   }
 
   const availabilities: Record<string, Snapshot['availabilities'][string]> = {}

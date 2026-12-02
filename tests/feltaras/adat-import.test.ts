@@ -54,19 +54,19 @@ const mk = (id: string, startMs: number, instructorId: string, studentId: string
 })
 type Fake = ReturnType<typeof mk>
 /** Ál-FlightLogger: a foglalásokat időablak (átfedés) és változás szerint szűri, a többit a közös szintetikus válasz adja. */
+const windowedAnswer = (bookings: readonly Fake[], body: Body): Response => {
+  const v = body.variables ?? {}
+  if (body.operationName !== 'Bookings') return ok(respond(body.operationName, v))
+  const from = Date.parse(v['from'] as string)
+  const to = Date.parse(v['to'] as string)
+  const since = typeof v['changedAfter'] === 'string' ? Date.parse(v['changedAfter']) : undefined
+  const nodes = bookings.filter((b) => Date.parse(b.endsAt) > from && Date.parse(b.startsAt) < to && (since === undefined || Date.parse(b.audit.updatedAt) > since))
+  return ok({ bookings: { pageInfo: { hasNextPage: false, endCursor: null }, nodes } })
+}
 const windowedServer = (bookings: readonly Fake[]) =>
   new FlightLoggerClient({
     apiKey: SYNTHETIC.apiKey,
-    fetch: createAllowedFetch(async (_url, init) => {
-      const body = JSON.parse(init.body as string) as Body
-      const v = body.variables ?? {}
-      if (body.operationName !== 'Bookings') return ok(respond(body.operationName, v))
-      const from = Date.parse(v['from'] as string)
-      const to = Date.parse(v['to'] as string)
-      const since = typeof v['changedAfter'] === 'string' ? Date.parse(v['changedAfter']) : undefined
-      const nodes = bookings.filter((b) => Date.parse(b.endsAt) > from && Date.parse(b.startsAt) < to && (since === undefined || Date.parse(b.audit.updatedAt) > since))
-      return ok({ bookings: { pageInfo: { hasNextPage: false, endCursor: null }, nodes } })
-    }),
+    fetch: createAllowedFetch(async (_url, init) => windowedAnswer(bookings, JSON.parse(init.body as string) as Body)),
   })
 
 describe('HJ-003: a foglalások letöltésének hibája után a motor „nincs meg a FlightLoggerben”-t lát', () => {
@@ -97,13 +97,25 @@ describe('HJ-003: a foglalások letöltésének hibája után a motor „nincs m
     expect(result.links.map((l) => l.bookingId)).toEqual(['b1'])
   })
 
-  it.fails('HJ-003: hibás foglaláslekérdezés után a rögzített foglalás nem lehet „hiányzó” (a hiányos adat nem üres FlightLogger)', async () => {
-    const bundle = await refreshLive({ client: server(['Bookings']), fetchForecast: forecast, now: syntheticNow() }, settings, '2026-11-09').catch(() => null)
-    // Helyes az is, ha a frissítés egészében hibát ad (a régi adat marad); a hiányos adat ne érjen el a motorig.
-    if (bundle === null) return
-    expect(bundle.errors.some((e) => e.startsWith('Foglalások'))).toBe(true)
-    const result = linkBookings({ snapshot: bundle.snapshot, requests: [request], recorded })
-    expect(result.missing).toEqual([])
+  it('HJ-003: hibás foglaláslekérdezés után a frissítés sikertelen (a hiányos adat nem üres FlightLogger, a régi marad)', async () => {
+    await expect(refreshLive({ client: server(['Bookings']), fetchForecast: forecast, now: syntheticNow() }, settings, '2026-11-09')).rejects.toThrow(/^Foglalások: /)
+  })
+
+  it('HJ-003: a hét eddig eltelt részének (korábbi foglalások) hibája is meghiúsítja a frissítést', async () => {
+    // Kedd 12:00Z: a hétfői, már lezajlott foglalás a „korábbi foglalások” lekérdezésében van, nem a hetiben.
+    const monday = mk('b-hetfo', Date.parse('2026-11-09T08:00:00.000Z'), SYNTHETIC.viewerId, 'u-novendek-1')
+    const pastFails = new FlightLoggerClient({
+      apiKey: SYNTHETIC.apiKey,
+      fetch: createAllowedFetch(async (_url, init) => {
+        const body = JSON.parse(init.body as string) as Body
+        if (body.operationName === 'Bookings' && Date.parse(body.variables['from'] as string) < NOW) return new Response(JSON.stringify({ errors: [{ message: 'szintetikus hiba' }] }))
+        return windowedAnswer([monday], body)
+      }),
+    })
+    await expect(refreshLive({ client: pastFails, fetchForecast: forecast, now: syntheticNow() }, settings, '2026-11-09')).rejects.toThrow(/^Korábbi foglalások: /)
+    // Kontroll: hiba nélkül a hétfői foglalás bekerül.
+    const bundle = await refreshLive({ client: windowedServer([monday]), fetchForecast: forecast, now: syntheticNow() }, settings, '2026-11-09')
+    expect(bundle.snapshot.bookings.map((b) => b.id)).toContain('b-hetfo')
   })
 })
 

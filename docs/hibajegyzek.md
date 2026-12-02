@@ -77,7 +77,7 @@ főfolyamat fázisában. A döntés a felhasználóé.
 
 | HJ | S | Terület | Röviden | Bizonyíték | Javasolt fázis |
 |---|---|---|---|---|---|
-| 003 | S1 | adatfrissítés | Hibás foglaláslekérdezés után üres foglaláslista: minden rögzített „hiányzik”, ütköző import, és ez a gyorsítótárba is kerül | teszt | 2 |
+| 003 | S1 | adatfrissítés | Hibás foglaláslekérdezés után üres foglaláslista: minden rögzített „hiányzik”, ütköző import, és ez a gyorsítótárba is kerül | teszt || 2 – **javítva** |
 | 004 | S1 | motor/gépóra-keret | Hosszú operációs kiesés repült időnek számít: utána a keret „újraindul”, a gépre korlátlanul tervez | teszt | 2 |
 | 005 | S1 | motor/gépóra-keret | A figyelmeztetéssel vállalt repülés nem számít a keretbe: túltervezés, repülés a várható karbantartásra | teszt | 2 |
 | 006 | S1 | karbantartási fotó | Flottán kívüli gép óráit egy betűben eltérő flottabeli géphez rendeli, és magától elmenti (kimaradt betű) | teszt (OCR) | 2 |
@@ -130,21 +130,25 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 053 | S4 | motor/modell | Két figyelmeztetés-fajtát semmi nem állít elő (halott érték) | kódolvasás | 3 |
 | 054 | S4 | nyomkövetés | 14 követelmény jelöletlen, 31-nek nincs megjelölt tesztje | szkript | 3+ |
 
-### HJ-003 · S1 · adatfrissítés (main/data/refresh) · megerősítve
+### HJ-003 · S1 · adatfrissítés (main/data/refresh) · javítva
 **Mi a hiba:** ha a frissítésben a foglalások lekérdezése hibát ad (429 a próbálkozások után, 5xx, GraphQL-hiba), a
 pillanatképben a hét foglalásai helyett üres lista van. Az oktató egy hibasort lát, de a motor úgy dolgozik, mintha a
 FlightLoggerben nem volna foglalás. Minden rögzített, párosított igény „nincs meg a FlightLoggerben” lesz, a hét közbeni
 figyelés újratervezést vagy halasztást kínál, a gépek és az oktató szabadnak látszanak, így az import ütköző vagy dupla
 foglalást kínálhat. A hiányos csomag a heti gyorsítótárba is kerül, és a következő indításkor ez jelenik meg először.
 **Mikor jön elő:** a „Foglalások” rész hibája, miközben a gépek lekérdezése sikerül (a HJ-042 ezt valószínűbbé teszi).
-**Bizonyíték:** `tests/feltaras/adat-import.test.ts` – `it.fails('HJ-003: …')`.
+**Bizonyíték:** `tests/feltaras/adat-import.test.ts` – `it('HJ-003: …')` (a hét és a hét eltelt része), és
+`tests/main/data/refresh.test.ts` (a gépek és a foglalások hibája végzetes, a többi rész hibája nem).
 **Gyökérok:** `src/main/data/refresh.ts:377–383` (hibánál üres `bookings`, csak hibaszöveg), `src/main/ipc.ts:209–213` (a
 részleges csomag is a gyorsítótárba megy).
 **Érintett követelmény:** ADT-01, ADT-02, ADT-08, FLI-08, FLI-18
 **Javaslat:** a foglalások hibája ne legyen részleges siker: vagy az egész frissítés sikertelen (a régi adat marad), vagy
 a pillanatkép „hiányos foglalások” jelzést kap, amelyre a párosítás és az import nem dönt. Hiányos csomag ne kerüljön a
 gyorsítótárba.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (2026-12-02, „Viselkedés: HJ-003”): a hét foglalásainak vagy a korábbi foglalásoknak
+(ebben van a hét már eltelt része) a hibája az egész frissítést meghiúsítja, mint a gépeké. A felületen a korábbi
+adat marad a hibaüzenettel, hiányos csomag nem kerül a gyorsítótárba. A HJ-042 (429-es újrapróbálás) ettől
+függetlenül nyitott, csak ritkábbá teszi a hibát.
 
 ### HJ-004 · S1 · motor/gépóra-keret (context) · megerősítve
 **Mi a hiba:** a gép kiesését jelző hosszú operációs foglalást a program repült időnek veszi a gépóra-keretben. Az oktató
