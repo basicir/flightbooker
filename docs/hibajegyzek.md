@@ -80,8 +80,8 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 003 | S1 | adatfrissítés | Hibás foglaláslekérdezés után üres foglaláslista: minden rögzített „hiányzik”, ütköző import, és ez a gyorsítótárba is kerül | teszt || 2 – **javítva** |
 | 004 | S1 | motor/gépóra-keret | Hosszú operációs kiesés repült időnek számít: utána a keret „újraindul”, a gépre korlátlanul tervez | teszt || 2 – **javítva** |
 | 005 | S1 | motor/gépóra-keret | A figyelmeztetéssel vállalt repülés nem számít a keretbe: túltervezés, repülés a várható karbantartásra | teszt || 2 – **javítva** |
-| 006 | S1 | karbantartási fotó | Flottán kívüli gép óráit egy betűben eltérő flottabeli géphez rendeli, és magától elmenti (kimaradt betű) | teszt (OCR) | 2 |
-| 007 | S1 | karbantartási fotó | Ugyanez „hasonló jel” cserével (Q–O, O–D, I–J, I–L) | teszt (OCR) | 2 |
+| 006 | S1 | karbantartási fotó | Flottán kívüli gép óráit egy betűben eltérő flottabeli géphez rendeli, és magától elmenti (kimaradt betű) | teszt (OCR) || 2 – **javítva** |
+| 007 | S1 | karbantartási fotó | Ugyanez „hasonló jel” cserével (Q–O, O–D, I–J, I–L) | teszt (OCR) || 2 – **javítva** |
 | 008 | S2 | motor/döntések | Az ajánlott „vállalom” válasz visszajátszva megdől, a dilemma visszajön: a munkafolyamat elakad | teszt | 2 |
 | 009 | S2 | motor/autoResolve | „Döntse el a rendszer” ugyanazt a megdőlő döntést ismétli 25-ször | teszt | 2 |
 | 010 | S2 | motor/standby | Standby után halasztott elmélet standbyként a tervben és a rögzítési listán marad | teszt | 3+ |
@@ -191,32 +191,38 @@ miatti „Kézi felülbírálás” 1 → 0, a vállalt döntéseken 76 → 56, 
 ahol a vállalt repülés eleve túllépi a keretet, a motor már a kör alatt a várható karbantartással számol, így utána
 (a keret újraindulása után) tervezhet a gépre (2 hívásban emiatt több repülés kapott helyet).
 
-### HJ-006 · S1 · karbantartási fotó (lajstrom-illesztés) · megerősítve
+### HJ-006 · S1 · karbantartási fotó (lajstrom-illesztés) · javítva
 **Mi a hiba:** ha a képen egy flottán kívüli gép szerepel (a tesztben HA-DQE, 13 óra), és a flottában van egy betűben
 eltérő gép, amely nincs a képen (HA-DPE), a program a HA-DQE óráit HA-DPE-ként olvassa be, „egyezik” jellel, és 5 mp után
 magától elmenti. A HA-DPE gépóra-kerete így egy másik gép adatából áll össze.
 **Mikor jön elő:** a második (a flotta jeleire szűkített) olvasás kihagyja a flottán kívüli betűt, és a maradék egy
 flottabeli géphez illik, amely nincs a képen.
-**Bizonyíték:** `tests/feltaras/karbantartas-frissites.test.ts` – `it.fails('HJ-006: …')`, valódi helyi OCR-rel a szintetikus
+**Bizonyíték:** `tests/feltaras/karbantartas-frissites.test.ts` – `it('HJ-006: …')`, valódi helyi OCR-rel a szintetikus
 képen.
 **Gyökérok:** `src/core/maintenanceSheet/read.ts:367` (szűkített jelkészlet), `registration.ts:86–87` (egy kimaradt jel
 elfogadva), `read.ts:394–399` (a második olvasás találata egyedül is elfogadott).
 **Érintett követelmény:** ERF-04, SZB-06
 **Javaslat:** a szűkített olvasat csak megerősíthesse az elsőt; ha az első nem talált gépet vagy a kettő eltér, a sor
 „ellenőrizendő”. Magától csak két olvasattal megerősített, pontos lajstrom-találat mentődjön.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (2026-12-02, „Viselkedés: HJ-006, HJ-007”): a sor csak akkor „egyezik” (és csak akkor
+mentődik magától), ha az általános (nem szűkített) első olvasat ugyanazt a flottabeli gépet találta, és pontosan
+egyezik vele, vagy csak betű–szám tévesztésben tér el (`registrationCertain`); a szűkített olvasat egyedül nem
+azonosíthat gépet. A többi sor „ellenőrizendő”, a megjegyzés megnevezi a gépet. Ára a valódi (helyi) fotókon:
+kb. 180 helyes sorból 9 (fotónként 0–2) ellenőrizendő lett, 8 közülük a táblázat betűtípusa miatt (J-t I-nek olvas),
+az órák mindenhol helyesek. A koncepció ERF-04 pontja és a súgó pontosítva.
 
-### HJ-007 · S1 · karbantartási fotó (lajstrom-illesztés) · megerősítve
+### HJ-007 · S1 · karbantartási fotó (lajstrom-illesztés) · javítva
 **Mi a hiba:** a hibátlanul olvasott, flottán kívüli HA-DQE-t a program a flottabeli HA-DOE-hoz rendeli, mert a Q–O
 cserét OCR-tévesztésnek veszi; a sor „egyezik”, és magától mentődik.
 **Mikor jön elő:** két lajstromjel csak egy betűpárban tér el, ahol mindkettő betű: O–D, O–Q, I–J, I–L (például HA-SKO és
 HA-SKD), és a flottabeli gép nincs a képen.
-**Bizonyíték:** `tests/feltaras/karbantartas-frissites.test.ts` – `it.fails('HJ-007: …')`, valódi helyi OCR-rel.
+**Bizonyíték:** `tests/feltaras/karbantartas-frissites.test.ts` – `it('HJ-007: …')`, valódi helyi OCR-rel.
 **Gyökérok:** `registration.ts:31–36`, `:87` (betű–betű „hasonló jel” 0,4); `autoAccept.ts:45` csak a `status === 'ok'`-ot
 nézi, a lajstrom-illesztés pontosságát nem.
 **Érintett követelmény:** ERF-04, SZB-06
 **Javaslat:** nem pontos (távolság > 0) lajstrom-találat ne lehessen „ok”, vagy legalább ne mentődjön magától.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva a HJ-006-tal együtt (2026-12-02, „Viselkedés: HJ-006, HJ-007”): két betű
+tévesztése (O–D, O–Q, I–J, I–L) nem „biztos” lajstrom, a sor ellenőrizendő, magától nem mentődik.
 
 ### HJ-008 · S2 · motor/döntések visszajátszása (plan) · megerősítve
 **Mi a hiba:** az oktató a figyelmeztetéses dilemmában az ajánlott „Foglalás …, a figyelmeztetés vállalásával” választ

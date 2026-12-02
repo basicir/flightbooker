@@ -8,9 +8,10 @@ import type { SheetReading } from './read'
  * A beillesztett karbantartási fotó magától elfogadható része (ERF-04, a felhasználó döntése
  * 2026-11-30): a felület 5 másodperc után menti, ha a felhasználó addig nem kéri az átnézést.
  *
- * Magától csak a biztos sor mentődik: a gép a flottában van, az óraszám olvasható, és a
- * „Következő − Aktuális = Hátralévő” összefüggés egyezik (`ok`). Az ellenőrizendő sor átnézésre
- * marad. Ha a táblázat dátuma nem olvasható, vagy nem a közelmúlté, semmi nem mentődik magától.
+ * Magától csak a biztos sor mentődik: a gép a flottában van, a lajstromjele biztosan olvasható (HJ-006,
+ * HJ-007), az óraszám olvasható, és a „Következő − Aktuális = Hátralévő” összefüggés egyezik (`ok`).
+ * Az ellenőrizendő sor átnézésre marad. Ha a táblázat dátuma nem olvasható, vagy nem a közelmúlté,
+ * semmi nem mentődik magától.
  * A meglévő, a fotónál újabb értéket nem írja felül.
  */
 

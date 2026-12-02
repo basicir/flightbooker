@@ -29,16 +29,16 @@ const fleet = (...callSigns: string[]) => callSigns.map((callSign) => ({ id: `id
 const GENUINE = ['id-HA-DPA', 'id-HA-DPB', 'id-HA-DCA', 'id-HA-DCB']
 
 describe('H – karbantartási táblázat: lajstrom-illesztés és magától mentés (ERF-04)', () => {
-  it('előfeltétel: a flotta képen szereplő gépei helyesen, magától menthetően olvasódnak, a HA-DQE sora „egyezik”', async () => {
+  it('előfeltétel: a flotta képen szereplő gépei helyesen, magától menthetően olvasódnak, a HA-DQE sora (13 óra) is olvasható', async () => {
     const reading = await readSheetImage(image, fleet('HA-DPA', 'HA-DPB', 'HA-DCA', 'HA-DCB', 'HA-DPE'), PATHS)
     expect(reading.date).toBe(SHEET_DATE)
     const plan = autoAcceptPlan(reading, {}, SHEET_DATE)
     expect(plan.accept.map((r) => r.aircraftId)).toEqual(expect.arrayContaining(GENUINE))
     const dqe = reading.rows.find((r) => r.registration.replace(/\s+/g, '') === 'HA-DQE')
-    expect(dqe).toMatchObject({ hours: 13, status: 'ok' })
+    expect(dqe).toMatchObject({ hours: 13 })
   }, 120_000)
 
-  it.fails('HJ-006: a flottán kívüli HA-DQE 13 óráját nem adja a képen nem szereplő HA-DPE gépnek, és nem menti magától', async () => {
+  it('HJ-006: a flottán kívüli HA-DQE 13 óráját nem adja a képen nem szereplő HA-DPE gépnek, és nem menti magától', async () => {
     // A második (szűkített jelkészletű) olvasásban a flotta jelei között nincs Q, ezért az OCR „HA-DE”-t ad; ez
     // egy kimaradt jellel a HA-DPE-re illik, és mivel az első olvasat nem talált gépet, ütközésellenőrzés sincs.
     const reading = await readSheetImage(image, fleet('HA-DPA', 'HA-DPB', 'HA-DCA', 'HA-DCB', 'HA-DPE'), PATHS)
@@ -47,7 +47,7 @@ describe('H – karbantartási táblázat: lajstrom-illesztés és magától men
     expect(reading.rows.find((r) => r.aircraftId === 'id-HA-DPE')?.status).not.toBe('ok')
   }, 120_000)
 
-  it.fails('HJ-007: a hibátlanul olvasott HA-DQE-t nem rendeli a képen nem szereplő HA-DOE géphez (Q–O „hasonló jel”), és nem menti magától', async () => {
+  it('HJ-007: a hibátlanul olvasott HA-DQE-t nem rendeli a képen nem szereplő HA-DOE géphez (Q–O „hasonló jel”), és nem menti magától', async () => {
     const reading = await readSheetImage(image, fleet('HA-DPA', 'HA-DPB', 'HA-DCA', 'HA-DCB', 'HA-DOE'), PATHS)
     const plan = autoAcceptPlan(reading, {}, SHEET_DATE)
     expect(plan.accept.map((r) => r.aircraftId)).not.toContain('id-HA-DOE')

@@ -339,7 +339,7 @@ export const HELP: readonly HelpChapter[] = [
             'A legegyszerűbb: másold a fotót, és az Indítópulton illeszd be (**⌘V** / **Ctrl+V**) – más gombot nem kell megnyomni. Megy a jobb felső **Karbantartási táblázat beolvasása fotóról** gombbal, vagy a fotót a kártyára húzva is.',
             'A program néhány másodperc alatt felismeri a táblázatot, és a lajstromokat a flottádhoz illeszti.',
             'Lent megjelenik egy értesítés: a biztos (egyező) sorokat **5 másodperc múlva magától menti**. Ha előbb meg akarod nézni, nyomd meg az **Átnézem** gombot; ha az értesítés fölé viszed az egeret, a visszaszámlálás megáll. Mentés után a **Visszavonás** visszaállítja a korábbi értékeket.',
-            'Az ellenőrizendő sorokat magától nem menti: a kártyán kiemelve várnak, javíts, ha kell, majd mentsd.',
+            'Az ellenőrizendő sorokat magától nem menti: a kártyán kiemelve várnak, javíts, ha kell, majd mentsd. Ellenőrizendő az a sor is, amelynek a lajstromjele csak egy hasonló betűben tér el a flottádétól (például O–Q, I–J): a táblázaton flottán kívüli gép is lehet, ezért nézd meg, tényleg a te géped sora-e.',
           ),
           info(
             'A szövegfelismerés helyben fut, a programmal szállított nyelvi modellel. A fotó nem hagyja el a gépet, és nem kerül mentésre – csak a beolvasott óraszámok.',

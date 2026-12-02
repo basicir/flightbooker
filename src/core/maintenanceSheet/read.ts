@@ -2,7 +2,7 @@ import { MAINTENANCE_TYPES, type MaintenanceType } from '../model/resources'
 import type { GrayImage, RgbaImage } from './image'
 import { analyzeLayout, TEXT_HEIGHT } from './layout'
 import { assignLines, buildMosaic, leadingWord, type OcrLine, type OcrReading } from './mosaic'
-import { looksLikeRegistration, matchRegistration, nearestRegistrationDistance, normalizeRegistration, registrationAlphabet, type FleetAircraft, type RegistrationMatch } from './registration'
+import { looksLikeRegistration, matchRegistration, nearestRegistrationDistance, normalizeRegistration, registrationAlphabet, registrationCertain, type FleetAircraft, type RegistrationMatch } from './registration'
 import type { Box, Token, TokenRow } from './tokens'
 
 /**
@@ -451,6 +451,14 @@ async function readOriented(rgba: RgbaImage, quarterTurns: number, fleet: readon
     } else {
       status = 'unreadable'
       notes.push('Az értékek nem olvashatók.')
+    }
+
+    // A szűkített olvasat csak a flotta jeleit ismeri, a flottán kívüli gép betűjét kihagyja vagy flottabelire
+    // cseréli (HA-DQE → „HA-DE”, „HA-DOE”): a gépet csak az általános olvasat azonosíthatja (HJ-006, HJ-007).
+    const certain = match !== undefined && match.aircraft.id === d.match?.aircraft.id && registrationCertain(text1(d.reg), match.aircraft.callSign)
+    if (match && !certain && status === 'ok') {
+      notes.push(`A lajstromjel nem olvasható biztosan (${text1(d.reg).trim() || registration}): ellenőrizd, hogy ez a ${match.aircraft.callSign} sora-e.`)
+      status = 'check'
     }
 
     if (typeReading.note) notes.push(typeReading.note)

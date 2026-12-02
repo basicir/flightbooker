@@ -191,7 +191,7 @@ A csapat 29 pontja és kilenc későbbi kérése 62 követelménnyé bomlott, az
 | ERF-01 | A gépek kategóriákba sorolhatók, például Piper vagy Cessna. | Csapat | MVP |
 | ERF-02 | A felhasználó kezdetben megjelöli a szimulátorokat, a többi erőforrás repülőgép. A rendszer a FlightLogger gépadataiból előtölti. | Csapat | MVP |
 | ERF-03 | Új erőforrás megjelenésekor rákérdez a besorolásra. | Új | MVP |
-| ERF-04 | Gépenként megadható a kirepülhető idő az alkalmazás megnyitásakor, a maintenance crew reggeli dokumentuma alapján. A dokumentum fotója az Indítópulton egyszerű beillesztéssel (⌘V / Ctrl+V) is beolvasható; a biztos (egyező) sorokat a program 5 másodperc után magától menti, ha az oktató addig nem kéri az átnézést (megállítható, visszavonható), az ellenőrizendőket és az olvashatatlan dátumú fotót nem. A felhasználó döntése: 2026. november 30. | Csapat | MVP |
+| ERF-04 | Gépenként megadható a kirepülhető idő az alkalmazás megnyitásakor, a maintenance crew reggeli dokumentuma alapján. A dokumentum fotója az Indítópulton egyszerű beillesztéssel (⌘V / Ctrl+V) is beolvasható; a biztos sorokat (az értékek egyeznek, és a lajstromjel is biztosan olvasható, nem csak egy hasonló betűben tér el) a program 5 másodperc után magától menti, ha az oktató addig nem kéri az átnézést (megállítható, visszavonható), az ellenőrizendőket és az olvashatatlan dátumú fotót nem. A felhasználó döntése: 2026. november 30. | Csapat | MVP |
 | ERF-05 | Ha aznap még nem volt megadva, a rendszer megnyitáskor bekéri az adatot. | Csapat | MVP |
 | ERF-06 | A bekéréskor előtölti az előző értéket, a közben repült idővel csökkentve. | Új | 2. kör |
 | ERF-07 | A termek, férőhelyük és preferenciájuk leírhatók. | Csapat | MVP |

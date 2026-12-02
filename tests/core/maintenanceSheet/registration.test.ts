@@ -4,6 +4,7 @@ import {
   matchRegistration,
   normalizeRegistration,
   registrationAlphabet,
+  registrationCertain,
   registrationDistance,
 } from '../../../src/core/maintenanceSheet/registration'
 
@@ -31,6 +32,19 @@ describe('lajstromjel illesztése a flottához (ERF-04)', () => {
   it('egy tetszőleges betű cseréjével nem rendel másik géphez (flottán kívüli gép)', () => {
     expect(matchRegistration('HA-XQC', FLEET)).toBeUndefined()
     expect(matchRegistration('HA-XAZ', FLEET)).toBeUndefined()
+  })
+
+  it('biztos csak a pontos, vagy betű–szám tévesztésben eltérő olvasat; a két betű tévesztése másik gép is lehet (HJ-006, HJ-007)', () => {
+    expect(registrationCertain('HA-XAB', 'HA-XAB')).toBe(true)
+    expect(registrationCertain('ha xab', 'HA-XAB')).toBe(true)
+    expect(registrationCertain('HA-XA8', 'HA-XAB')).toBe(true)
+    expect(registrationCertain('HA-X0E', 'HA-XOE')).toBe(true)
+    // Két betű: a flottán kívüli HA-XQE nem a HA-XOE, a HA-XIA nem feltétlenül a HA-XJA.
+    expect(registrationCertain('HA-XQE', 'HA-XOE')).toBe(false)
+    expect(registrationCertain('HA-XIA', 'HA-XJA')).toBe(false)
+    // Kimaradt vagy betoldott jel (a szűkített olvasat a flottán kívüli betűt kihagyja: „HA-DE”).
+    expect(registrationCertain('HA-XE', 'HA-XPE')).toBe(false)
+    expect(registrationCertain('HA-XAAB', 'HA-XAB')).toBe(false)
   })
 
   it('kétértelmű olvasatnál nem dönt', () => {

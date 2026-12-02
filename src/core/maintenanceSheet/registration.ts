@@ -91,6 +91,25 @@ export function matchRegistration(read: string, fleet: readonly FleetAircraft[])
   return { ...best, margin }
 }
 
+/**
+ * Az általános (nem szűkített) olvasat biztosan ezt a gépet jelöli-e (HJ-006, HJ-007): pontosan egyezik, vagy csak
+ * betű–szám tévesztésben tér el (B–8, O–0, I–1 …), amely a betűs lajstromban nem lehet másik gép. Két betű
+ * tévesztése (O–D, O–Q, I–J, I–L), illetve kimaradt vagy betoldott jel egy flottán kívüli gép is lehet; ilyenkor
+ * a sor ellenőrizendő, és nem mentődik magától.
+ */
+export function registrationCertain(read: string, callSign: string): boolean {
+  const a = normalizeRegistration(read)
+  const b = normalizeRegistration(callSign)
+  if (a.length !== b.length) return false
+  const digit = (c: string): boolean => c >= '0' && c <= '9'
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i]!
+    const y = b[i]!
+    if (x !== y && (digit(x) === digit(y) || !confusable.has(x + y))) return false
+  }
+  return true
+}
+
 /** A flotta lajstromjeleiben előforduló jelek (az OCR karakterlistájához). */
 export function registrationAlphabet(fleet: readonly FleetAircraft[]): string {
   const chars = new Set<string>(['-'])
