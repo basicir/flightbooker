@@ -201,7 +201,7 @@ frissítése, a Claude Docs-beli koncepciódokumentum szinkronizálása. A `main
 |---|---|---|
 | 0. Biztonsági háló | kész (2026-12-01) | hívásnapló-aranyminta, 9/10 próba elkapva; HJ-001, HJ-002 |
 | 1. Feltárás | kódátnézés kész (2026-12-02); felületi bejárás (`/fb-ux`) hátra | 54 hibajegy: 5 S1, 28 S2, 17 S3, 4 S4 (HJ-001–HJ-054); a javítás sorrendje a felhasználó döntése |
-| 2. Súlyos hibák | nincs elkezdve | |
+| 2. Súlyos hibák | az 5 S1 javítva (2026-12-02) | HJ-003 (9a501fe), HJ-004 (aaef256), HJ-005 (a5fee66), HJ-006/007 (c7bf3fa); az S2-k sorrendje a felhasználó döntése |
 | 3. Motor-pipeline | nincs elkezdve | |
 | 4. PlanningContext | nincs elkezdve | |
 | 5. Felület | nincs elkezdve | |

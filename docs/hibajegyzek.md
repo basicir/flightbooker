@@ -145,7 +145,7 @@ részleges csomag is a gyorsítótárba megy).
 **Javaslat:** a foglalások hibája ne legyen részleges siker: vagy az egész frissítés sikertelen (a régi adat marad), vagy
 a pillanatkép „hiányos foglalások” jelzést kap, amelyre a párosítás és az import nem dönt. Hiányos csomag ne kerüljön a
 gyorsítótárba.
-**Döntés / állapot:** javítva (2026-12-02, „Viselkedés: HJ-003”): a hét foglalásainak vagy a korábbi foglalásoknak
+**Döntés / állapot:** javítva (9a501fe, 2026-12-02): a hét foglalásainak vagy a korábbi foglalásoknak
 (ebben van a hét már eltelt része) a hibája az egész frissítést meghiúsítja, mint a gépeké. A felületen a korábbi
 adat marad a hibaüzenettel, hiányos csomag nem kerül a gyorsítótárba. A HJ-042 (429-es újrapróbálás) ettől
 függetlenül nyitott, csak ritkábbá teszi a hibát.
@@ -165,7 +165,7 @@ kerül a keretbe; a FlightLogger minden gépfoglaláshoz ad repülési időt), `
 **Érintett követelmény:** SZB-06, 7.2, 7.6
 **Javaslat:** a `LONG_BOOKING_MS` feletti operációs foglalás ne kerüljön a keretbe (ugyanaz a szabály, mint az
 `#indexExisting` kiesés-szabálya); a rövid operációs repülés maradjon.
-**Döntés / állapot:** javítva (2026-12-02, „Viselkedés: HJ-004”): a 12 óránál hosszabb operációs foglalás (a gép kiesése,
+**Döntés / állapot:** javítva (aaef256, 2026-12-02): a 12 óránál hosszabb operációs foglalás (a gép kiesése,
 ugyanaz a határ, mint a kizáró kiesésé) nem kerül a gépóra-keretbe; a rövid operációs repülés beszámít. Az aranyminta
 nem változott (a gazdag hetekben nincs ilyen foglalás). Nyitott kérdés: a több napos bérlés repülési ideje továbbra is a
 teljes foglalás (valódi repülés, de ismeretlen hosszú) – ha előfordul, külön döntés.
@@ -183,7 +183,7 @@ vállalás nélkül) zöld.
 **Érintett követelmény:** SZB-06, SZB-20, LIM-02
 **Javaslat:** a lefoglalt (vállalt) repülések számítsanak a keretbe és a limitekbe (HJ-012); a tiszta hely elvételét elég
 az ütközésvizsgálattal kizárni.
-**Döntés / állapot:** javítva (2026-12-02, „Viselkedés: HJ-005”): a vállalt figyelmeztetéses döntés lefoglalása
+**Döntés / állapot:** javítva (a5fee66, 2026-12-02): a vállalt figyelmeztetéses döntés lefoglalása
 (`reserve(…, { counted: true })`) a mohó kör alatt is beszámít a gép keretébe; a fix időpontok ideiglenes lefoglalása
 továbbra is csak ütközés. A limitek része (HJ-012) szándékosan nem változott, az külön javítás. Aranyminta: 31 hívás
 kimenete változott (a gazdag hetek és a bizonyító teszt), mind ugyanabból az okból: a motor saját repülésén a keret
@@ -204,7 +204,7 @@ elfogadva), `read.ts:394–399` (a második olvasás találata egyedül is elfog
 **Érintett követelmény:** ERF-04, SZB-06
 **Javaslat:** a szűkített olvasat csak megerősíthesse az elsőt; ha az első nem talált gépet vagy a kettő eltér, a sor
 „ellenőrizendő”. Magától csak két olvasattal megerősített, pontos lajstrom-találat mentődjön.
-**Döntés / állapot:** javítva (2026-12-02, „Viselkedés: HJ-006, HJ-007”): a sor csak akkor „egyezik” (és csak akkor
+**Döntés / állapot:** javítva (c7bf3fa, 2026-12-02): a sor csak akkor „egyezik” (és csak akkor
 mentődik magától), ha az általános (nem szűkített) első olvasat ugyanazt a flottabeli gépet találta, és pontosan
 egyezik vele, vagy csak betű–szám tévesztésben tér el (`registrationCertain`); a szűkített olvasat egyedül nem
 azonosíthat gépet. A többi sor „ellenőrizendő”, a megjegyzés megnevezi a gépet. Ára a valódi (helyi) fotókon:
@@ -221,7 +221,7 @@ HA-SKD), és a flottabeli gép nincs a képen.
 nézi, a lajstrom-illesztés pontosságát nem.
 **Érintett követelmény:** ERF-04, SZB-06
 **Javaslat:** nem pontos (távolság > 0) lajstrom-találat ne lehessen „ok”, vagy legalább ne mentődjön magától.
-**Döntés / állapot:** javítva a HJ-006-tal együtt (2026-12-02, „Viselkedés: HJ-006, HJ-007”): két betű
+**Döntés / állapot:** javítva a HJ-006-tal együtt (c7bf3fa, 2026-12-02): két betű
 tévesztése (O–D, O–Q, I–J, I–L) nem „biztos” lajstrom, a sor ellenőrizendő, magától nem mentődik.
 
 ### HJ-008 · S2 · motor/döntések visszajátszása (plan) · megerősítve
@@ -288,7 +288,7 @@ dilemma.
 kihagyja a limitnaplókból). Közös gyökér a HJ-005-tel.
 **Érintett követelmény:** LIM-02, 7.2, 8.4, TRV-05
 **Javaslat:** a lefoglalt foglalás a limitekben és a keretben is számítson (HJ-005-tel együtt javítandó).
-**Döntés / állapot:** megerősítve; a közös gyökér keret-része a HJ-005-tel javítva (a `counted` lefoglalás), a limitekben
+**Döntés / állapot:** megerősítve; a közös gyökér keret-része a HJ-005-tel javítva (a5fee66, a `counted` lefoglalás), a limitekben
 (`#rebuild`) a vállalt döntés még nem számít – a javítás ugyanott egy feltétel.
 
 ### HJ-013 · S2 · motor/standby és FlightLogger (plan) · megerősítve
