@@ -452,7 +452,10 @@ export class PlanningContext {
       const date = localParts(fs, this.tz).date
       if (b.resourceId) {
         push(this.#flightStartsByResourceDay, `${b.resourceId}|${date}`, fs)
-        if (b.flightEnd && b.type !== 'maintenance') {
+        // A gép kiesése (hosszú operációs foglalás, 7.2) nem repülés, a keretet nem fogyasztja (HJ-004): a FlightLogger
+        // minden gépfoglaláshoz ad repülési időt, itt a foglalás teljes idejét. A rövid operációs repülés beszámít.
+        const outage = b.type === 'operation' && toMs(b.end) - toMs(b.start) > LONG_BOOKING_MS
+        if (b.flightEnd && b.type !== 'maintenance' && !outage) {
           push(this.#usageByResource, b.resourceId, { start: fs, end: toMs(b.flightEnd), kind: 'flight', ref: `b:${b.id}` })
           if (this.#isOwnBooking(b)) this.#ownUsageRefs.add(`b:${b.id}`)
         }

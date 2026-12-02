@@ -78,7 +78,7 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | HJ | S | Terület | Röviden | Bizonyíték | Javasolt fázis |
 |---|---|---|---|---|---|
 | 003 | S1 | adatfrissítés | Hibás foglaláslekérdezés után üres foglaláslista: minden rögzített „hiányzik”, ütköző import, és ez a gyorsítótárba is kerül | teszt || 2 – **javítva** |
-| 004 | S1 | motor/gépóra-keret | Hosszú operációs kiesés repült időnek számít: utána a keret „újraindul”, a gépre korlátlanul tervez | teszt | 2 |
+| 004 | S1 | motor/gépóra-keret | Hosszú operációs kiesés repült időnek számít: utána a keret „újraindul”, a gépre korlátlanul tervez | teszt || 2 – **javítva** |
 | 005 | S1 | motor/gépóra-keret | A figyelmeztetéssel vállalt repülés nem számít a keretbe: túltervezés, repülés a várható karbantartásra | teszt | 2 |
 | 006 | S1 | karbantartási fotó | Flottán kívüli gép óráit egy betűben eltérő flottabeli géphez rendeli, és magától elmenti (kimaradt betű) | teszt (OCR) | 2 |
 | 007 | S1 | karbantartási fotó | Ugyanez „hasonló jel” cserével (Q–O, O–D, I–J, I–L) | teszt (OCR) | 2 |
@@ -150,7 +150,7 @@ gyorsítótárba.
 adat marad a hibaüzenettel, hiányos csomag nem kerül a gyorsítótárba. A HJ-042 (429-es újrapróbálás) ettől
 függetlenül nyitott, csak ritkábbá teszi a hibát.
 
-### HJ-004 · S1 · motor/gépóra-keret (context) · megerősítve
+### HJ-004 · S1 · motor/gépóra-keret (context) · javítva
 **Mi a hiba:** a gép kiesését jelző hosszú operációs foglalást a program repült időnek veszi a gépóra-keretben. Az oktató
 hamis figyelmeztetést kap („a kirepülhető keret a <kiesés kezdete>-kor kezdődő repülésnél elfogy … nem tervezek rá”), a
 program a kiesés kezdetére vetít karbantartást, utána pedig újraindultnak veszi a számlálót. A kiesés utáni repüléseket
@@ -158,14 +158,17 @@ program a kiesés kezdetére vetít karbantartást, utána pedig újraindultnak 
 nélkül.
 **Mikor jön elő:** több napos operációs foglalás (kiesés) a kirepülhető idő megadásának napján vagy utána, amely hosszabb
 a maradék tervezhető óráknál (alap 40 órás keretnél kétnapos kiesés már elég).
-**Bizonyíték:** `tests/feltaras/motor-kiertekeles.test.ts` – két `it.fails('HJ-004: …')`; a kontroll kiesés nélkül kizáró
+**Bizonyíték:** `tests/feltaras/motor-kiertekeles.test.ts` – két `it('HJ-004: …')`; a kontroll kiesés nélkül kizáró
 `reserve` jelzést kap.
 **Gyökérok:** `src/core/engine/context.ts:455–456` (`#buildIndexes`: minden nem karbantartási gépfoglalás repülésként
 kerül a keretbe; a FlightLogger minden gépfoglaláshoz ad repülési időt), `maintenance.ts:86–96`, `context.ts:379`.
 **Érintett követelmény:** SZB-06, 7.2, 7.6
 **Javaslat:** a `LONG_BOOKING_MS` feletti operációs foglalás ne kerüljön a keretbe (ugyanaz a szabály, mint az
 `#indexExisting` kiesés-szabálya); a rövid operációs repülés maradjon.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (2026-12-02, „Viselkedés: HJ-004”): a 12 óránál hosszabb operációs foglalás (a gép kiesése,
+ugyanaz a határ, mint a kizáró kiesésé) nem kerül a gépóra-keretbe; a rövid operációs repülés beszámít. Az aranyminta
+nem változott (a gazdag hetekben nincs ilyen foglalás). Nyitott kérdés: a több napos bérlés repülési ideje továbbra is a
+teljes foglalás (valódi repülés, de ismeretlen hosszú) – ha előfordul, külön döntés.
 
 ### HJ-005 · S1 · motor/gépóra-keret (context, plan) · megerősítve
 **Mi a hiba:** a figyelmeztetés vállalásával elhelyezett repülés a mohó kör alatt nem számít a gép keretébe, ezért a motor

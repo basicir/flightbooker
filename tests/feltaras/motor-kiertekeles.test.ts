@@ -52,7 +52,7 @@ describe('gépóra-keret és a gép kiesése operációs foglalással (SZB-06, 7
     expect(e.hardCodes).toContain('reserve')
   })
 
-  it.fails('HJ-004: a kiesés után a gép kerete nem indul újra, a második repülés továbbra is kizáró', () => {
+  it('HJ-004: a kiesés után a gép kerete nem indul újra, a második repülés továbbra is kizáró', () => {
     const f1 = flight('f1', 'n1')
     const f2 = flight('f2', 'n2')
     const ctx = new PlanningContext(baseSnapshot({ bookings: [outage] }), settingsWithHours(3), [f1, f2])
@@ -61,7 +61,7 @@ describe('gépóra-keret és a gép kiesése operációs foglalással (SZB-06, 7
     expect(e.hardCodes).toContain('reserve')
   })
 
-  it.fails('HJ-004: repülés nélkül nincs várható karbantartás, a kiesés nem „fogyasztja el” a keretet', () => {
+  it('HJ-004: repülés nélkül nincs várható karbantartás, a kiesés nem „fogyasztja el” a keretet', () => {
     const ctx = new PlanningContext(baseSnapshot({ bookings: [outage] }), settingsWithHours(30), [])
     expect(ctx.maintenanceOutlook('p1')?.projection.window).toBeUndefined()
   })
