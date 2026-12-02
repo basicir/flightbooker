@@ -46,7 +46,7 @@ rögzítettnek jelölt, a foglalás azonosítója nélkül (régebbi tervezet, v
 **Érintett követelmény:** 9.6, FLI-08, FLI-18
 **Javaslat:** az átfedő jelöltek közül az azonos kezdésű, utána a legnagyobb átfedésű, végül az azonosító szerint
 első nyerjen (mint a `nearest` rendezésnél). Javítás után a `richWorld(5)` visszakerül a determinizmus-próbába.
-**Döntés / állapot:** megerősítve, a 2. fázisra javasolt (a refaktor előtt).
+**Döntés / állapot:** megerősítve, a 2. fázisra javasolt (a refaktor előtt), a rokon HJ-015-tel együtt.
 
 ### HJ-002 · S4 · motor (rendezés) · megerősítve (levezetés)
 **Mi a hiba:** a motor a `localeCompare`-t nyelv megadása nélkül használja (a `src/core` alatt 47 helyen, például
@@ -63,30 +63,685 @@ teszteken, és két különböző nyelvű gép ugyanarra az adatra más tervet a
 „Viselkedés:” commit, az aranyminta-eltérések átnézésével.
 **Döntés / állapot:** megerősítve; javítás a felhasználó döntése szerint (2. fázis vagy a refaktor után).
 
+## 1. fázis leletei (2026-12-02)
+
+Nyolc terület átnézése (motor, kiértékelés, párosítás és tervezet, figyelés és szabad helyek, szabályok és
+időjárás, adatfrissítés és import, felületi állapot, karbantartási fotó és frissítés), valamint a követelmény-
+nyomkövetés eredménye. A bizonyító tesztek a `tests/feltaras/` alatt vannak, `it.fails('HJ-xxx: …')` formában
+(a tesztsor zöld, amíg a hiba él; javításkor `it`-re vált). „Levezetés” jelölésnél a bizonyíték a kódsorok
+lépésenkénti végigkövetése (a felület időzítése node-ban nem tesztelhető).
+
+A „Javasolt fázis” oszlop javaslat: **2** = a refaktor előtt (súlyos, vagy a refaktoron kívüli kódban van),
+**3+** = a motor átalakítása közben vagy után (az átalakított kódban egyszerűbb), **5/6** = a felület, illetve a
+főfolyamat fázisában. A döntés a felhasználóé.
+
+| HJ | S | Terület | Röviden | Bizonyíték | Javasolt fázis |
+|---|---|---|---|---|---|
+| 003 | S1 | adatfrissítés | Hibás foglaláslekérdezés után üres foglaláslista: minden rögzített „hiányzik”, ütköző import, és ez a gyorsítótárba is kerül | teszt | 2 |
+| 004 | S1 | motor/gépóra-keret | Hosszú operációs kiesés repült időnek számít: utána a keret „újraindul”, a gépre korlátlanul tervez | teszt | 2 |
+| 005 | S1 | motor/gépóra-keret | A figyelmeztetéssel vállalt repülés nem számít a keretbe: túltervezés, repülés a várható karbantartásra | teszt | 2 |
+| 006 | S1 | karbantartási fotó | Flottán kívüli gép óráit egy betűben eltérő flottabeli géphez rendeli, és magától elmenti (kimaradt betű) | teszt (OCR) | 2 |
+| 007 | S1 | karbantartási fotó | Ugyanez „hasonló jel” cserével (Q–O, O–D, I–J, I–L) | teszt (OCR) | 2 |
+| 008 | S2 | motor/döntések | Az ajánlott „vállalom” válasz visszajátszva megdől, a dilemma visszajön: a munkafolyamat elakad | teszt | 2 |
+| 009 | S2 | motor/autoResolve | „Döntse el a rendszer” ugyanazt a megdőlő döntést ismétli 25-ször | teszt | 2 |
+| 010 | S2 | motor/standby | Standby után halasztott elmélet standbyként a tervben és a rögzítési listán marad | teszt | 3+ |
+| 011 | S2 | motor/fix ütközés | Be nem férő fix igény kiszorítja a másikat; az ajánlásokat követve mindkettő elvész | teszt | 3+ |
+| 012 | S2 | motor/limitek | A vállalt foglalás nem számít a limitekbe: a dilemma elhallgatja a valós túllépést | teszt | 2 (a 005-tel együtt) |
+| 013 | S2 | motor/standby | FlightLoggerbe került párosított repülés után a standby hamis üzenettel kiesik | teszt | 3+ |
+| 014 | S2 | motor/térkép | A térkép az áthelyezendő foglalás régi helyét kettős foglalásnak mutatja | teszt | 3+ |
+| 015 | S2 | párosítás | Rögzített igény hely szerint elviheti egy másik igény azonosítóval követett foglalását | teszt | 2 (a 001-gyel együtt) |
+| 016 | S2 | tervezet | A következő héten törölt átvett halasztás az újranyitáskor csendben visszakerül | teszt | 2 |
+| 017 | S2 | fizetett idő | Másik oktatóra átírt foglalás továbbra is az oktató fizetett idejébe számít | teszt | 2 |
+| 018 | S2 | párosítás | Kiküldött és elmentett, majd halasztott igény foglalása nem jelenik meg „még foglalt”-ként | teszt | 2 |
+| 019 | S2 | párosítás | Kiküldött, el nem mentett elmélet idegen termes foglaláshoz párosul, és ez végleges | teszt | 2 |
+| 020 | S2 | figyelés | Csapattagok egyenkénti javaslatánál a „Marad így” rosszul működik | teszt | 3+ |
+| 021 | S2 | figyelés/helyek | Napközben elmarad a visszahozási javaslat, a növendék eltűnik a „Van még hely?” listáról | teszt | 3+ |
+| 022 | S2 | figyelés | Eltérő briefingű FlightLogger-foglalást eltolt repülési idővel figyel (rossz idő jelzése elmarad) | teszt | 3+ |
+| 023 | S2 | helyek | Halasztott elmélet minden résztvevőjét kizárja a „van még hely” jelzésből | teszt | 3+ |
+| 024 | S2 | időjárás | Modellkeverésnél a zivatarkódok átlaga nem zivatarkód: elmarad a zivatarveszély | teszt | 2 |
+| 025 | S2 | limitek | A növendék más oktatóval repült ideje kimarad a növendéki limitekből | teszt | 2 |
+| 026 | S2 | adatfrissítés | Új növendék korábbi foglalásai 7 napig hiányoznak a limitekhez | teszt | 2 |
+| 027 | S2 | adatfrissítés | Lapozás közbeni változásnál ugyanaz a foglalás kétszer kerül a pillanatképbe | teszt | 2 |
+| 028 | S2 | import | Eltérő FlightLogger-időzónánál a felvitt foglalások eltolódnak, jelzés nélkül | teszt (a jelzés hiánya) | 2 |
+| 029 | S2 | felület/mentés | Bezáráskor az utolsó módosítás (és a fókuszban lévő megjegyzés) elveszhet | levezetés | 2 |
+| 030 | S2 | felület/döntések | Dupla kattintásra a visszavonás a következő döntést is törli | levezetés | 2 |
+| 031 | S2 | felület/autoResolve | Kétszeri gombnyomásra dupla automatikus döntés; hétváltás közben rossz hétre kerül | levezetés | 2 |
+| 032 | S2 | felület/hétváltás | Gyors kétszeri hétváltásnál a fejléc és a tervezet más hétről szól | levezetés (gyanú) | 2 |
+| 033 | S2 | felület/import | Import utáni visszatéréskor a frissítés elnyelődik, a tételek „felviendők” maradnak | levezetés | 2 |
+| 034 | S3 | motor/fix ütközés | Az ajánlás b-t tartaná meg, a tervezetben mégis a áll | teszt | 3+ |
+| 035 | S3 | motor/stabilitás | Újratervezéskor a stabilitás a motorpróbával eltolt kezdést hasonlítja | teszt | 3+ |
+| 036 | S3 | motor/gépóra-tartalék | Rögzített karbantartás után a tartalék-pont a régi keretből számol | teszt | 3+ |
+| 037 | S3 | helyek | Repülésre bizonytalan idejű helyet is kínál, a felület „repülhető időt” ír | teszt | 3+ |
+| 038 | S3 | figyelés/helyek | A „következő 2 nap” kétféle (naptári nap vs. 48 óra) | levezetés | 3+ |
+| 039 | S3 | figyelés | Kieső gépnél a csapatot más időre teszi, nem másik gépre | gyanú | 3+ |
+| 040 | S3 | limitek | Oktatói feladatszám-szabálynál a lerepült feladatok kétszer számítanak | teszt | 3+ |
+| 041 | S3 | limitek/szöveg | Kis túllépésnél „100 óra / 100 óra” üzenet | teszt | 3+ |
+| 042 | S3 | adatfrissítés | 429 után a futó kérések egyszerre próbálkoznak újra | teszt | 6 |
+| 043 | S3 | import-szkript | Mentés nélkül bezárt ablak után a tétel „mentve”, újraimportnál kimarad | levezetés (gyanú) | 6 |
+| 044 | S3 | felület/figyelés | Csak importba kiküldött igényű hét nem „figyelendő” | teszt | 5 |
+| 045 | S3 | felület/idővonal | Óraátállítás vasárnapján a foglalások egy órával elcsúszva látszanak | levezetés | 5 |
+| 046 | S3 | karbantartási fotó | Szerkesztés a visszaszámlálás alatt a biztos sorok mentését is leállítja | levezetés | 5 |
+| 047 | S3 | elvarratlan szál | NOV-07 (növendékenkénti briefing-idő) nincs megvalósítva | kódolvasás | döntés |
+| 048 | S3 | felület | A Figyelmeztetések képernyő az útvonal hiányzó előrejelzését nem listázza | kódolvasás | 5 |
+| 049 | S3 | súgó | A heti rutin a kézi mód gombját írja elő, az alap (automatikus) módban nincs ilyen | kódolvasás | 5 |
+| 050 | S3 | rögzítés | Rögzítés előtt nincs összevetés friss adattal (ADT-08 részben) | gyanú | 5 |
+| 051 | S4 | motor | Repülőtér nélkül az éjszakai feladat délelőttre is kerülhet | teszt | 3+ |
+| 052 | S4 | hálózat | Az engedélyezési lista az Open-Meteo felé bármely paramétert átenged | teszt | 6 |
+| 053 | S4 | motor/modell | Két figyelmeztetés-fajtát semmi nem állít elő (halott érték) | kódolvasás | 3 |
+| 054 | S4 | nyomkövetés | 14 követelmény jelöletlen, 31-nek nincs megjelölt tesztje | szkript | 3+ |
+
+### HJ-003 · S1 · adatfrissítés (main/data/refresh) · megerősítve
+**Mi a hiba:** ha a frissítésben a foglalások lekérdezése hibát ad (429 a próbálkozások után, 5xx, GraphQL-hiba), a
+pillanatképben a hét foglalásai helyett üres lista van. Az oktató egy hibasort lát, de a motor úgy dolgozik, mintha a
+FlightLoggerben nem volna foglalás. Minden rögzített, párosított igény „nincs meg a FlightLoggerben” lesz, a hét közbeni
+figyelés újratervezést vagy halasztást kínál, a gépek és az oktató szabadnak látszanak, így az import ütköző vagy dupla
+foglalást kínálhat. A hiányos csomag a heti gyorsítótárba is kerül, és a következő indításkor ez jelenik meg először.
+**Mikor jön elő:** a „Foglalások” rész hibája, miközben a gépek lekérdezése sikerül (a HJ-042 ezt valószínűbbé teszi).
+**Bizonyíték:** `tests/feltaras/adat-import.test.ts` – `it.fails('HJ-003: …')`.
+**Gyökérok:** `src/main/data/refresh.ts:377–383` (hibánál üres `bookings`, csak hibaszöveg), `src/main/ipc.ts:209–213` (a
+részleges csomag is a gyorsítótárba megy).
+**Érintett követelmény:** ADT-01, ADT-02, ADT-08, FLI-08, FLI-18
+**Javaslat:** a foglalások hibája ne legyen részleges siker: vagy az egész frissítés sikertelen (a régi adat marad), vagy
+a pillanatkép „hiányos foglalások” jelzést kap, amelyre a párosítás és az import nem dönt. Hiányos csomag ne kerüljön a
+gyorsítótárba.
+**Döntés / állapot:** megerősítve.
+
+### HJ-004 · S1 · motor/gépóra-keret (context) · megerősítve
+**Mi a hiba:** a gép kiesését jelző hosszú operációs foglalást a program repült időnek veszi a gépóra-keretben. Az oktató
+hamis figyelmeztetést kap („a kirepülhető keret a <kiesés kezdete>-kor kezdődő repülésnél elfogy … nem tervezek rá”), a
+program a kiesés kezdetére vetít karbantartást, utána pedig újraindultnak veszi a számlálót. A kiesés utáni repüléseket
+így semmi nem korlátozza: egy gépre, amelyben 1 tervezhető óra maradt, csütörtökön akárhány repülést tesz kizáró jelzés
+nélkül.
+**Mikor jön elő:** több napos operációs foglalás (kiesés) a kirepülhető idő megadásának napján vagy utána, amely hosszabb
+a maradék tervezhető óráknál (alap 40 órás keretnél kétnapos kiesés már elég).
+**Bizonyíték:** `tests/feltaras/motor-kiertekeles.test.ts` – két `it.fails('HJ-004: …')`; a kontroll kiesés nélkül kizáró
+`reserve` jelzést kap.
+**Gyökérok:** `src/core/engine/context.ts:455–456` (`#buildIndexes`: minden nem karbantartási gépfoglalás repülésként
+kerül a keretbe; a FlightLogger minden gépfoglaláshoz ad repülési időt), `maintenance.ts:86–96`, `context.ts:379`.
+**Érintett követelmény:** SZB-06, 7.2, 7.6
+**Javaslat:** a `LONG_BOOKING_MS` feletti operációs foglalás ne kerüljön a keretbe (ugyanaz a szabály, mint az
+`#indexExisting` kiesés-szabálya); a rövid operációs repülés maradjon.
+**Döntés / állapot:** megerősítve.
+
+### HJ-005 · S1 · motor/gépóra-keret (context, plan) · megerősítve
+**Mi a hiba:** a figyelmeztetés vállalásával elhelyezett repülés a mohó kör alatt nem számít a gép keretébe, ezért a motor
+a teljes keretet kiosztja a többi igénynek; a kör végén a vállalt repülés is a gépre kerül, és a keret túlcsordul. A
+próbán 3 óra repülés került a 2 tervezhető órára, dilemma nélkül; a motor saját repülése „Kézi felülbírálás” jelzést
+kapott, egy pedig pontosan a várható karbantartás kezdetére esett (SZB-20 tiltja).
+**Mikor jön elő:** `assign` döntés `acceptWarnings: true`-val, és a mohó kör ugyanarra a gépre más repülést is tesz.
+**Bizonyíték:** `tests/feltaras/motor-kiertekeles.test.ts` – `it.fails('HJ-005: …')`; két kontroll (döntés nélkül, illetve
+vállalás nélkül) zöld.
+**Gyökérok:** `context.ts:211–213` (a `#reserved` csak ütközésként számít), `context.ts:304–313` (a `#usage` csak a
+`#placements`-et járja be), `plan.ts:386–390` és `:938–942`. Közös gyökér a HJ-012-vel.
+**Érintett követelmény:** SZB-06, SZB-20, LIM-02
+**Javaslat:** a lefoglalt (vállalt) repülések számítsanak a keretbe és a limitekbe (HJ-012); a tiszta hely elvételét elég
+az ütközésvizsgálattal kizárni.
+**Döntés / állapot:** megerősítve.
+
+### HJ-006 · S1 · karbantartási fotó (lajstrom-illesztés) · megerősítve
+**Mi a hiba:** ha a képen egy flottán kívüli gép szerepel (a tesztben HA-DQE, 13 óra), és a flottában van egy betűben
+eltérő gép, amely nincs a képen (HA-DPE), a program a HA-DQE óráit HA-DPE-ként olvassa be, „egyezik” jellel, és 5 mp után
+magától elmenti. A HA-DPE gépóra-kerete így egy másik gép adatából áll össze.
+**Mikor jön elő:** a második (a flotta jeleire szűkített) olvasás kihagyja a flottán kívüli betűt, és a maradék egy
+flottabeli géphez illik, amely nincs a képen.
+**Bizonyíték:** `tests/feltaras/karbantartas-frissites.test.ts` – `it.fails('HJ-006: …')`, valódi helyi OCR-rel a szintetikus
+képen.
+**Gyökérok:** `src/core/maintenanceSheet/read.ts:367` (szűkített jelkészlet), `registration.ts:86–87` (egy kimaradt jel
+elfogadva), `read.ts:394–399` (a második olvasás találata egyedül is elfogadott).
+**Érintett követelmény:** ERF-04, SZB-06
+**Javaslat:** a szűkített olvasat csak megerősíthesse az elsőt; ha az első nem talált gépet vagy a kettő eltér, a sor
+„ellenőrizendő”. Magától csak két olvasattal megerősített, pontos lajstrom-találat mentődjön.
+**Döntés / állapot:** megerősítve.
+
+### HJ-007 · S1 · karbantartási fotó (lajstrom-illesztés) · megerősítve
+**Mi a hiba:** a hibátlanul olvasott, flottán kívüli HA-DQE-t a program a flottabeli HA-DOE-hoz rendeli, mert a Q–O
+cserét OCR-tévesztésnek veszi; a sor „egyezik”, és magától mentődik.
+**Mikor jön elő:** két lajstromjel csak egy betűpárban tér el, ahol mindkettő betű: O–D, O–Q, I–J, I–L (például HA-SKO és
+HA-SKD), és a flottabeli gép nincs a képen.
+**Bizonyíték:** `tests/feltaras/karbantartas-frissites.test.ts` – `it.fails('HJ-007: …')`, valódi helyi OCR-rel.
+**Gyökérok:** `registration.ts:31–36`, `:87` (betű–betű „hasonló jel” 0,4); `autoAccept.ts:45` csak a `status === 'ok'`-ot
+nézi, a lajstrom-illesztés pontosságát nem.
+**Érintett követelmény:** ERF-04, SZB-06
+**Javaslat:** nem pontos (távolság > 0) lajstrom-találat ne lehessen „ok”, vagy legalább ne mentődjön magától.
+**Döntés / állapot:** megerősítve.
+
+### HJ-008 · S2 · motor/döntések visszajátszása (plan) · megerősítve
+**Mi a hiba:** az oktató a figyelmeztetéses dilemmában az ajánlott „Foglalás …, a figyelmeztetés vállalásával” választ
+adja, erre „…egy korábbi döntés miatt ütközik a tervezett foglalással (oktató). A döntés megdőlt.” üzenetet kap, és
+ugyanaz a dilemma ugyanazzal az ajánlással jön vissza. A választ nem lehet elfogadni. Ugyanez érinti a verseny- és a
+csereválasztást, és a térképről választott helyet is.
+**Mikor jön elő:** a választott helyen azért nincs motorpróba, mert a gépen aznap korábban egy motor által tett repülés
+van, és a motorpróba 20 percébe egy korábbi döntés vagy meglévő foglalás esik.
+**Bizonyíték:** `tests/feltaras/motor-plan.test.ts` – `it.fails('HJ-008: …')`.
+**Gyökérok:** a döntés az 1. lépésben, a motor elhelyezései előtt kerül helyre (`plan.ts:376`, `withRunUp`), ezért saját
+motorpróbát kap; a `provisionalRunUp` (`context.ts:1264`) csak a többi elhelyezés motorpróbáját engedi el, ezért a
+`plan.ts:381` vagy `:394` megdönti.
+**Érintett követelmény:** TRV-06, TRV-08, 9.3, H08, H12
+**Javaslat:** a döntés saját motorpróbája is ideiglenes legyen az ellenőrzésben (a repülés kezdete és a mag-idő számít);
+a végleges idő a motorpróba-igazítással dőljön el.
+**Döntés / állapot:** megerősítve.
+
+### HJ-009 · S2 · motor/autoResolve · megerősítve
+**Mi a hiba:** a „többit döntse el a rendszer” gomb ugyanazt a megdőlő döntést ismétli a 25 körös korlátig: 25 egyforma
+automatikus döntés, mind megdől, és utána is marad automatikusan eldönthető dilemma.
+**Mikor jön elő:** amikor a verseny ajánlott helye a HJ-008 szerint visszajátszva megdől (a `randomWorld(29)` ilyen).
+**Bizonyíték:** `tests/feltaras/motor-plan.test.ts` – két `it.fails('HJ-009: …')`.
+**Gyökérok:** HJ-008, és az `autoResolve.ts:28–41` nem veszi észre, ha egy kör nem halad (megdőlt vagy már szereplő döntés).
+**Érintett követelmény:** 9.3, H13, TRV-08
+**Javaslat:** HJ-008 javítása; az `autoResolve` ne fűzzön újra már szereplő vagy az előző körben megdőlt döntést, és ilyenkor
+álljon le.
+**Döntés / állapot:** megerősítve.
+
+### HJ-010 · S2 · motor/standby és halasztás (plan) · megerősítve
+**Mi a hiba:** ha az oktató standby elméletet tesz egy repülés mellé, majd az elméletet halasztja, az elmélet a halasztottak
+között van, de standbyként a héten is a tervezetben és a rögzítési listában marad. Mellékesen: a motor helyet nem kapott
+elmélethez is ajánl standbyt, „az elmélet saját helye is megmarad” szöveggel.
+**Mikor jön elő:** a `defer` a `standby` döntés után áll a listában; a felületen a foglalatlan elmélet „Halasztás” gombja
+(`DraftView.tsx:908`, Dilemmák „nincs hely”) pont így fűzi.
+**Bizonyíték:** `tests/feltaras/motor-plan.test.ts` – két `it.fails('HJ-010: …')`; a fordított sorrend zöld.
+**Gyökérok:** `plan.ts:327–339` (a `defer` ág a korábbi standby-döntést nem veszi ki), `:356`; ajánlás: `plan.ts:1004–1014`.
+**Érintett követelmény:** SZB-15, TRV-12, TRV-17, H17
+**Javaslat:** a `defer` vegye ki az igény korábbi standby-döntését (H17 mintájára); standby-ajánlás csak elhelyezett
+elmélethez, vagy a szöveg igazodjon.
+**Döntés / állapot:** megerősítve.
+
+### HJ-011 · S2 · motor/fix időpontok ütközése (plan) · megerősítve
+**Mi a hiba:** két fix időpont ütközik, de az egyiket (a) sehogy sem lehet elhelyezni (például karbantartáson a gépe). A
+motor ekkor is kizárja a másikat (b), pedig b tisztán befér; a dilemma „a marad, b halasztódik”-ot ajánl, a „nincs hely”
+dilemma pedig a-nak is halasztást. Ha az oktató az ajánlásokat követi, mindkét foglalás elvész a hétről.
+**Mikor jön elő:** fix–fix ütközés, amelyben az azonosító szerint első igény más ok miatt nem helyezhető el.
+**Bizonyíték:** `tests/feltaras/motor-plan.test.ts` – két `it.fails('HJ-011: …')`.
+**Gyökérok:** `plan.ts:475` (a `blockedFromLoop.add(b.id)` feltétel nélkül), `:485`, `:494` (az ajánlás csak a súlyozott
+összeget nézi, a kizáró sértést nem).
+**Érintett követelmény:** 9.1, 9.2, TRV-05
+**Javaslat:** csak akkor legyen fix ütközés, ha mindkét fix hely elhelyezhető; különben a be nem férő kapja a „nincs hely”
+dilemmát, a másik rendesen elhelyeződik. Lásd még HJ-034.
+**Döntés / állapot:** megerősítve.
+
+### HJ-012 · S2 · motor/limitek és vállalt figyelmeztetés (plan, context) · megerősítve
+**Mi a hiba:** a vállalt figyelmeztetéses foglalás a motor tervezése közben nem számít a limitekbe, ezért egy másik igény
+figyelmeztetéses dilemmája elhallgatja azt a limit-túllépést, amely a vállalással valóban előállna (a példában a növendék
+aznapi 3. feladata 2-es limit mellett), és enyheként ajánlja.
+**Mikor jön elő:** vállalt (vagy kényszerített) foglalás mellett ugyanarra a napra vagy limitablakra további foglalás vagy
+dilemma.
+**Bizonyíték:** `tests/feltaras/motor-plan.test.ts` – `it.fails('HJ-012: …')`.
+**Gyökérok:** `plan.ts:386–390` (a vállalt foglalás csak lefoglalt időpont), `context.ts:693` (a `#rebuild` a lefoglaltakat
+kihagyja a limitnaplókból). Közös gyökér a HJ-005-tel.
+**Érintett követelmény:** LIM-02, 7.2, 8.4, TRV-05
+**Javaslat:** a lefoglalt foglalás a limitekben és a keretben is számítson (HJ-005-tel együtt javítandó).
+**Döntés / állapot:** megerősítve.
+
+### HJ-013 · S2 · motor/standby és FlightLogger (plan) · megerősítve
+**Mi a hiba:** miután az oktató felviszi a FlightLoggerbe a standbyhoz párosított repülést, a következő frissítés után a
+standby kiesik a tervből ezzel a hamis üzenettel: „a standby mellé párosított repülés már nincs a terven. A döntés
+megdőlt.” Új standby-ajánlás sem jön.
+**Mikor jön elő:** standby-döntés után a párosított repülés FlightLogger-foglalását a frissítés lehozza.
+**Bizonyíték:** `tests/feltaras/motor-plan.test.ts` – `it.fails('HJ-013: …')`.
+**Gyökérok:** `plan.ts:969` (a `pairedFlightOf` csak az elhelyezettek közt keres), `:297–301`, `:955`.
+**Érintett követelmény:** SZB-15, 9.4, 9.6, H06
+**Javaslat:** a párosított repülés idejét a FlightLogger-foglalás helyéből is vegye; az üzenet ne állítsa, hogy a repülés
+nincs a terven.
+**Döntés / állapot:** megerősítve.
+
+### HJ-014 · S2 · motor/időpont-térkép (explore) · megerősítve
+**Mi a hiba:** egy áthelyezendőnek jelölt FlightLogger-foglalás régi helyét a motor szabadnak veszi, a dilemmák
+időpont-térképe viszont „Kettős foglalás: oktató, gép” figyelmeztetéssel mutatja (a saját igény régi helyén még a
+növendéket is jelzi). A térkép mást mutat, mint a motor.
+**Mikor jön elő:** van tervbe tett áthelyezés, és az oktató megnyitja a térképet.
+**Bizonyíték:** `tests/feltaras/motor-plan.test.ts` – `it.fails('HJ-014: …')`.
+**Gyökérok:** `explore.ts:96` (a nyers pillanatkép, a `withoutSuperseded` nélkül), hívó: `DilemmaWizard.tsx:441`.
+**Érintett követelmény:** 9.2, 9.7, TRV-11, TRV-16
+**Javaslat:** az `ExploreInput` kapja meg a `supersededBookings`-t, és a `createSlotExplorer` alkalmazza a `withoutSuperseded`-et.
+**Döntés / állapot:** megerősítve.
+
+### HJ-015 · S2 · párosítás (bookingLink) · megerősítve
+**Mi a hiba:** egy azonosító nélkül rögzített igény a helyén talált foglalás alapján elviheti egy másik igény foglalását,
+amelyet az a foglalás azonosítója szerint követ. Az oktató rossz párosítást lát (más feladatú foglalás tartozik az
+igényhez), és a frissítés ezt véglegesen el is menti (FLI-18), így egy későbbi lemondás vagy áthelyezés a rossz foglalást
+érinti. Az eredmény az igény-azonosítók ábécérendjétől függ.
+**Mikor jön elő:** egy növendék két órája (L1, L2) helyet cserélt a FlightLoggerben; az egyik igény még azonosító nélkül
+rögzített, a másik azonosítóval, és az ábécében hátrébb van.
+**Bizonyíték:** `tests/feltaras/parositas-tervezet.test.ts` – `it.fails('HJ-015: …')`; fordított azonosító-sorrendben helyes.
+**Gyökérok:** `src/core/engine/bookingLink.ts:353–364` – egy cikluson belül, igényenként keres azonosító és hely szerint; a
+hely szerinti keresés a feladatot sem nézi. A HJ-001 rokona.
+**Érintett követelmény:** 9.6, FLI-18
+**Javaslat:** két menet: előbb minden rögzített igény az azonosítója szerint, utána a hely szerinti keresés; eltérő
+feladatú repülési foglalás ne kapjon igényt. A HJ-001-gyel együtt javítandó.
+**Döntés / állapot:** megerősítve.
+
+### HJ-016 · S2 · tervezet (syncDeferred) · megerősítve
+**Mi a hiba:** ha az oktató a következő héten törli az átvett halasztott igényt, vagy leveszi a növendéket a hétről, a hét
+következő megnyitásakor az igény csendben visszakerül, a motor újra betervezi, és felkerülhet a rögzítési listára is.
+**Mikor jön elő:** átvett halasztás törlése a következő héten, majd a hét újranyitása (a szinkron a hét betöltésekor és a
+háttérfigyelésben is fut).
+**Bizonyíték:** `tests/feltaras/parositas-tervezet.test.ts` – `it.fails('HJ-016: …')`.
+**Gyökérok:** `src/core/draft/weekPlan.ts:382` – minden hiányzó másolatot újra hozzáad; a tervezet nem jegyzi meg a
+szándékos törlést.
+**Érintett követelmény:** TRV-17, TRV-20, H07
+**Javaslat:** a törölt átvett másolat megjegyzése (azonosítólista), amelyet a `syncDeferred` nem hoz vissza; vagy a törlés
+az előző hét halasztását is lezárja.
+**Döntés / állapot:** megerősítve.
+
+### HJ-017 · S2 · fizetett idő (paidTime) · megerősítve
+**Mi a hiba:** ha a rögzített igény foglalását a FlightLoggerben átírják egy másik oktatóra (az azonosító marad), a program
+továbbra is az oktató fizetett idejébe számítja a repülést.
+**Mikor jön elő:** azonosító szerint párosított foglalás, amelynek az oktatója már más.
+**Bizonyíték:** `tests/feltaras/parositas-tervezet.test.ts` – `it.fails('HJ-017: …')` (a teljes `plan()` → `paidTime()` lánc).
+**Gyökérok:** `src/core/draft/paidTime.ts:152–157` – minden párosított foglalás beszámít, akkor is, ha más az oktatója.
+**Érintett követelmény:** U2, 9.6
+**Javaslat:** a párosított foglalás csak akkor számítson, ha az oktatója ő vagy üres; külön döntés, hogy a motor jelezze-e
+a más oktatóhoz került követett foglalást.
+**Döntés / állapot:** megerősítve.
+
+### HJ-018 · S2 · párosítás (bookingLink, halasztás) · megerősítve
+**Mi a hiba:** ha egy importba kiküldött és a FlightLoggerben elmentett igényt az oktató a frissítés előtt halaszt, a
+program nem jelzi, hogy a foglalás még megvan (feladat nélküli repülésnél és minden elméletnél). Az igény átmegy a
+következő hétre, a régi foglalás csendben megmarad: dupla foglalás.
+**Mikor jön elő:** kiküldött hely (FLI-08), még nincs átvéve, ezért nincs foglalás-azonosító, és az igény halasztott.
+**Bizonyíték:** `tests/feltaras/parositas-tervezet.test.ts` – `it.fails('HJ-018: …')` (üres `deferredStillBooked`).
+**Gyökérok:** `bookingLink.ts:403–408` – a 3. lépés csak a feladat szerint keres (elméletnél semmit); a kiküldött helyet
+csak a 2. lépés nézi, az pedig a halasztottat kihagyja (`:392`).
+**Érintett követelmény:** 9.6, FLI-08, TRV-17
+**Javaslat:** a 3. lépés a kiküldött helyen is keressen, a jövőbeli foglalásokra szűkítve.
+**Döntés / állapot:** megerősítve.
+
+### HJ-019 · S2 · párosítás (bookingLink, kiküldött elmélet) · megerősítve
+**Mi a hiba:** egy kiküldött, de a FlightLoggerben el nem mentett elmélet hozzápárosulhat az oktató ugyanott álló bármely
+termes foglalásához, más osztállyal vagy növendékkel is. A frissítés ezt rögzítettként átveszi (FLI-18), és onnantól az
+idegen foglalás azonosítóját követi; az oktató azt látja, hogy az elmélet „a FlightLoggerben” van, pedig nincs felvéve.
+**Mikor jön elő:** a kiküldött hely nem évül el (csak az átvétel törli); később ugyanabban a teremben, átfedő időben egy
+másik saját foglalás.
+**Bizonyíték:** `tests/feltaras/parositas-tervezet.test.ts` – `it.fails('HJ-019: …')`.
+**Gyökérok:** `bookingLink.ts:240–241` (elméletnél elég a saját foglalás), `:394` (kiküldött hely).
+**Érintett követelmény:** FLI-08, FLI-18, 9.6
+**Javaslat:** a kiküldött helyen az elméletnél kötelező legyen a résztvevő- vagy osztályegyezés; kézi mozgatásnál vagy
+újratervezésnél a kiküldött hely törlődjön.
+**Döntés / állapot:** megerősítve.
+
+### HJ-020 · S2 · figyelés (weekWatch, csapat) · megerősítve
+**Mi a hiba:** ha egy FlightLoggerben lévő csapat egyben sehol nem fér be, a tagok egyenként kapnak javaslatot. A 2–4. tag
+„Marad így” elutasítása nem marad meg (a javaslat visszajön), az 1. tagé viszont a csapattársak saját javaslatait is
+eltünteti.
+**Mikor jön elő:** közös briefing csapat, valamelyik tag helyén új akadály, és a csapat egyben nem fér be.
+**Bizonyíték:** `tests/feltaras/figyeles-helyek.test.ts` – `it.fails('HJ-020: …')`.
+**Gyökérok:** `src/core/engine/weekWatch.ts:404` (kivált tagnál kimarad az elutasítás vizsgálata), `:501` (csak az első tag
+azonosítójával néz), `:575–583`.
+**Érintett követelmény:** TRV-15, KBR-11, 9.7
+**Javaslat:** a kivált tag a saját elutasítását nézze; a csapatszintű elutasítás csak a csapatjavaslatra vonatkozzon.
+**Döntés / állapot:** megerősítve.
+
+### HJ-021 · S2 · figyelés és szabad helyek (visszahozás) · megerősítve
+**Mi a hiba:** napközben a halasztott igényre nem jön visszahozási javaslat, pedig a hét hátralévő része szabad és jó
+idejű; a „Van még hely?” listáról a növendék teljesen hiányzik.
+**Mikor jön elő:** ha a motor legjobb helye 2 órán belül kezdődne (például hétfő 12:00-kor 13:10-re tenné) – munkanap
+közben ez a tipikus eset.
+**Bizonyíték:** `tests/feltaras/figyeles-helyek.test.ts` – `it.fails('HJ-021: …')`.
+**Gyökérok:** `weekWatch.ts:615`, `openings.ts:208` – a próbaszámolás nem ismeri a 2 órás előfeltételt, 2 órán belüli helynél
+kihagyja az igényt, későbbit nem keres.
+**Érintett követelmény:** TRV-17, KIT-03, KIT-07, KIT-08, 9.7
+**Javaslat:** a visszahozási próba a 2 óra utáni legjobb helyre fusson (a figyelésben és a helykeresésben ugyanúgy).
+**Döntés / állapot:** megerősítve.
+
+### HJ-022 · S2 · figyelés (FlightLogger-foglalás ideje) · megerősítve
+**Mi a hiba:** a figyelés a FlightLogger-foglalást eltolt repülési idővel értékeli, ha a foglalás briefingje eltér az
+igényétől: a repülés idejére eső rossz időt nem jelzi, fordított eltérésnél téves riasztást adhat.
+**Mikor jön elő:** a foglalás más briefinggel van a FlightLoggerben, mint az igényben (ott átírták, vagy az igény briefingje
+a beállításokból vagy a feladatból igazodott).
+**Bizonyíték:** `tests/feltaras/figyeles-helyek.test.ts` – `it.fails('HJ-022: …')`; azonos briefingnél sürgős áthelyezést
+javasol.
+**Gyökérok:** `weekWatch.ts:301` (`keep: 'start'`), `context.ts:614–621` (`#runUpTimes` az igény briefingjéből számol).
+**Érintett követelmény:** TRV-15, TRV-22, 9.7
+**Javaslat:** a figyelt FlightLogger-foglalás pontosan a saját idejével kerüljön a tervbe, motorpróba-újraszámolás nélkül.
+**Döntés / állapot:** megerősítve.
+
+### HJ-023 · S2 · szabad helyek (watchCapacity) és felület · megerősítve
+**Mi a hiba:** egy halasztott elmélet minden résztvevőjét kizárja a „van még hely” jelzésből, pedig halasztott repülésük
+nincs, és a helykeresés talál nekik helyet; egy csoportos elmélet így egy egész osztályt eltüntet.
+**Mikor jön elő:** halasztott elmélet, amely 2 napon belül nem hozható vissza, vagy amelynek visszahozását elutasították.
+**Bizonyíték:** `tests/feltaras/figyeles-helyek.test.ts` – `it.fails('HJ-023: …')`.
+**Gyökérok:** `openings.ts:278–279` (minden halasztott igény növendéke), szemben a `findOpenings`-szal (`:122`); ugyanez a
+„Van még hely?” ablakban: `src/renderer/src/state.tsx:540–541`.
+**Érintett követelmény:** KIT-03, KIT-07
+**Javaslat:** a kizárás csak a nem elméleti halasztott igények növendékeire vonatkozzon (a motorban és a felületen is).
+**Döntés / állapot:** megerősítve.
+
+### HJ-024 · S2 · időjárás (modellkeverés) · megerősítve
+**Mi a hiba:** két modell is zivatart jelez az órára, a program mégsem jelöl zivatarveszélyt: nincs figyelmeztetés és
+pontkorlát. A keverés a WMO-kódot súlyozott mediánnal számolja, és pontos felezésnél két kód átlagát adja (95 és 99 → 97,
+96 és 99 → 98, 0 és 95 → 48 – egyik sem zivatarkód).
+**Mikor jön elő:** a modellek különböző zivatarkódot adnak (95, 96, 99 – a jégesős kódot Közép-Európában csak a DWD
+adja), és a súlyok pontosan felénél vált a sorrend (két modellnél gyakori); 1000 alatti CAPE mellett semmi sem pótolja.
+**Bizonyíték:** `tests/feltaras/szabalyok-idojaras.test.ts` – `it.fails('HJ-024: …')`.
+**Gyökérok:** `src/core/weather/blend.ts:110` (a kódra is `weightedMedian`), `:50–62` (felezésnél átlag).
+**Érintett követelmény:** H19, Q11, ADT-07, 7.4
+**Javaslat:** a kódnál ne legyen átlagolás (súlyozott többség, alsó medián, vagy külön „zivatar-e” szavazás).
+**Döntés / állapot:** megerősítve.
+
+### HJ-025 · S2 · limitek bemenete (context) · megerősítve
+**Mi a hiba:** a növendék más oktatóval lerepült ideje kimarad a növendéki repültidő-limitekből (napi 4 óra, éves 900 óra),
+így a terv figyelmeztetés és dilemma nélkül a limit fölé tehet egy repülést. Ugyanez a saját, már lerepült, de még el nem
+könyvelt mai repüléssel.
+**Mikor jön elő:** ha a pillanatképben van `studentFlights` (a trainings-lekérdezés sikerekor mindig), mert az csak a kulcs
+gazdájának óráit tartalmazza, a program pedig minden múltbeli foglalás repült idejét nullázza.
+**Bizonyíték:** `tests/feltaras/szabalyok-idojaras.test.ts` – `it.fails('HJ-025: …')` (3,5 + 1 óra a 4 órás limit mellett);
+`studentFlights` nélkül a túllépés megjelenik.
+**Gyökérok:** `src/core/engine/context.ts:267–272`.
+**Érintett követelmény:** LIM-03, LIM-06, 8.3, 8.4
+**Javaslat:** csak azokat a múltbeli foglalásokat nullázza, amelyekhez van időben átfedő repülés a `studentFlights`-ben.
+**Döntés / állapot:** megerősítve.
+
+### HJ-026 · S2 · adatfrissítés (korábbi foglalások gyorsítótára) · megerősítve
+**Mi a hiba:** új növendék hozzárendelése után legfeljebb 7 napig hiányoznak a növendék 28 napos visszatekintésbe eső,
+azóta nem módosított foglalásai, így a pihenő- és szolgálatiidő-limit kevesebbet számol, és a motor limitet sértő helyet
+javasolhat.
+**Mikor jön elő:** friss előzmény-gyorsítótár, és bővül a növendékek köre (vagy kulcscsere miatt más a nézőfelhasználó).
+**Bizonyíték:** `tests/feltaras/adat-import.test.ts` – `it.fails('HJ-026: …')`.
+**Gyökérok:** `src/main/data/refresh.ts:235–248` (a gyorsítótár a mentéskori körre szűrt), `:244`, `:253`.
+**Érintett követelmény:** H09, LIM-03, LIM-06
+**Javaslat:** a gyorsítótár tárolja a szűrés azonosítóit; új azonosítónál teljes letöltés (mint a `trainings`-nél).
+**Döntés / állapot:** megerősítve.
+
+### HJ-027 · S2 · adatfrissítés (lapozás) · megerősítve
+**Mi a hiba:** ha lapozás közben a FlightLoggerben új foglalás kerül a lista elejére, ugyanaz a foglalás két lapon is
+megjöhet, és kétszer kerül a pillanatképbe: kétszeres szolgálati idő, hamis limittúllépés, dupla fizetett idő.
+**Mikor jön elő:** 100-nál több foglalás a heti ablakban, és változás lapozás közben.
+**Bizonyíték:** `tests/feltaras/adat-import.test.ts` – `it.fails('HJ-027: …')`.
+**Gyökérok:** `src/main/net/flightLogger/client.ts:346–355` (`fetchAll` nem egyedít), `refresh.ts:380–381`, `:248`.
+**Érintett követelmény:** ADT-01, ADT-02, LIM-01..03
+**Javaslat:** azonosító szerinti egyedítés; a lapozás közbeni törlés ellen kisebb időablakok vagy elemszám-ellenőrzés.
+**Döntés / állapot:** megerősítve.
+
+### HJ-028 · S2 · import (időzóna) · gyanú (a jelzés hiánya megerősítve)
+**Mi a hiba:** az importcsomag és a szkript a repülőtér időzónájában írja az időt a FlightLogger ablakába, a FlightLogger
+viszont a kulcs tulajdonosának foglalási időzónája (`bookingTimeZone`) szerint értelmezheti. A program ezt le is kéri, de
+nem veti össze; eltérésnél minden felvitt foglalás 1–2 órával eltolódhat, jelzés nélkül.
+**Mikor jön elő:** a FlightLogger-profil időzónája eltér a repülőtérétől. Gyanú: hogy a webes ablak ezt használja-e, élőben
+nincs ellenőrizve.
+**Bizonyíték:** `tests/feltaras/adat-import.test.ts` – `it.fails('HJ-028: …')` (a jelzés hiánya).
+**Gyökérok:** `refresh.ts:189`, `:197` (csak a `viewer.id` kerül felhasználásra), `importBookings.ts:200–204`.
+**Érintett követelmény:** FLI-02, FLI-06, ALP-04
+**Javaslat:** eltérésnél figyelmeztetés a frissítéskor (és a felhasználó egyszeri élő ellenőrzése a FlightLoggerben).
+**Döntés / állapot:** gyanú; élő ellenőrzés kell.
+
+### HJ-029 · S2 · felület/mentés (state.tsx) · megerősítve (levezetés)
+**Mi a hiba:** ha az oktató megjegyzést ír egy foglaláshoz a Tervezeten, és a mezőből kilépés nélkül bezárja az
+alkalmazást, a megjegyzés elvész; ugyanígy minden módosítás, ha a bezárás 300 ms-on belül jön. Hétváltás után egy effekt
+`updatePlan`-je az előző hét függő mentését is törölheti. Hibaüzenet nincs.
+**Mikor jön elő:** megjegyzés, majd ⌘Q vagy ablakbezárás; bármely módosítás és 300 ms-on belüli bezárás.
+**Bizonyíték (levezetés):** `DraftView.tsx:779` (a megjegyzés csak `onBlur`-re kerül a tervbe); `state.tsx:367–381` (egy
+közös, elvethető 300 ms-os időzítő, hétre bontás nélkül); a `src` alatt nincs `beforeunload`/`pagehide`/`before-quit`
+kiürítés (ellenőrizve).
+**Érintett követelmény:** 4. fejezet (helyben tárolt tervezet), TRV-07, TRV-09
+**Javaslat:** hetenkénti függő mentés, amely hétváltáskor és bezáráskor azonnal kiíródik; a megjegyzés gépelés közben is
+(késleltetve) frissüljön.
+**Döntés / állapot:** megerősítve.
+
+### HJ-030 · S2 · felület/döntések visszavonása (DilemmaWizard) · megerősítve (levezetés)
+**Mi a hiba:** dupla kattintásra (vagy két gyors visszavonásra) a „visszavonás” a kiválasztott döntés mellett a mögötte
+állót is csendben törli; a „Megdőlt döntések törlése” régi terv indexeivel rossz döntést törölhet.
+**Mikor jön elő:** két kattintás, mielőtt az első előnézete (egy teljes tervezés) visszaér.
+**Bizonyíték (levezetés):** `DilemmaWizard.tsx:161–178` – az `undo(index)` egy `await` után index szerint töröl a közben
+megváltozott listából (ellenőrizve); `:180–183` – a `dropBroken` a megjelenített eredmény indexeivel szűr.
+**Érintett követelmény:** TRV-12, 9.3
+**Javaslat:** a törlés a döntés értékére hivatkozzon, ne indexre; futás alatt a link tiltva; a `dropBroken` csak friss
+eredményre fusson.
+**Döntés / állapot:** megerősítve.
+
+### HJ-031 · S2 · felület/„döntse el a rendszer” (state.tsx) · megerősítve (levezetés és motorpróba)
+**Mi a hiba:** kétszeri gombnyomásra (vagy közbeni kézi döntésre) ugyanazok az automatikus döntések kétszer kerülnek a
+listába: az oktató „Megdőlt döntések” hibalistát lát olyanokról, amelyeket nem ő hozott (a H13-as forgatókönyvben 6). Ha a
+számolás alatt hetet vált, az előző hét döntései a másik hétre kerülnek.
+**Mikor jön elő:** kétszeri kattintás, mielőtt az első futás visszaér (akár 25 tervezési kör), kézi döntés vagy hétváltás
+közben.
+**Bizonyíték:** `state.tsx:523–527` (a hívás pillanatának bemenetéből számol, őrzés nélkül fűz), a gomb nem tiltódik
+(`DilemmaWizard.tsx:135–137`, `:202`).
+**Érintett követelmény:** H13, 9.3, TRV-12
+**Javaslat:** futásjelző (a gomb tiltva), és hozzáfűzés csak akkor, ha a hét és a döntéslista azonos azzal, amire a
+számolás készült.
+**Döntés / állapot:** megerősítve.
+
+### HJ-032 · S2 · felület/hétváltás (state.tsx) · gyanú (levezetés)
+**Mi a hiba:** gyors, kétszeri hétváltásnál a fejléc az egyik hetet, a tervezet vagy az adat egy másikat mutathat; a
+módosítás a fejlécben látottól eltérő hét fájljába mentődhet, és a „Frissítés” nem segít.
+**Mikor jön elő:** dupla kattintás a „›” gombra, miközben a főfolyamat elfoglalt, és a két hét fájljai eltérő idő alatt
+töltődnek be.
+**Bizonyíték (levezetés):** `state.tsx:274–311` – a `loadWeek` négy egymás utáni IPC-hívást vár, majd sorszám nélkül
+állítja a tervet és az adatot (sorszám csak a `loadData`-ban van, `:233`); `weekTag.tsx:18–27`.
+**Érintett követelmény:** U7, H24
+**Javaslat:** a `loadWeek` saját sorszámmal, minden `await` után leáll, ha közben újabb hétváltás indult.
+**Döntés / állapot:** gyanú.
+
+### HJ-033 · S2 · felület/import utáni frissítés (state.tsx) · megerősítve (levezetés)
+**Mi a hiba:** automatikus módban, miután az oktató a FlightLoggerben elmentette az importált foglalásokat és visszatér, a
+tételek gyakran „felviendő” állapotban maradnak, és a „Mind a FlightLoggerbe” újra felkínálja őket: kettős felvitel
+veszélye, amit az FLI-08 épp kizárna.
+**Mikor jön elő:** mentés előtt egyszer visszanéz (ez frissítést indít), majd a mentés után 30 mp-en belül, vagy amíg az a
+frissítés fut, tér vissza.
+**Bizonyíték (levezetés):** `state.tsx:687–694` – a fókuszeseményt elveti, ha frissítés fut, vagy 30 mp-en belül volt;
+pótló frissítés nincs (`:709–719` csak 60 perc után és csak figyelendő hétnél, lásd HJ-044).
+**Érintett követelmény:** FLI-08, FLI-17
+**Javaslat:** az elnyelt eseményből késleltetett frissítés a korlát lejártakor, és a futó frissítés után még egy, amíg van
+nyitott importtétel.
+**Döntés / állapot:** megerősítve.
+
+### HJ-034 · S3 · motor/fix időpontok ütközése (plan) · megerősítve
+**Mi a hiba:** fix ütközésnél a dilemma b megtartását ajánlja (mert b helye a jobb), a tervezetben mégis a áll, b pedig
+foglalatlan; a „Miért ide?” és a foglalatlan lista félrevezető.
+**Bizonyíték:** `tests/feltaras/motor-plan.test.ts` – `it.fails('HJ-034: …')`.
+**Gyökérok:** `plan.ts:475` mindig b-t zárja ki, a `keepB` (`:485`) csak az ajánlást állítja.
+**Érintett követelmény:** 9.1, 9.3
+**Javaslat:** ha a `keepB` igaz, a kizárt igény a legyen (a HJ-011-gyel együtt).
+**Döntés / állapot:** megerősítve.
+
+### HJ-035 · S3 · motor/terv stabilitása (context) · megerősítve
+**Mi a hiba:** újratervezéskor a „terv stabilitása” a foglalás kezdetét (benne a motorpróbával) hasonlítja: ugyanaz a
+repülési idő 0,6, a motorpróbával korábbi viszont 1 pontot kap; a helyén maradás előnye elvész, a „Miért ide?” félrevezető.
+**Mikor jön elő:** van előző terv, és megváltozott, hogy a repülés a gép napi első repülése-e (vagy a briefing hossza).
+**Bizonyíték:** `tests/feltaras/motor-kiertekeles.test.ts` – `it.fails('HJ-035: …')`.
+**Gyökérok:** `context.ts:1387–1399` (`prevStart === t.startMs`).
+**Érintett követelmény:** 7.3, SZB-05
+**Javaslat:** repülésnél a repülés kezdete, elméletnél a kezdés legyen az összevetés alapja.
+**Döntés / állapot:** megerősítve.
+
+### HJ-036 · S3 · motor/gépóra-tartalék (context, maintenance) · megerősítve
+**Mi a hiba:** a FlightLoggerben rögzített (50/100/200 órás) karbantartás után a „gépóra-tartalék” részpontja a régi,
+elfogyott keretből számol, így a frissen karbantartott gép 0 pontot kap, és a motor másik gépet választ (a vetített
+karbantartás utáni repülés viszont 1-et kap).
+**Bizonyíték:** `tests/feltaras/motor-kiertekeles.test.ts` – `it.fails('HJ-036: …')`.
+**Gyökérok:** `maintenance.ts:85` (rögzített karbantartásnál nincs ablak), `context.ts:379–380`.
+**Érintett követelmény:** SZB-06, 7.6, Q8, A9
+**Javaslat:** a vetítés a rögzített karbantartás végét is adja vissza, és utána 1 legyen a részpont.
+**Döntés / állapot:** megerősítve.
+
+### HJ-037 · S3 · szabad helyek (openings) · megerősítve
+**Mi a hiba:** a helykeresés és a „van még hely” jelzés repülésre bizonytalan vagy ismeretlen idejű helyet is kínál, a
+visszahozás viszont ugyanezért nem javasol; az Indítópult szerint „férne be repülés”, a „Van még hely?” ablak szerint
+„repülésnél repülhető időben”, és egyik sem igaz.
+**Bizonyíték:** `tests/feltaras/figyeles-helyek.test.ts` – `it.fails('HJ-037: …')`.
+**Gyökérok:** `openings.ts:186–187` (csak a nem repülhetőt zárja ki), szemben a `weekWatch.ts:619`-cel.
+**Érintett követelmény:** KIT-01, KIT-07, KIT-08
+**Javaslat:** repülésnél csak a repülhető hely számítson; ha az ismeretlen idő szándékos, a koncepció és a felületi szöveg
+mondja ki.
+**Döntés / állapot:** megerősítve.
+
+### HJ-038 · S3 · figyelés és szabad helyek (időtáv) · megerősítve (levezetés)
+**Mi a hiba:** a „következő 2 nap” kétféleképpen számít: a visszahozás naptári napokban (akár kb. 72 óra), a „van még hely”
+gördülő 48 órában; óraátállítás hetén a 48 óra nem is 2 nap.
+**Bizonyíték (levezetés):** `weekWatch.ts:617` (`leadDays` naptári), `openings.ts:168` (`nowMs + days × 24 óra`).
+**Érintett követelmény:** KIT-07, 7.4
+**Javaslat:** egységes időtáv naptári napokban, a `zoned.ts` segédfüggvényeivel.
+**Döntés / állapot:** megerősítve.
+
+### HJ-039 · S3 · figyelés (csapat áthelyezése) · gyanú
+**Mi a hiba:** ha a csapat gépe kiesik, a figyelés nem javasolhatja ugyanazt a kezdést egy másik gépen, hanem más időre
+teszi a csapatot (minden növendéket értesíteni kell).
+**Bizonyíték:** `weekWatch.ts:525` – minden azonos kezdésű jelöltet kizár, géptől függetlenül (az egyéni ág a gépet is
+nézi, `:233`). Nincs igazolva, hogy a másik gépen azonos kezdéssel tiszta lenne.
+**Érintett követelmény:** TRV-15, KBR-11
+**Javaslat:** a szűrő csak a mostani kezdés és a mostani gépek együttesét zárja ki.
+**Döntés / állapot:** gyanú.
+
+### HJ-040 · S3 · limitek bemenete (oktatói feladatszám) · megerősítve
+**Mi a hiba:** az oktató már lerepült feladatai kétszer számítanak a feladatszám-limitben (hamis túllépés, a terv
+dilemmára vagy más napra tolódik).
+**Mikor jön elő:** csak ha a felhasználó oktatói `taskCount` szabályt vesz fel (alapból nincs), hét közbeni
+újratervezéskor.
+**Bizonyíték:** `tests/feltaras/szabalyok-idojaras.test.ts` – `it.fails('HJ-040: …')` („5 db / 3 db” 2 lerepült + 1 tervezett).
+**Gyökérok:** `context.ts:501` (`instructorFlights` feladatként), `:511` (a múltbeli foglalás feladata is igaz marad).
+**Érintett követelmény:** LIM-01, LIM-06
+**Javaslat:** a két ágat egységesen: egy repülés egyszer számítson feladatnak.
+**Döntés / állapot:** megerősítve.
+
+### HJ-041 · S3 · limitek szövege (labels) · megerősítve
+**Mi a hiba:** kis túllépésnél az üzenet önellentmondó: „Limit túllépés – …: 100 óra / 100 óra”, pihenőnél „12 óra pihenő,
+legalább 12 óra kell”.
+**Mikor jön elő:** 3 percnél kisebb túllépés vagy hiány (a perces pontosságú múltbeli block time mellett reális).
+**Bizonyíték:** `tests/feltaras/szabalyok-idojaras.test.ts` – `it.fails('HJ-041: …')`.
+**Gyökérok:** `src/core/limits/labels.ts:32` (tizedórára kerekít).
+**Érintett követelmény:** H23, 8.4
+**Javaslat:** túllépésnél óra:perc, vagy kerekítés a túllépés (pihenőnél a hiány) irányába.
+**Döntés / állapot:** megerősítve.
+
+### HJ-042 · S3 · adatfrissítés (429 kezelése) · megerősítve
+**Mi a hiba:** az első 429 után a már futó (legfeljebb 3) kérés a közös várakozás végén egyszerre próbálkozik újra, újabb
+429-eket kap, és egy rész kimaradhat (a HJ-003 egyik kiváltója).
+**Bizonyíték:** `tests/feltaras/adat-import.test.ts` – `it.fails('HJ-042: …')`.
+**Gyökérok:** `client.ts:182–184` (csak az új helyfoglalást korlátozza), `:268–276`.
+**Érintett követelmény:** ADT-01..05
+**Javaslat:** 429 után az újrapróbálás is a sorba álljon, egyesével.
+**Döntés / állapot:** megerősítve.
+
+### HJ-043 · S3 · import-szkript (Tampermonkey) · gyanú (levezetés)
+**Mi a hiba:** ha az oktató megnyomja a Create gombot, a FlightLogger hibát jelez, és az ablakot mentés nélkül bezárja, a
+szkript a tételt „mentve”-nek jelöli; az újra bemásolt csomagból kihagyja, és kézi „Vissza” nélkül elakad.
+**Bizonyíték (levezetés):** `tools/tampermonkey/flightlogger-import.user.js:1018` (bármely Create-kattintás), `:987–995`
+(bezáráskor „created”), `:1000–1002`, `:286` (újraimportnál kihagyja).
+**Érintett követelmény:** FLI-06, FLI-07, FLI-08
+**Javaslat:** „mentve” csak akkor, ha új foglalásblokk jelent meg; különben „ellenőrizendő”, amelyet az újraimport visszaállít.
+**Döntés / állapot:** gyanú (élő ellenőrzés a FlightLoggerben).
+
+### HJ-044 · S3 · felület/figyelendő hét (planInput) · megerősítve
+**Mi a hiba:** ha egy hét igényei csak az importcsomaggal mentek ki a FlightLoggerbe (elmélet, feladat nélküli repülés), a
+program az órás háttérfrissítésnél és a másik hét figyelésénél nem tekinti figyelendőnek; a felvitt foglalások csak kézi
+frissítéssel válnak rögzítetté.
+**Bizonyíték:** `tests/feltaras/felulet-allapot.test.ts` – `it.fails('HJ-044: …')`.
+**Gyökérok:** `src/renderer/src/planInput.ts:92–100` (nem nézi az `exportedSlots`-ot); hívók: `state.tsx:643`, `:714`.
+**Érintett követelmény:** FLI-08, TRV-15
+**Javaslat:** a `hasWatchable` vegye figyelembe a nem üres `exportedSlots`-ot.
+**Döntés / állapot:** megerősítve.
+
+### HJ-045 · S3 · felület/idővonal (DraftView, DST) · megerősítve (levezetés)
+**Mi a hiba:** az óraátállítás vasárnapján a Tervezet napi idővonalán minden foglalás egy órával elcsúszva látszik az
+óraskálához és az időjárássávhoz képest (márciusban korábbra, októberben későbbre); a buborék szövege helyes.
+**Bizonyíték (levezetés):** `DraftView.tsx:114–115`, `:151`, `:341` – a hely a helyi éjfél óta eltelt valós percekből
+számolódik, a skála helyi órákat feltételez.
+**Érintett követelmény:** 9.5
+**Javaslat:** a helyzet a helyi percből (`localParts`) számolódjon.
+**Döntés / állapot:** megerősítve.
+
+### HJ-046 · S3 · karbantartási fotó (magától mentés, felület) · megerősítve (levezetés)
+**Mi a hiba:** ha az oktató a visszaszámlálás alatt egy ellenőrizendő sort szerkeszt (ahogy a kártya kéri), a lebegő
+értesítés szó nélkül eltűnik, és a biztos sorok sem mentődnek. Enyhítés: az ERF-05 ezeket a gépeket továbbra is bekéri.
+**Bizonyíték (levezetés):** `aircraftHoursCard.tsx:445`, `:456` (`stopCountdown()`), `:208`.
+**Érintett követelmény:** ERF-04
+**Javaslat:** szerkesztéskor a biztos sorok mentődjenek külön, vagy az értesítés váltson „Megállítva – mentsd a kártyán” állapotra.
+**Döntés / állapot:** megerősítve.
+
+### HJ-047 · S3 · elvarratlan szál (NOV-07) · megerősítve
+**Mi a hiba:** a koncepció szerint növendékenként megadható a briefing preferált időtartama (NOV-07, MVP), de a növendék
+beállításai között ilyen mező nincs; a briefing a feladatból, a globális alapértékből vagy igényenként kézzel jön. A
+`tests/core/config/operations.test.ts` „…(NOV-07, NOV-08, NOV-12)” tesztje a briefinget nem vizsgálja, így a nyomkövetés
+tévesen lefedettnek mutatja.
+**Bizonyíték:** `src/core/config/schema.ts` – a `student` objektumban nincs briefing-mező.
+**Érintett követelmény:** NOV-07
+**Javaslat:** dönteni kell: megvalósítás (növendéki alapérték a feladat nélküli igény briefingjéhez), vagy a koncepcióban
+„Elvetve: a feladat és a kézi megadás lefedi”.
+**Döntés / állapot:** a felhasználó döntése.
+
+### HJ-048 · S3 · felület/Figyelmeztetések képernyő · megerősítve
+**Mi a hiba:** a képernyő a javaslatok figyelmeztetéseit négy csoportba gyűjti, de a javaslathoz tartozó `missingData`
+(„Nincs előrejelzés az útvonal repülőterére: …”) egyikbe sem kerül, ezért ott nem látszik.
+**Bizonyíték:** `src/renderer/src/screens/WarningsScreen.tsx:14–17`, `src/core/engine/context.ts:1315`.
+**Érintett követelmény:** SZB-19, A6
+**Javaslat:** a „Hiányzó adat” csoport a `missingData`-t is gyűjtse (vagy egy „egyéb” csoport mindent).
+**Döntés / állapot:** megerősítve.
+
+### HJ-049 · S3 · súgó (heti rutin) · megerősítve
+**Mi a hiba:** a súgó „Heti rutin” pontja szerint a rögzítés „tételenként »rögzítettnek jelölöm«”; az alap, automatikus
+importmódban (FLI-17) ilyen gomb nincs, csak kézi módban.
+**Bizonyíték:** `src/renderer/src/help/helpContent.ts:912`; `RecordingList.tsx:499` (`actions: manual ? … : …`).
+**Érintett követelmény:** FLI-17
+**Javaslat:** „Rögzítés a FlightLoggerben: importtal (alap); kézi módban tételenként »rögzítettnek jelölöm«”.
+**Döntés / állapot:** megerősítve.
+
+### HJ-050 · S3 · rögzítés (ADT-08) · gyanú
+**Mi a hiba:** az ADT-08 szerint rögzítés előtt a program összeveti a tervet a FlightLogger friss állapotával. A rögzítési
+lista a legutóbbi frissítéssel veti össze; az import megkezdése előtt nincs sem automatikus frissítés, sem figyelmeztetés
+régi adatra (a felület csak az utolsó frissítés idejét mutatja, ALP-08).
+**Bizonyíték:** `RecordingList.tsx` – a szövegek „a legutóbbi frissítés szerint”; frissítés csak az import után van (FLI-08).
+A felületi bejárás erősítse meg.
+**Érintett követelmény:** ADT-08, ALP-08
+**Javaslat:** az import megnyitásakor, ha az adat X percnél régebbi, frissítés vagy jól látható figyelmeztetés.
+**Döntés / állapot:** gyanú.
+
+### HJ-051 · S4 · motor/éjszakai feladat repülőtér nélkül (context) · megerősítve
+**Mi a hiba:** ha nincs megadva repülőtér (főleg az első beállítás előtt), az éjszakai feladat szó nélkül délelőttre is
+kerülhet; a nappali ugyanilyenkor kizáró jelzést kap (H03).
+**Bizonyíték:** `tests/feltaras/motor-kiertekeles.test.ts` – `it.fails('HJ-051: …')`.
+**Gyökérok:** `context.ts:1247–1252` (szürkületi adat nélkül kimarad az ellenőrzés).
+**Érintett követelmény:** SZB-12, H03
+**Javaslat:** ismeretlen szürkületnél `night` kizáró jelzés.
+**Döntés / állapot:** megerősítve.
+
+### HJ-052 · S4 · hálózat (allowedFetch, ALP-02) · megerősítve
+**Mi a hiba:** az engedélyezési lista az Open-Meteo felé tetszőleges lekérdezési paramétert átenged; a CLAUDE.md 5. pontját
+(csak koordináta, időablak, modellnév) csak a hívó tartja be, a kapu nem. Jelenleg nincs szivárgás.
+**Bizonyíték:** `tests/feltaras/adat-import.test.ts` – `it.fails('HJ-052: …')`; a METAR-kérés idegen paraméterrel megáll.
+**Gyökérok:** `src/main/net/allowedFetch.ts:67–73` (nincs `queryParams` szabály).
+**Érintett követelmény:** ALP-02
+**Javaslat:** `queryParams` minta az `openMeteo.ts` által használt paraméterekre.
+**Döntés / állapot:** megerősítve.
+
+### HJ-053 · S4 · motor/model (halott értékek) · megerősítve
+**Mi a hiba:** a `blockedPeriod` és a `bookingBlockedByFlightLogger` figyelmeztetés-fajtát semmi nem állítja elő (a tiltott
+időszak kizáró kód lett). A `lowAttendance` dilemma és a `minClassAttendancePct` az SZB-09 („2. kör”) előkészítése, maradhat.
+**Bizonyíték:** `src/core/model/planning.ts` `WarningKind`; előállító nincs a `src/` alatt.
+**Javaslat:** a 3. fázisban törölni (viselkedést nem változtat).
+**Döntés / állapot:** megerősítve.
+
+### HJ-054 · S4 · követelmény-nyomkövetés · megerősítve
+**Mi a hiba:** 14 MVP-követelmény meg van valósítva, de az azonosítója a kódban nem szerepel (ALP-01, ALP-04, FLI-06,
+FLI-07, FLI-10, FLI-13, FLI-15, FLI-16, KIT-02, LIM-04, SZB-07, SZB-18, TRV-05, TRV-11); 31-nek nincs megjelölt tesztje.
+Ezek közül a motor szempontjából fontosak: LIM-03, LIM-06, SZB-03, TRV-03, ADT-06, ALP-08, KIT-06, TRV-18.
+**Bizonyíték:** `bash .claude/skills/fb-szalak/kovetes.sh --csak-hianyos`.
+**Javaslat:** az azonosítók a megvalósító kódba és a meglévő tesztek nevébe; a motorbelieknek célzott teszt (a 3. fázis
+szakaszonkénti tesztjeivel együtt).
+**Döntés / állapot:** megerősítve.
+
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
 A `bash .claude/skills/fb-szalak/kovetes.sh --csak-hianyos` szerint ezekre az MVP-követelményekre a kód (`src/`,
 `tools/`) nem hivatkozik, és egy részükre teszt sem. Lehet, hogy meg vannak valósítva, csak az azonosító hiányzik
-mellőlük; ezt a `/fb-szalak` dönti el tételenként, és a valódi hiányok HJ-bejegyzést kapnak.
+mellőlük; ezt a `/fb-szalak` döntötte el tételenként (2026-12-02); a valódi hiányok HJ-bejegyzést kaptak.
 
 | Azonosító | Röviden | Teszt hivatkozik? | Besorolás |
 |---|---|---|---|
-| ADT-08 | Rögzítés előtt összeveti a tervet a FlightLogger friss állapotával | nem | ellenőrizendő |
-| ALP-01 | Különálló, helyben futó alkalmazás | nem | ellenőrizendő (valószínűleg csak jelöletlen) |
-| ALP-04 | A foglalásokat az oktató rögzíti | nem | ellenőrizendő (valószínűleg csak jelöletlen) |
-| FLI-06 | „Foglalás megkezdése”: a szkript a FlightLogger saját ablakát tölti ki | nem | ellenőrizendő (a szkriptben) |
-| FLI-07 | Amit a szkript nem tud egyértelműen kitölteni, azt mentés előtt jelzi | nem | ellenőrizendő (a szkriptben) |
-| FLI-10 | A csomag és a lista csak a vágólapon és a böngésző helyi tárában | nem | ellenőrizendő |
-| FLI-13 | Az igény űrlapján a tervezéshez szükséges mezők kiemelve | nem | ellenőrizendő |
-| FLI-15 | A tervbe tett lemondás is importálható | igen | ellenőrizendő |
-| FLI-16 | A naptár oktatói sorában egy foglalásra kattintva … | nem | ellenőrizendő |
-| KIT-02 | A lista növendék, azon belül feladat szerint választható | igen | ellenőrizendő |
-| LIM-04 | Pihenőidő ellenőrzése oktatónál és növendéknél | nem | ellenőrizendő |
-| NOV-07 | Növendékenként megadható a briefing preferált időtartama | igen | ellenőrizendő |
-| SZB-07 | Szimulátor is foglalható, az időjárás nem korlátozza | igen | ellenőrizendő |
-| SZB-18 | Lehetőleg olyan gépekre tesz, amelyek aznap már repülnek | igen | ellenőrizendő |
-| TRV-05 | Minden dilemmához ajánlás és pro-kontra érvek | nem | ellenőrizendő (valószínűleg csak jelöletlen) |
-| TRV-11 | Mozgatáskor azonnal újraellenőrzi a feltételeket | nem | ellenőrizendő |
+| ADT-08 | Rögzítés előtt összeveti a tervet a FlightLogger friss állapotával | nem | részben megvan → HJ-050 |
+| ALP-01 | Különálló, helyben futó alkalmazás | nem | megvan, jelöletlen → HJ-054 |
+| ALP-04 | A foglalásokat az oktató rögzíti | nem | megvan, jelöletlen → HJ-054 |
+| FLI-06 | „Foglalás megkezdése”: a szkript a FlightLogger saját ablakát tölti ki | nem | megvan (szkript), jelöletlen → HJ-054 |
+| FLI-07 | Amit a szkript nem tud egyértelműen kitölteni, azt mentés előtt jelzi | nem | megvan (szkript), jelöletlen → HJ-054 |
+| FLI-10 | A csomag és a lista csak a vágólapon és a böngésző helyi tárában | nem | megvan (szkript), jelöletlen → HJ-054 |
+| FLI-13 | Az igény űrlapján a tervezéshez szükséges mezők kiemelve | nem | megvan (`flOnly.tsx`), jelöletlen → HJ-054 |
+| FLI-15 | A tervbe tett lemondás is importálható | igen | megvan (szkript), jelöletlen → HJ-054 |
+| FLI-16 | A naptár oktatói sorában egy foglalásra kattintva … | nem | megvan (szkript), jelöletlen → HJ-054 |
+| KIT-02 | A lista növendék, azon belül feladat szerint választható | igen | megvan, jelöletlen → HJ-054 |
+| LIM-04 | Pihenőidő ellenőrzése oktatónál és növendéknél | nem | megvan (pihenő-szabályok), jelöletlen → HJ-054 |
+| NOV-07 | Növendékenként megadható a briefing preferált időtartama | igen | **hiányzik** → HJ-047 |
+| SZB-07 | Szimulátor is foglalható, az időjárás nem korlátozza | igen | megvan (`badWeatherFit`), jelöletlen → HJ-054 |
+| SZB-18 | Lehetőleg olyan gépekre tesz, amelyek aznap már repülnek | igen | megvan (`avoidFirstFlight`), jelöletlen → HJ-054 |
+| TRV-05 | Minden dilemmához ajánlás és pro-kontra érvek | nem | megvan, jelöletlen → HJ-054 |
+| TRV-11 | Mozgatáskor azonnal újraellenőrzi a feltételeket | nem | megvan (próbaterv), jelöletlen → HJ-054 |
 
 Szándékosan későbbre tett vagy elvetett, ezért nem hiány: ADT-09, ERF-06, LIM-07, NOV-09, NOV-10, NOV-11, TRV-13.
 További 31 követelményre van kód, de nincs teszt; a listát a szkript adja.

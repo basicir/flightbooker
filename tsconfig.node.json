@@ -25,6 +25,8 @@
     "src/renderer/src/help/*.ts",
     "src/renderer/src/openingsSession.ts",
     "src/renderer/src/recordingState.ts",
+    "src/renderer/src/planInput.ts",
+    "src/renderer/src/progress.ts",
     "src/shared/**/*"
   ]
 }

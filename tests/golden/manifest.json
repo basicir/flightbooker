@@ -1682,6 +1682,101 @@
     "b19535674108522a": "d43d6a41be53c4b3"
    }
   },
+  "tests/feltaras/felulet-allapot.test.ts": {
+   "draft/weekPlan.createWeekPlan": {
+    "dba8cc23053b04f0": "2d8ececb43d00f5f"
+   },
+   "draft/weekPlan.markExported": {
+    "39de2f69c180f6b0": "3331e622c929946d"
+   }
+  },
+  "tests/feltaras/figyeles-helyek.test.ts": {
+   "draft/weekPlan.defaultFlightRequest": {
+    "70ebd53e57924dfa": "3ab876b469be865a",
+    "8041490120b6044f": "473d585cb6fc781b",
+    "95c9cba73a49bc97": "845d94e51636fae4",
+    "98d3b75fda3be41c": "0fb73e9121a5a095",
+    "baa3864185b70b10": "a6edc342f704d070"
+   },
+   "engine/openings.watchWithCapacity": {
+    "1308c0ef6e028dfe": "051233e3723349e9",
+    "6c8f42efbd71c03d": "3aad666ffaa815d3"
+   },
+   "engine/plan.plan": {
+    "7413d53cad7e9d71": "fa6f4d1d3dad333f",
+    "80c1da2d37e80e02": "f73462a801e70f1b",
+    "95cf99d00c0fcd43": "c6a356e049186440",
+    "a8ff9060132eda3a": "1773a9b7da1c6da5",
+    "c8f8bcd4153048c3": "8f911f10e7322db5",
+    "e770f394a99a41a5": "a931385b5ca61ab3",
+    "ee552c7a0ef3d6cc": "39901574478aa3b9"
+   },
+   "engine/trial.withRequests": {
+    "093204188f46db05": "9d02fa39adbc92aa",
+    "0a5da65fb1673c76": "03d808927980f105",
+    "8642f4fc414bad00": "f23d63960440ca94",
+    "d1ca95e45a6a7918": "0353a92170e6c7f7",
+    "fa36fd7c61d7701f": "b825c18fe28a773b"
+   },
+   "engine/weekWatch.watchWeek": {
+    "3778f21f37c0118a": "fda20597e310a6b8",
+    "43fa2add52d9c8e0": "fda20597e310a6b8",
+    "6a6c9ab407e5776d": "716ce5e05e7425ba",
+    "b667e8a65e45f521": "716ce5e05e7425ba",
+    "cb2dc7d44a2d6ce7": "1f53c0c110e74591",
+    "ee2d320d3e4c288e": "745e12e0f639a9e9"
+   }
+  },
+  "tests/feltaras/motor-kiertekeles.test.ts": {
+   "engine/plan.plan": {
+    "7dc04ad38c55e89a": "ec2bce4ade8c26b2",
+    "e00ca94422b3065f": "a147fd7c62c6117a",
+    "f2f59b1455012689": "c21673978ccde03d"
+   }
+  },
+  "tests/feltaras/motor-plan.test.ts": {
+   "engine/autoResolve.autoResolveDecisions": {
+    "4999f9fc37eda0ee": "d199305e2fbd5e8c"
+   },
+   "engine/plan.plan": {
+    "1b151ded06467e20": "bc98b6fe0b937df1",
+    "216309089fa66294": "daa9b6bc0d95cb98",
+    "3b7328e327332894": "ee6da94c8a5f2a20",
+    "45da2dcbacb888dc": "8da4985531e46d25",
+    "473d29ca26b216cc": "e9de26953dbfdc7b",
+    "4b5b66ba66d15272": "0f7c9665120b2cda",
+    "4bb266cbbad2d740": "10c659d47b17206e",
+    "4fe970f80544c98b": "354e9379d5e314f5",
+    "62dea8871f0d1d11": "8b3ad4348787842b",
+    "7b401f25cf6e0f13": "d5d896e25b524878",
+    "ae90bdc5f1e43be1": "4e1a8b650ef620ff",
+    "b733fddb2402f239": "d5ce6574555e1d84",
+    "ba4250518068ea11": "cfb5e90585c140ee",
+    "dd8287b9f0bf6da4": "8da4985531e46d25"
+   }
+  },
+  "tests/feltaras/parositas-tervezet.test.ts": {
+   "draft/weekPlan.createWeekPlan": {
+    "2417938931713f5b": "75d4aebfb8c70f64",
+    "f39e58b6c1553314": "7c099d5aed895ff2"
+   },
+   "draft/weekPlan.removeRequest": {
+    "a923da685f512797": "9033cb292a640520"
+   },
+   "draft/weekPlan.syncDeferred": {
+    "65a75e1a48dd2d6b": "75d4aebfb8c70f64"
+   },
+   "engine/plan.plan": {
+    "b5efbce3bc21420d": "9eb3e6a022d60b55"
+   }
+  },
+  "tests/feltaras/szabalyok-idojaras.test.ts": {
+   "engine/plan.plan": {
+    "3b3e94a25bd11766": "f9f286e07887d324",
+    "8bb6166c7ab5371a": "bdc3f62d88675f12",
+    "aa817b9e9cb3441c": "7e1f1538a08c6084"
+   }
+  },
   "tests/main/planStore.test.ts": {
    "draft/weekPlan.createWeekPlan": {
     "c87eae54c7f849b3": "23d0dd1fecfc916e"

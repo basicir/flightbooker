@@ -100,6 +100,10 @@ Sorrend a kockázat szerint:
 Eszközök: `/fb-hibavadaszat <terület>`, `/fb-szalak`, `/fb-ux`. Minden megerősített hiba bizonyító tesztet kap
 `it.fails('HJ-xxx: …')` formában (a tesztsor zöld marad, amíg a hiba él; javításkor `it`-re vált).
 
+Állapot (2026-12-02): nyolc terület kódátnézése és a követelmény-nyomkövetés kész, a leletek a `docs/hibajegyzek.md`-ben
+(áttekintő táblázat, javasolt fázissal), a bizonyító tesztek a `tests/feltaras/` alatt (40 `it.fails`). Hátra van a felület
+bejárása a böngészős előnézetben (`/fb-ux`).
+
 Kész, ha: minden terület át van nézve, a hibajegyzék súlyosság szerint rendezett. **Mérföldkő:** a felhasználó
 eldönti, mi javuljon a refaktor előtt (S1), mi utána, és mi nem.
 
@@ -196,7 +200,7 @@ frissítése, a Claude Docs-beli koncepciódokumentum szinkronizálása. A `main
 | Fázis | Állapot | Megjegyzés |
 |---|---|---|
 | 0. Biztonsági háló | kész (2026-12-01) | hívásnapló-aranyminta, 9/10 próba elkapva; HJ-001, HJ-002 |
-| 1. Feltárás | nincs elkezdve | |
+| 1. Feltárás | kódátnézés kész (2026-12-02); felületi bejárás (`/fb-ux`) hátra | 54 hibajegy: 5 S1, 28 S2, 17 S3, 4 S4 (HJ-001–HJ-054); a javítás sorrendje a felhasználó döntése |
 | 2. Súlyos hibák | nincs elkezdve | |
 | 3. Motor-pipeline | nincs elkezdve | |
 | 4. PlanningContext | nincs elkezdve | |
