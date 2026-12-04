@@ -1,3 +1,4 @@
+import type { WarningKind } from '@core/model/planning'
 import { Badge, Button, Card, Empty, ErrorList, PageHeader } from '../components/ui'
 import { dateTimeShort, requestLabel, resolveText } from '../format'
 import { useApp } from '../state'
@@ -10,13 +11,18 @@ export function WarningsScreen() {
   if (!result || !weekPlan) return null
   const requests = weekPlan.requests
   const perProposal = result.proposals.flatMap((p) => p.warnings.map((w) => ({ p, w })))
-  const groups: Array<[string, typeof perProposal]> = [
-    ['Limit-túllépés és jóváhagyott figyelmeztetés', perProposal.filter(({ w }) => ['limitExceeded', 'doubleBooking', 'outsideAvailability', 'hardConstraintOverridden'].includes(w.kind))],
-    ['Limit-közelítés', perProposal.filter(({ w }) => w.kind === 'limitApproach')],
-    ['Zivatarveszély', perProposal.filter(({ w }) => w.kind === 'weatherRisk')],
-    ['Hiányzó adat', perProposal.filter(({ w }) => w.kind === 'staleData')],
+  const KINDS: Array<[string, readonly WarningKind[]]> = [
+    ['Limit-túllépés és jóváhagyott figyelmeztetés', ['limitExceeded', 'doubleBooking', 'outsideAvailability', 'hardConstraintOverridden']],
+    ['Limit-közelítés', ['limitApproach']],
+    ['Zivatarveszély', ['weatherRisk']],
+    ['Hiányzó adat', ['staleData', 'missingData']],
   ]
+  const grouped = new Set(KINDS.flatMap(([, kinds]) => kinds))
+  const groups: Array<[string, typeof perProposal]> = KINDS.map(([title, kinds]) => [title, perProposal.filter(({ w }) => kinds.includes(w.kind))])
   const emptyGroups = groups.filter(([, items]) => items.length === 0)
+  // Ami egyik csoportba sem tartozik, az sem vész el (HJ-048); üresen nem jelenik meg.
+  const other = perProposal.filter(({ w }) => !grouped.has(w.kind))
+  if (other.length > 0) groups.push(['Egyéb', other])
   const GENERAL_LABELS: Partial<Record<string, string>> = { longNoFly: 'régen repült', maintenanceDue: 'karbantartás', missingData: 'hiányzó adat', team: 'közös briefing' }
   const personOf = (w: (typeof result.warnings)[number]): string =>
     (w.kind === 'longNoFly' || w.kind === 'missingData') && w.requestId

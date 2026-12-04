@@ -909,7 +909,7 @@ export const HELP: readonly HelpChapter[] = [
             'Elméletek felvétele.',
             'Dilemmák eldöntése.',
             'Tervezet átnézése, igazítás, elfogadás.',
-            'Rögzítés a FlightLoggerben, tételenként „rögzítettnek jelölöm”.',
+            '[Rögzítés](#rogzites) a FlightLoggerben: importtal (alap); kézi módban tételenként „rögzítettnek jelölöm”.',
             'Hét közben: frissítés, a javaslatok átnézése.',
           ),
         ],
