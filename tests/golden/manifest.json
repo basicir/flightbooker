@@ -44,7 +44,7 @@
    },
    "draft/weekPlan.createWeekPlan": {
     "c87eae54c7f849b3": "23d0dd1fecfc916e",
-    "d47c9eb7c6a5bc03": "d9eea975a4a259f0"
+    "d47c9eb7c6a5bc03": "0d966c240fb01590"
    },
    "draft/weekPlan.moveTeam": {
     "0c73de61d76578b4": "2861b16908e9f4e7"
@@ -85,7 +85,7 @@
     "0dd6a04631268125": "d86b8615c772095c",
     "c87eae54c7f849b3": "23d0dd1fecfc916e",
     "c8c300449e65baeb": "3a739464c14a7126",
-    "e02768f3862f077a": "329d8c713387cb21"
+    "e02768f3862f077a": "569528fe18b3d1c2"
    },
    "draft/weekPlan.defaultFlightRequest": {
     "179df7322b9be060": "2c0ec22bdeabc8f3",
@@ -835,7 +835,7 @@
   },
   "tests/core/engine/review.test.ts": {
    "draft/weekPlan.createWeekPlan": {
-    "9a6f3bb5b9e5b47b": "a09ad7ae4bbf9f98",
+    "9a6f3bb5b9e5b47b": "817060633ee6d982",
     "b053c63b73172692": "516dab5b680d4da0",
     "dba8cc23053b04f0": "2d8ececb43d00f5f"
    },
@@ -848,9 +848,9 @@
     "e1c10318f2b8b475": "6393f3fec9251e32"
    },
    "draft/weekPlan.syncDeferred": {
-    "0d9d218097f74e4f": "d7e193e3660f2197",
-    "23344ac0b2651d40": "a09ad7ae4bbf9f98",
-    "5690d66868f888c0": "d4f2df431f6212ac"
+    "15852555a58fe86f": "c86bac08a3773a1d",
+    "62151bc334e0755f": "817060633ee6d982",
+    "bdce9d139fafc2ea": "6d21c942e66773f2"
    },
    "engine/autoResolve.autoResolveDecisions": {
     "03af15e1843038a6": "c12c13e43639f53f"
@@ -1169,7 +1169,7 @@
    "draft/weekPlan.createWeekPlan": {
     "633df2d50c21321f": "bd78a57a3f733e3f",
     "dba8cc23053b04f0": "2d8ececb43d00f5f",
-    "ff29141a34d6c7a5": "211bc19881ecf874"
+    "ff29141a34d6c7a5": "fa1024da5cf69da5"
    },
    "draft/weekPlan.dismissWatch": {
     "5fecf84706004a56": "5216c9a1cd942d52"
@@ -1178,7 +1178,7 @@
     "2ce48b823635eb47": "e6700962b81da5f9"
    },
    "draft/weekPlan.lockedCarriedIds": {
-    "b311cbbfcb560e89": "6dbd1ae38d591a1d"
+    "3425f89adb5c4e96": "6dbd1ae38d591a1d"
    },
    "draft/weekPlan.markCancelled": {
     "690f49d0488282d5": "9498a8770c0ecf36"
@@ -1214,11 +1214,11 @@
     "70dfa42a11d84b9a": "e0df0ca7fb12925f"
    },
    "draft/weekPlan.setRecordingStatus": {
-    "4d0d5e50c34d2f3d": "7a619ce610fe2f84",
-    "5743e8b17824d666": "cb1a36d848b8cd90"
+    "3f54a9071a788add": "7e992c8032dc0995",
+    "4d0d5e50c34d2f3d": "7a619ce610fe2f84"
    },
    "draft/weekPlan.syncDeferred": {
-    "8a32ff080fb471d4": "b0f47b510608c89d"
+    "3acc41421ac53d22": "24374651b182bb13"
    },
    "engine/plan.plan": {
     "00634e08394c8abb": "0d0d54f4889e62ad",
@@ -1787,14 +1787,19 @@
   },
   "tests/feltaras/parositas-tervezet.test.ts": {
    "draft/weekPlan.createWeekPlan": {
-    "2417938931713f5b": "75d4aebfb8c70f64",
+    "2417938931713f5b": "08b39e689769e593",
     "f39e58b6c1553314": "7c099d5aed895ff2"
    },
    "draft/weekPlan.removeRequest": {
-    "a923da685f512797": "9033cb292a640520"
+    "3c4d117495e6c5c4": "6aede0fb6ae1cdf2"
    },
    "draft/weekPlan.syncDeferred": {
-    "65a75e1a48dd2d6b": "75d4aebfb8c70f64"
+    "2ea934223aae447a": "6f865174224f1678",
+    "5e6c743e3e10b341": "08b39e689769e593",
+    "6254b4ef0da1294a": "d55d6f64f28912bd",
+    "8036156986b720a6": "1ca3f2158abd864d",
+    "b715461dec81b101": "6aede0fb6ae1cdf2",
+    "d77826c1d1d84f71": "2869aec087df9957"
    },
    "engine/plan.plan": {
     "b5efbce3bc21420d": "9eb3e6a022d60b55"

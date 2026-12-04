@@ -128,6 +128,11 @@ export const WeekPlanSchema = z.strictObject({
   briefingTeams: z.array(z.strictObject({ id, origin: z.enum(['auto', 'manual']), createdAt: iso })).max(1000).optional(),
   /** A legutóbb elfogadott terv helyei, újratervezéshez (TRV-18). */
   previousPlan: z.record(id, slot).optional(),
+  /**
+   * A korábbi hétről már átvett halasztott másolatok (HJ-016, TRV-17): a szinkron csak az újonnan halasztottakat hozza,
+   * az oktató által törölt másolatot (vagy a hétről levett növendékét) nem. Régebbi tervezetben hiányzik.
+   */
+  carriedDeferred: z.array(id).optional(),
   /** Mikor fogadta el az oktató a tervet (a `previousPlan` ideje). */
   acceptedAt: iso.optional(),
   /** A „rögzítve” jelölt igények helye a rögzítés pillanatában (H02): addig le van zárva. */
@@ -361,6 +366,7 @@ export function createWeekPlan(weekStart: LocalDate, nowIso: string, previous?: 
     requests: carried,
     decisions: [],
     recording: {},
+    ...(carried.length > 0 ? { carriedDeferred: carried.map((r) => r.id) } : {}),
     metrics: { openedAt: nowIso, maxDilemmas: 0 },
     updatedAt: nowIso,
   }
@@ -371,18 +377,25 @@ export function createWeekPlan(weekStart: LocalDate, nowIso: string, previous?: 
  * is átkerül, a visszavont halasztás másolata pedig kikerül – de csak akkor, ha ezen a héten még
  * nem született róla döntés, és nem rögzítették (különben az oktató munkája veszne el; ilyenkor a
  * visszavonást a korábbi héten nem is engedjük, `lockedCarriedIds`). A növendék, akit csak a
- * kikerült másolat hozott a hétre, a kijelöltek közül is kikerül. Változás nélkül ugyanazt adja.
+ * kikerült másolat hozott a hétre, a kijelöltek közül is kikerül. A már átvett másolatot
+ * (`carriedDeferred`) nem hozza újra, ha az oktató ezen a héten törölte (HJ-016); a visszavont
+ * halasztás kikerül a listából, így újra halasztva ismét átjön. Változás nélkül ugyanazt adja.
  */
 export function syncDeferred(plan: WeekPlan, previous: WeekPlan | undefined): WeekPlan {
   if (!previous) return plan
   const carried = carriedFrom(previous)
   const carriedIds = new Set(carried.map((r) => r.id))
   const present = new Set(plan.requests.map((r) => r.id))
+  // Régebbi tervezetben nincs lista: a jelenlévő másolatok számítanak átvettnek.
+  const seen = new Set(plan.carriedDeferred ?? [...present].filter((rid) => carriedIds.has(rid)))
   // A rögzített másolat is döntésnek számít: az már a FlightLoggerben van.
   const decided = new Set([...plan.decisions.map((d) => d.requestId), ...Object.entries(plan.recording).filter(([, st]) => st === 'recorded').map(([rid]) => rid)])
   const withdrawn = plan.requests.filter((r) => r.origin === 'deferred' && r.deferredFromWeek === previous.weekStart && !carriedIds.has(r.id) && !decided.has(r.id))
-  const added = carried.filter((r) => !present.has(r.id))
-  if (withdrawn.length === 0 && added.length === 0) return plan
+  const added = carried.filter((r) => !present.has(r.id) && !seen.has(r.id))
+  // Az átvett másolatok: a még halasztottak közül a már átvettek és az újak (a másolat mindig az előző hétről jön).
+  const carriedDeferred = [...new Set([...[...seen].filter((rid) => carriedIds.has(rid)), ...added.map((r) => r.id)])].sort()
+  const sameList = plan.carriedDeferred !== undefined && plan.carriedDeferred.length === carriedDeferred.length && plan.carriedDeferred.every((rid, i) => rid === carriedDeferred[i])
+  if (withdrawn.length === 0 && added.length === 0 && (sameList || (plan.carriedDeferred === undefined && carriedDeferred.length === 0))) return plan
   const drop = new Set(withdrawn.map((r) => r.id))
   const requests = [...plan.requests.filter((r) => !drop.has(r.id)), ...added]
   // Akit csak a visszavont halasztás hozott a hétre, és más igénye nincs, az kikerül a kijelöltek közül.
@@ -392,6 +405,7 @@ export function syncDeferred(plan: WeekPlan, previous: WeekPlan | undefined): We
     ...plan,
     requests,
     selectedStudentIds: [...new Set([...plan.selectedStudentIds.filter((id) => !leaving.has(id)), ...added.flatMap((r) => r.studentIds)])],
+    ...(carriedDeferred.length > 0 || plan.carriedDeferred !== undefined ? { carriedDeferred } : {}),
   }
 }
 

@@ -103,7 +103,7 @@ describe('HJ-016: a következő hétről törölt halasztott másolat visszajön
     decisions: [{ kind: 'defer', requestId: 'a' }],
   }
 
-  it.fails('HJ-016: a törölt (vagy a növendékkel együtt levett) halasztott másolat a hét újranyitásakor nem kerül vissza', () => {
+  it('HJ-016: a törölt (vagy a növendékkel együtt levett) halasztott másolat a hét újranyitásakor nem kerül vissza', () => {
     const opened = createWeekPlan(WEEK_START, '2026-11-15T08:00:00.000Z', previous)
     expect(opened.requests.map((r) => r.id)).toEqual(['a-h'])
     // Az oktató a Heti igényeken kiveszi a növendéket a hétről (az igénye törlődik, a növendék kikerül).
@@ -112,6 +112,26 @@ describe('HJ-016: a következő hétről törölt halasztott másolat visszajön
     const reopened = syncDeferred(removed, previous)
     expect(reopened.requests.map((r) => r.id)).toEqual([])
     expect(reopened.selectedStudentIds).toEqual([])
+  })
+
+  it('a törölt másolat után halasztott másik igény átjön, és a visszavont, majd újra halasztott is', () => {
+    const opened = createWeekPlan(WEEK_START, '2026-11-15T08:00:00.000Z', previous)
+    const removed = removeRequest(opened, 'a-h')
+    // Az előző héten később a „b” is halasztás lett: átjön, az „a” törölt másolata nem.
+    const later: WeekPlan = { ...previous, requests: [...previous.requests, flight('b', 'n2')], decisions: [...previous.decisions, { kind: 'defer', requestId: 'b' }] }
+    const synced = syncDeferred(removed, later)
+    expect(synced.requests.map((r) => r.id)).toEqual(['b-h'])
+    // Az „a” halasztását visszavonja, majd újra halasztja: a másolat ismét átjön.
+    const withdrawnA = syncDeferred(synced, { ...later, decisions: later.decisions.filter((d) => d.requestId !== 'a') })
+    expect(withdrawnA.requests.map((r) => r.id)).toEqual(['b-h'])
+    expect(syncDeferred(withdrawnA, later).requests.map((r) => r.id).sort()).toEqual(['a-h', 'b-h'])
+  })
+
+  it('változás nélkül ugyanazt a tervezetet adja', () => {
+    const opened = createWeekPlan(WEEK_START, '2026-11-15T08:00:00.000Z', previous)
+    expect(syncDeferred(opened, previous)).toBe(opened)
+    const removed = removeRequest(opened, 'a-h')
+    expect(syncDeferred(removed, previous)).toBe(removed)
   })
 })
 
@@ -132,7 +152,7 @@ describe('HJ-017: más oktatóhoz került foglalás a fizetett időben (paidTime
 })
 
 describe('HJ-018: halasztott igény kiküldött (FLI-08) foglalása (bookingLink 3. lépés)', () => {
-  it.fails('HJ-018: a halasztott igény importtal felvitt foglalása a kiküldött helyén is „még foglalt” eltérés', () => {
+  it('HJ-018: a halasztott igény importtal felvitt foglalása a kiküldött helyén is „még foglalt” eltérés', () => {
     // Feladat nélküli repülés: importba kiküldve, a FlightLoggerben elmentve, a frissítés előtt halasztva.
     const E = existing('E', { start: at(MON, '10:00'), end: at(MON, '12:00'), flightStart: at(MON, '10:30'), flightEnd: at(MON, '11:30'), resourceId: 'p1', instructorId: INSTRUCTOR, participantIds: ['n1'] })
     const r = linkBookings({
@@ -147,7 +167,7 @@ describe('HJ-018: halasztott igény kiküldött (FLI-08) foglalása (bookingLink
 })
 
 describe('HJ-019: kiküldött elmélet párosítása idegen foglalással (bookingLink 2. lépés, atSlot)', () => {
-  it.fails('HJ-019: a kiküldött helyen álló, más résztvevőjű saját termes foglalás nem az elméleti igényé', () => {
+  it('HJ-019: a kiküldött helyen álló, más résztvevőjű saját termes foglalás nem az elméleti igényé', () => {
     // A T elmélet (n1, n2) a kiküldött helyén nincs felvéve; ugyanott az oktató egy másik osztálynak tart órát.
     const F = existing('F', { type: 'classTheory', start: at(MON, '13:00'), end: at(MON, '14:30'), classroomId: 'r1', instructorId: INSTRUCTOR, classId: 'K9', participantIds: ['n5'] })
     const r = linkBookings({
@@ -157,5 +177,15 @@ describe('HJ-019: kiküldött elmélet párosítása idegen foglalással (bookin
     })
     // Most: T a F-hez párosul, a frissítés rögzítettnek veszi (FLI-18), és onnantól az F azonosítóját követi.
     expect(r.links).toEqual([])
+  })
+
+  it('a kiküldött helyen az elmélet a saját növendékes vagy osztályú foglalásához párosul', () => {
+    const sent = { start: at(MON, '13:00'), end: at(MON, '14:30'), classroomId: 'r1' }
+    const withStudent = existing('G', { type: 'classTheory', start: sent.start, end: sent.end, classroomId: 'r1', instructorId: INSTRUCTOR, participantIds: ['n2'] })
+    const byStudent = linkBookings({ snapshot: baseSnapshot({ bookings: [withStudent] }), requests: [theory('T', ['n1', 'n2'])], exported: [{ requestId: 'T', slot: sent }] })
+    expect(byStudent.links.map((l) => [l.requestId, l.bookingId])).toEqual([['T', 'G']])
+    const withClass = existing('H', { type: 'classTheory', start: sent.start, end: sent.end, classroomId: 'r1', instructorId: INSTRUCTOR, classId: 'K1', participantIds: [] })
+    const byClass = linkBookings({ snapshot: baseSnapshot({ bookings: [withClass] }), requests: [theory('T', ['n1', 'n2'], { classId: 'K1' })], exported: [{ requestId: 'T', slot: sent }] })
+    expect(byClass.links.map((l) => [l.requestId, l.bookingId])).toEqual([['T', 'H']])
   })
 })

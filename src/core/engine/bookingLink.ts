@@ -300,6 +300,15 @@ export function linkBookings(input: LinkInput): LinkResult {
     fits.sort((x, y) => x.r[0]! - y.r[0]! || x.r[1]! - y.r[1]! || x.r[2]! - y.r[2]! || x.b.id.localeCompare(y.b.id))
     return fits[0]?.b
   }
+  /**
+   * A kiküldött helyen (FLI-08) az elméletnél a növendékeknek vagy az osztálynak is egyeznie kell (HJ-019): ott az oktató
+   * más csoportnak tartott órája is állhat. Növendék és osztály nélküli elméletnél nincs mit összevetni.
+   */
+  const sentFits = (request: BookingRequest, b: ExistingBooking): boolean =>
+    request.kind !== 'theory' ||
+    (request.studentIds.length === 0 && request.classId === undefined) ||
+    (request.classId !== undefined && b.classId === request.classId) ||
+    request.studentIds.some((id) => b.participantIds.includes(id))
   const closestTo = (list: readonly ExistingBooking[], ms: number): ExistingBooking | undefined =>
     [...list].sort((a, b) => Math.abs(toMs(a.start) - ms) - Math.abs(toMs(b.start) - ms) || toMs(a.start) - toMs(b.start) || a.id.localeCompare(b.id))[0]
 
@@ -330,7 +339,7 @@ export function linkBookings(input: LinkInput): LinkResult {
       // Új foglalásként kiküldött áthelyezés (közös foglalásból kiválás, vagy a régi már nincs meg):
       // a kiküldött helyen talált foglalás az új (FLI-08, KBR-13).
       const sent = exportedSlot.get(request.id)
-      const created = sent ? bestAt(request, sent, (x) => x.id !== current?.id) : undefined
+      const created = sent ? bestAt(request, sent, (x) => x.id !== current?.id && sentFits(request, x)) : undefined
       if (created && !current) {
         // Kész: az új foglalás megvan, a régiben már nincs benne.
         links.push(link(request, created, 'slot'))
@@ -434,7 +443,7 @@ export function linkBookings(input: LinkInput): LinkResult {
   for (const request of others) {
     if (input.deferred?.has(request.id)) continue
     const sent = exportedSlot.get(request.id)
-    const atSent = sent ? bestAt(request, sent) : undefined
+    const atSent = sent ? bestAt(request, sent, (b) => sentFits(request, b)) : undefined
     if (atSent) {
       links.push(link(request, atSent, 'slot'))
       continue
@@ -443,11 +452,15 @@ export function linkBookings(input: LinkInput): LinkResult {
     if (found) links.push(link(request, found, 'lecture'))
   }
 
-  // 3. Halasztott igény, amelynek a foglalása még megvan
+  // 3. Halasztott igény, amelynek a foglalása még megvan: a kiküldött helyén (HJ-018: feladat nélküli repülés és
+  // elmélet), különben a feladat szerint; csak a még el nem kezdődött foglalás.
   for (const request of others) {
     if (!input.deferred?.has(request.id)) continue
-    const found = closestTo(byLecture(request).filter((b) => toMs(b.start) >= generatedMs), Number.NEGATIVE_INFINITY)
-    if (found) stillBooked.push(link(request, found, 'lecture'))
+    const ahead = (b: ExistingBooking): boolean => toMs(b.start) >= generatedMs
+    const sent = exportedSlot.get(request.id)
+    const atSent = sent ? bestAt(request, sent, (b) => ahead(b) && sentFits(request, b)) : undefined
+    const found = atSent ?? closestTo(byLecture(request).filter(ahead), Number.NEGATIVE_INFINITY)
+    if (found) stillBooked.push(link(request, found, atSent ? 'slot' : 'lecture'))
   }
 
   // 4. Közös foglalásban maradt növendék (KBR-13): az igénye már egy másik foglalásé, de a

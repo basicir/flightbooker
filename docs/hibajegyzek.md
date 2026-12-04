@@ -92,10 +92,10 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 013 | S2 | motor/standby | FlightLoggerbe került párosított repülés után a standby hamis üzenettel kiesik | teszt | 3+ |
 | 014 | S2 | motor/térkép | A térkép az áthelyezendő foglalás régi helyét kettős foglalásnak mutatja | teszt | 3+ |
 | 015 | S2 | párosítás | Rögzített igény hely szerint elviheti egy másik igény azonosítóval követett foglalását | teszt | 2 – **javítva** (a 001-gyel együtt) |
-| 016 | S2 | tervezet | A következő héten törölt átvett halasztás az újranyitáskor csendben visszakerül | teszt | 2 |
+| 016 | S2 | tervezet | A következő héten törölt átvett halasztás az újranyitáskor csendben visszakerül | teszt | 2 – **javítva** |
 | 017 | S2 | fizetett idő | Másik oktatóra átírt foglalás továbbra is az oktató fizetett idejébe számít | teszt | 2 |
-| 018 | S2 | párosítás | Kiküldött és elmentett, majd halasztott igény foglalása nem jelenik meg „még foglalt”-ként | teszt | 2 |
-| 019 | S2 | párosítás | Kiküldött, el nem mentett elmélet idegen termes foglaláshoz párosul, és ez végleges | teszt | 2 |
+| 018 | S2 | párosítás | Kiküldött és elmentett, majd halasztott igény foglalása nem jelenik meg „még foglalt”-ként | teszt | 2 – **javítva** |
+| 019 | S2 | párosítás | Kiküldött, el nem mentett elmélet idegen termes foglaláshoz párosul, és ez végleges | teszt | 2 – **javítva** |
 | 020 | S2 | figyelés | Csapattagok egyenkénti javaslatánál a „Marad így” rosszul működik | teszt | 3+ |
 | 021 | S2 | figyelés/helyek | Napközben elmarad a visszahozási javaslat, a növendék eltűnik a „Van még hely?” listáról | teszt | 3+ |
 | 022 | S2 | figyelés | Eltérő briefingű FlightLogger-foglalást eltolt repülési idővel figyel (rossz idő jelzése elmarad) | teszt | 3+ |
@@ -360,18 +360,23 @@ determinizmus-hívása; `richWorld(32)` (7 determinizmus-, 1 világ- és 1 prób
 régebbi adat) eddig a rögzített helyét átfedő L4-es fl5-öt vitte el, most az fl5 az L4-es f05-é (áthelyezve), az f05
 már nem hiányzó és nem lemondott, az f01 lezárt helyen vár.
 
-### HJ-016 · S2 · tervezet (syncDeferred) · megerősítve
+### HJ-016 · S2 · tervezet (syncDeferred) · javítva
 **Mi a hiba:** ha az oktató a következő héten törli az átvett halasztott igényt, vagy leveszi a növendéket a hétről, a hét
 következő megnyitásakor az igény csendben visszakerül, a motor újra betervezi, és felkerülhet a rögzítési listára is.
 **Mikor jön elő:** átvett halasztás törlése a következő héten, majd a hét újranyitása (a szinkron a hét betöltésekor és a
 háttérfigyelésben is fut).
-**Bizonyíték:** `tests/feltaras/parositas-tervezet.test.ts` – `it.fails('HJ-016: …')`.
+**Bizonyíték:** `tests/feltaras/parositas-tervezet.test.ts` – `it('HJ-016: …')` (javításig `it.fails`).
 **Gyökérok:** `src/core/draft/weekPlan.ts:382` – minden hiányzó másolatot újra hozzáad; a tervezet nem jegyzi meg a
 szándékos törlést.
 **Érintett követelmény:** TRV-17, TRV-20, H07
 **Javaslat:** a törölt átvett másolat megjegyzése (azonosítólista), amelyet a `syncDeferred` nem hoz vissza; vagy a törlés
 az előző hét halasztását is lezárja.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (HASH, 2026-12-05). A tervezet a már átvett halasztott másolatokat a `carriedDeferred`
+listában tartja (a `createWeekPlan` és a `syncDeferred` írja); a szinkron csak a listában nem szereplőt hozza, így a
+törlés módjától függetlenül (Heti igények, növendék levétele, Elméletek) nem jön vissza. A korábbi héten visszavont
+halasztás kikerül a listából, újra halasztva ismét átjön. Régebbi tervezetben a lista hiányzik: az első szinkron a
+jelenlévő másolatokból állítja elő. Koncepció TRV-17 kiegészítve. Aranyminta: a `createWeekPlan` kimenetében az új mező
+(5 hívás); a rá épülő tervezet-hívások bemenete ezért új.
 
 ### HJ-017 · S2 · fizetett idő (paidTime) · megerősítve
 **Mi a hiba:** ha a rögzített igény foglalását a FlightLoggerben átírják egy másik oktatóra (az azonosító marad), a program
@@ -384,30 +389,35 @@ továbbra is az oktató fizetett idejébe számítja a repülést.
 a más oktatóhoz került követett foglalást.
 **Döntés / állapot:** megerősítve.
 
-### HJ-018 · S2 · párosítás (bookingLink, halasztás) · megerősítve
+### HJ-018 · S2 · párosítás (bookingLink, halasztás) · javítva
 **Mi a hiba:** ha egy importba kiküldött és a FlightLoggerben elmentett igényt az oktató a frissítés előtt halaszt, a
 program nem jelzi, hogy a foglalás még megvan (feladat nélküli repülésnél és minden elméletnél). Az igény átmegy a
 következő hétre, a régi foglalás csendben megmarad: dupla foglalás.
 **Mikor jön elő:** kiküldött hely (FLI-08), még nincs átvéve, ezért nincs foglalás-azonosító, és az igény halasztott.
-**Bizonyíték:** `tests/feltaras/parositas-tervezet.test.ts` – `it.fails('HJ-018: …')` (üres `deferredStillBooked`).
+**Bizonyíték:** `tests/feltaras/parositas-tervezet.test.ts` – `it('HJ-018: …')` (javításig `it.fails`) (üres `deferredStillBooked`).
 **Gyökérok:** `bookingLink.ts:403–408` – a 3. lépés csak a feladat szerint keres (elméletnél semmit); a kiküldött helyet
 csak a 2. lépés nézi, az pedig a halasztottat kihagyja (`:392`).
 **Érintett követelmény:** 9.6, FLI-08, TRV-17
 **Javaslat:** a 3. lépés a kiküldött helyen is keressen, a jövőbeli foglalásokra szűkítve.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (HASH, 2026-12-05). A 3. lépés előbb a kiküldött helyen keres (a még el nem kezdődött,
+a HJ-019 szerint illeszkedő foglalások közül, a HJ-001 rangsorával), utána a feladat szerint. Aranyminta: nem változott.
 
-### HJ-019 · S2 · párosítás (bookingLink, kiküldött elmélet) · megerősítve
+### HJ-019 · S2 · párosítás (bookingLink, kiküldött elmélet) · javítva
 **Mi a hiba:** egy kiküldött, de a FlightLoggerben el nem mentett elmélet hozzápárosulhat az oktató ugyanott álló bármely
 termes foglalásához, más osztállyal vagy növendékkel is. A frissítés ezt rögzítettként átveszi (FLI-18), és onnantól az
 idegen foglalás azonosítóját követi; az oktató azt látja, hogy az elmélet „a FlightLoggerben” van, pedig nincs felvéve.
 **Mikor jön elő:** a kiküldött hely nem évül el (csak az átvétel törli); később ugyanabban a teremben, átfedő időben egy
 másik saját foglalás.
-**Bizonyíték:** `tests/feltaras/parositas-tervezet.test.ts` – `it.fails('HJ-019: …')`.
+**Bizonyíték:** `tests/feltaras/parositas-tervezet.test.ts` – `it('HJ-019: …')` (javításig `it.fails`).
 **Gyökérok:** `bookingLink.ts:240–241` (elméletnél elég a saját foglalás), `:394` (kiküldött hely).
 **Érintett követelmény:** FLI-08, FLI-18, 9.6
 **Javaslat:** a kiküldött helyen az elméletnél kötelező legyen a résztvevő- vagy osztályegyezés; kézi mozgatásnál vagy
 újratervezésnél a kiküldött hely törlődjön.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (HASH, 2026-12-05). A kiküldött helyen (importált új foglalás, közvetlenül felvitt igény,
+halasztott igény) az elméletnél a növendékek egyike vagy az osztály is egyezik; növendék és osztály nélküli elméletnél
+nincs mit összevetni. A rögzített helyre ez nem vonatkozik (ott az oktató jelezte, hogy a foglalás megvan). A kiküldött
+hely törlése kézi mozgatáskor nem került bele: a résztvevő-egyezés mellett a maradék kockázat kicsi. Új teszt: a saját
+növendékes és az osztályú foglaláshoz a kiküldött elmélet párosul. Aranyminta: nem változott.
 
 ### HJ-020 · S2 · figyelés (weekWatch, csapat) · megerősítve
 **Mi a hiba:** ha egy FlightLoggerben lévő csapat egyben sehol nem fér be, a tagok egyenként kapnak javaslatot. A 2–4. tag

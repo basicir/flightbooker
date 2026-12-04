@@ -275,7 +275,7 @@ Minden limit értéke állítható a beállításokban, az oktatói, a növendé
 | TRV-14 | Rögzítési listát ad a FlightLogger mezősorrendjében, másolható értékekkel. | Új | MVP |
 | TRV-15 | Hét közbeni változásnál a lehető legkevesebb módosítással javasol változtatást, a tervet csak az oktató módosítja. | Új | 2. kör |
 | TRV-16 | A dilemmák után foglalatlanul maradt igényekhez a rendszer ajánlott, felülírható időpontot ad, és ezek utólag befoglalhatók. | Csapat | MVP |
-| TRV-17 | A foglalatlan igény későbbre halasztható, ilyenkor átkerül a következő heti igények listájába. | Csapat | MVP |
+| TRV-17 | A foglalatlan igény későbbre halasztható, ilyenkor átkerül a következő heti igények listájába. Ha az oktató a következő héten törli az átvett igényt (vagy leveszi a növendéket a hétről), az nem jön vissza (2026-12-04, HJ-016). | Csapat | MVP |
 | TRV-18 | Az oktató a hét közben bármikor visszaléphet az előtervezésre, és az újratervezés pillanatánál későbbi foglalásokat az új adatok alapján újratervezheti. | Csapat | MVP |
 | TRV-19 | Az elkönyvelt feladatok automatikusan kikerülnek az igénylistából. | Csapat | MVP |
 | TRV-20 | Az igénylistához bármikor lehet hozzáadni és elvenni belőle, utána az előtervezés újrafuttatható. | Csapat | MVP |
