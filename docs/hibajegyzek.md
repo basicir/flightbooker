@@ -792,7 +792,7 @@ elhelyezett korábbi repüléstől).
 terv mellett dőljön el; ha ott sem fér bele, a döntést szigorúan kell újranézni). Előtte érdemes eldönteni, hogy a
 csak tervezett (nem rögzített) repülések miatt előrehozott, várható karbantartás utáni „újrainduló” keretre szabad-e
 egyáltalán tervezni (SZB-06).
-**Döntés / állapot:** javítva (HASH, 2026-12-04). A felhasználó döntése (2026-12-04): a keret-ellenőrzés is ideiglenes,
+**Döntés / állapot:** javítva (4e5a0b8, 2026-12-04). A felhasználó döntése (2026-12-04): a keret-ellenőrzés is ideiglenes,
 mint a HJ-008-nál. Az 1. lépésben a figyelmeztetés vállalása nélküli döntés keret-sértése nem kizáró
 (`EvaluateOptions.provisionalBudget`, a sértés az `Evaluation.provisionalReserve` mezőbe kerül); a vállalt döntésnél a
 keret eddig sem döntött. A mohó kör után a döntést a végleges terv mellett nézzük újra: ha ott is sérti a keretet, a
