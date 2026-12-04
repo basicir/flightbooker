@@ -93,7 +93,7 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 014 | S2 | motor/térkép | A térkép az áthelyezendő foglalás régi helyét kettős foglalásnak mutatja | teszt | 3+ |
 | 015 | S2 | párosítás | Rögzített igény hely szerint elviheti egy másik igény azonosítóval követett foglalását | teszt | 2 – **javítva** (a 001-gyel együtt) |
 | 016 | S2 | tervezet | A következő héten törölt átvett halasztás az újranyitáskor csendben visszakerül | teszt | 2 – **javítva** |
-| 017 | S2 | fizetett idő | Másik oktatóra átírt foglalás továbbra is az oktató fizetett idejébe számít | teszt | 2 |
+| 017 | S2 | fizetett idő | Másik oktatóra átírt foglalás továbbra is az oktató fizetett idejébe számít | teszt | 2 – **javítva** |
 | 018 | S2 | párosítás | Kiküldött és elmentett, majd halasztott igény foglalása nem jelenik meg „még foglalt”-ként | teszt | 2 – **javítva** |
 | 019 | S2 | párosítás | Kiküldött, el nem mentett elmélet idegen termes foglaláshoz párosul, és ez végleges | teszt | 2 – **javítva** |
 | 020 | S2 | figyelés | Csapattagok egyenkénti javaslatánál a „Marad így” rosszul működik | teszt | 3+ |
@@ -378,16 +378,19 @@ halasztás kikerül a listából, újra halasztva ismét átjön. Régebbi terve
 jelenlévő másolatokból állítja elő. Koncepció TRV-17 kiegészítve. Aranyminta: a `createWeekPlan` kimenetében az új mező
 (5 hívás); a rá épülő tervezet-hívások bemenete ezért új.
 
-### HJ-017 · S2 · fizetett idő (paidTime) · megerősítve
+### HJ-017 · S2 · fizetett idő (paidTime) · javítva
 **Mi a hiba:** ha a rögzített igény foglalását a FlightLoggerben átírják egy másik oktatóra (az azonosító marad), a program
 továbbra is az oktató fizetett idejébe számítja a repülést.
 **Mikor jön elő:** azonosító szerint párosított foglalás, amelynek az oktatója már más.
-**Bizonyíték:** `tests/feltaras/parositas-tervezet.test.ts` – `it.fails('HJ-017: …')` (a teljes `plan()` → `paidTime()` lánc).
+**Bizonyíték:** `tests/feltaras/parositas-tervezet.test.ts` – `it('HJ-017: …')` (a teljes `plan()` → `paidTime()` lánc; javításig `it.fails`).
 **Gyökérok:** `src/core/draft/paidTime.ts:152–157` – minden párosított foglalás beszámít, akkor is, ha más az oktatója.
 **Érintett követelmény:** U2, 9.6
 **Javaslat:** a párosított foglalás csak akkor számítson, ha az oktatója ő vagy üres; külön döntés, hogy a motor jelezze-e
 a más oktatóhoz került követett foglalást.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (HASH, 2026-12-05). A párosított foglalás csak akkor számít a fizetett időbe, ha az
+oktatója ő vagy üres; a más oktatóhoz átírt követett foglalás sehol nem számít (a terv tételei közé sem kerül, mert
+a FlightLoggerben megvan). Nyitott kérdés (a felhasználó döntése): jelezze-e a program, hogy a követett foglalás más
+oktatóhoz került. Aranyminta: nem változott.
 
 ### HJ-018 · S2 · párosítás (bookingLink, halasztás) · javítva
 **Mi a hiba:** ha egy importba kiküldött és a FlightLoggerben elmentett igényt az oktató a frissítés előtt halaszt, a

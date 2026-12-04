@@ -136,7 +136,7 @@ describe('HJ-016: a következő hétről törölt halasztott másolat visszajön
 })
 
 describe('HJ-017: más oktatóhoz került foglalás a fizetett időben (paidTime)', () => {
-  it.fails('HJ-017: a FlightLoggerben másik oktatóhoz átírt, azonosító szerint követett foglalás nem az ő fizetett ideje', () => {
+  it('HJ-017: a FlightLoggerben másik oktatóhoz átírt, azonosító szerint követett foglalás nem az ő fizetett ideje', () => {
     // A rögzített igény foglalását (X) a FlightLoggerben átírták egy másik oktatóra (azonosítója marad).
     const X = flightBooking('X', MON, 'L1', { instructorId: 'oktato-2' })
     const snapshot = baseSnapshot({ bookings: [X] })

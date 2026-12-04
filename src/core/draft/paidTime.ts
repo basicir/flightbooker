@@ -151,7 +151,9 @@ export function paidTime(input: PaidTimeInput): PaidTime {
   const superseded = new Set(result.supersededBookings)
   const linkedKind = new Map(result.recordedInFlightLogger.map((l) => [l.bookingId, input.requests.find((r) => r.id === l.requestId)?.kind]))
   for (const b of snapshot.bookings) {
-    const linked = linkedKind.has(b.id)
+    // A terve igényéhez tartozó foglalás csak akkor, ha nem más oktatóé (HJ-017: a FlightLoggerben átírhatták másra,
+    // az azonosító szerinti követés ettől még megtalálja).
+    const linked = linkedKind.has(b.id) && (b.instructorId === undefined || b.instructorId === me)
     // Oktató nélküli megbeszélés, amelyen résztvevő: az övé (az elmélet néha így kerül fel).
     const mine = b.instructorId === me || (b.instructorId === undefined && b.participantIds.includes(me))
     if (b.status === 'CANCELLED' || (!mine && !linked) || !inWeek(b.start)) continue
