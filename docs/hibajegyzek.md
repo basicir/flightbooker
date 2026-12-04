@@ -510,7 +510,7 @@ javasolhat.
 **Gyökérok:** `src/main/data/refresh.ts:235–248` (a gyorsítótár a mentéskori körre szűrt), `:244`, `:253`.
 **Érintett követelmény:** H09, LIM-03, LIM-06
 **Javaslat:** a gyorsítótár tárolja a szűrés azonosítóit; új azonosítónál teljes letöltés (mint a `trainings`-nél).
-**Döntés / állapot:** javítva (HASH, 2026-12-05). A korábbi foglalások gyorsítótára a szűrés felhasználóit is tárolja
+**Döntés / állapot:** javítva (814df3d, 2026-12-05). A korábbi foglalások gyorsítótára a szűrés felhasználóit is tárolja
 (`pastBookings.userIds`: az oktató és a hozzárendelt növendékek); ha a mostani körben új azonosító van (új növendék,
 más kulcs), vagy a régebbi gyorsítótárból hiányzik a lista, teljes letöltés jön.
 
@@ -522,7 +522,7 @@ megjöhet, és kétszer kerül a pillanatképbe: kétszeres szolgálati idő, ha
 **Gyökérok:** `src/main/net/flightLogger/client.ts:346–355` (`fetchAll` nem egyedít), `refresh.ts:380–381`, `:248`.
 **Érintett követelmény:** ADT-01, ADT-02, LIM-01..03
 **Javaslat:** azonosító szerinti egyedítés; a lapozás közbeni törlés ellen kisebb időablakok vagy elemszám-ellenőrzés.
-**Döntés / állapot:** javítva (HASH, 2026-12-05). A `FlightLoggerClient.fetchAll` a lapozott elemeket azonosító szerint
+**Döntés / állapot:** javítva (814df3d, 2026-12-05). A `FlightLoggerClient.fetchAll` a lapozott elemeket azonosító szerint
 egyedíti (minden lekérdezésnél, nem csak a foglalásoknál). A lapozás közbeni törlés miatt kimaradó elem ellen nincs
 külön védelem: azt a következő frissítés hozza.
 
@@ -536,7 +536,7 @@ nincs ellenőrizve.
 **Gyökérok:** `refresh.ts:189`, `:197` (csak a `viewer.id` kerül felhasználásra), `importBookings.ts:200–204`.
 **Érintett követelmény:** FLI-02, FLI-06, ALP-04
 **Javaslat:** eltérésnél figyelmeztetés a frissítéskor (és a felhasználó egyszeri élő ellenőrzése a FlightLoggerben).
-**Döntés / állapot:** javítva a jelzés (HASH, 2026-12-05); élő ellenőrzés hátra. A frissítés figyelmeztet, ha a kulcs
+**Döntés / állapot:** javítva a jelzés (814df3d, 2026-12-05); élő ellenőrzés hátra. A frissítés figyelmeztet, ha a kulcs
 tulajdonosának foglalási időzónája a hét valamely pillanatában más helyi időt ad, mint a repülőtéré
 (`bookingTimeZoneWarning`; a fel nem ismert, nem IANA-név és a városnév-egyezés nem jelez). Koncepció FLI-06 kiegészítve.
 A felhasználó egyszeri élő ellenőrzése még kell: ha a FlightLogger webes ablaka a böngésző vagy a repülőtér idejét
