@@ -37,7 +37,7 @@ describe('determinizmus: a bemeneti sorrend nem számít', () => {
     expect(withoutWarningOrder(run(reversed))).toBe(withoutWarningOrder(run(world)))
   })
 
-  it.each(SEEDS.filter((s) => s !== 5))('mag %i: a FlightLogger-foglalások fordított sorrendben', (seed) => {
+  it.each(SEEDS)('mag %i: a FlightLogger-foglalások fordított sorrendben', (seed) => {
     const world = richWorld(seed)
     const reversed: RichWorld = { ...world, snapshot: { ...world.snapshot, bookings: [...world.snapshot.bookings].reverse() } }
     expect(canonical(run(reversed))).toBe(canonical(run(world)))
@@ -67,7 +67,7 @@ describe('HJ-001: a FlightLogger-párosítás a foglalások sorrendjétől függ
     expect(pairs(plan(input([booking('FL-R', recordedSlot), booking('FL-E', exportedSlot)])))).toEqual(['a=FL-R', 'b=FL-E'])
   })
 
-  it.fails('HJ-001: fordított sorrendben is a rögzített helyen lévő foglalás a rögzített igényé', () => {
+  it('HJ-001: fordított sorrendben is a rögzített helyen lévő foglalás a rögzített igényé', () => {
     expect(pairs(plan(input([booking('FL-E', exportedSlot), booking('FL-R', recordedSlot)])))).toEqual(['a=FL-R', 'b=FL-E'])
   })
 })

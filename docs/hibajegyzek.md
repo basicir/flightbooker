@@ -32,21 +32,23 @@ Formátum (új bejegyzés a lista végére):
 **Döntés / állapot:** …
 ```
 
-### HJ-001 · S2 · motor/bookingLink · megerősítve
+### HJ-001 · S2 · motor/bookingLink · javítva
 **Mi a hiba:** ha egy növendéknek ugyanazon a napon, ugyanazon a gépen két foglalása van, és a két hely átfed, a
 program a FlightLogger által visszaadott sorrendtől függően rossz igényhez párosíthatja őket. A rögzített igény
 ilyenkor „a FlightLoggerben máshol van” (áthelyezve) jelzést kap, pedig pontosan a rögzített helyén van, a másik
 igény pedig a rossz foglalást kapja. Mivel a sorrend frissítésenként változhat, a jelzés meg is fordulhat.
 **Mikor jön elő:** két átfedő (vagy egymást érintő) foglalás ugyanazzal a növendékkel és géppel; az egyik igény
 rögzítettnek jelölt, a foglalás azonosítója nélkül (régebbi tervezet, vagy még nem párosított).
-**Bizonyíték:** `tests/core/engine/determinism.test.ts` – `it.fails('HJ-001: …')`; a véletlen hetek közül a
-`richWorld(5)` is ezt mutatja (a determinizmus-próba ezt a hetet ezért kihagyja, amíg a hiba él).
+**Bizonyíték:** `tests/core/engine/determinism.test.ts` – `it('HJ-001: …')` (javításig `it.fails`); a véletlen hetek
+közül a `richWorld(5)` is ezt mutatta (a javítással visszakerült a determinizmus-próbába).
 **Gyökérok:** `src/core/engine/bookingLink.ts`, `linkBookings` 1. a) lépés: `active.find(… atSlot(…))` az első
 átfedő foglalást választja, nem a legjobban illeszkedőt. Ugyanez a minta a 2. lépésben (`atSent`) is.
 **Érintett követelmény:** 9.6, FLI-08, FLI-18
 **Javaslat:** az átfedő jelöltek közül az azonos kezdésű, utána a legnagyobb átfedésű, végül az azonosító szerint
 első nyerjen (mint a `nearest` rendezésnél). Javítás után a `richWorld(5)` visszakerül a determinizmus-próbába.
-**Döntés / állapot:** megerősítve, a 2. fázisra javasolt (a refaktor előtt), a rokon HJ-015-tel együtt.
+**Döntés / állapot:** javítva (HASH, 2026-12-04), a HJ-015-tel együtt. A helyen lévő jelöltek közül a
+`bestAt` választ: egyező feladatú, azonos kezdésű, legnagyobb átfedésű, végül az azonosító szerint első. Ugyanez a
+kiküldött hely (importált áthelyezés, `created`; közvetlenül felvitt igény, `atSent`) keresésénél.
 
 ### HJ-002 · S4 · motor (rendezés) · megerősítve (levezetés)
 **Mi a hiba:** a motor a `localeCompare`-t nyelv megadása nélkül használja (a `src/core` alatt 47 helyen, például
@@ -89,7 +91,7 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 012 | S2 | motor/limitek | A vállalt foglalás nem számít a limitekbe: a dilemma elhallgatja a valós túllépést | teszt | 2 – **javítva** |
 | 013 | S2 | motor/standby | FlightLoggerbe került párosított repülés után a standby hamis üzenettel kiesik | teszt | 3+ |
 | 014 | S2 | motor/térkép | A térkép az áthelyezendő foglalás régi helyét kettős foglalásnak mutatja | teszt | 3+ |
-| 015 | S2 | párosítás | Rögzített igény hely szerint elviheti egy másik igény azonosítóval követett foglalását | teszt | 2 (a 001-gyel együtt) |
+| 015 | S2 | párosítás | Rögzített igény hely szerint elviheti egy másik igény azonosítóval követett foglalását | teszt | 2 – **javítva** (a 001-gyel együtt) |
 | 016 | S2 | tervezet | A következő héten törölt átvett halasztás az újranyitáskor csendben visszakerül | teszt | 2 |
 | 017 | S2 | fizetett idő | Másik oktatóra átírt foglalás továbbra is az oktató fizetett idejébe számít | teszt | 2 |
 | 018 | S2 | párosítás | Kiküldött és elmentett, majd halasztott igény foglalása nem jelenik meg „még foglalt”-ként | teszt | 2 |
@@ -334,20 +336,29 @@ növendéket is jelzi). A térkép mást mutat, mint a motor.
 **Javaslat:** az `ExploreInput` kapja meg a `supersededBookings`-t, és a `createSlotExplorer` alkalmazza a `withoutSuperseded`-et.
 **Döntés / állapot:** megerősítve.
 
-### HJ-015 · S2 · párosítás (bookingLink) · megerősítve
+### HJ-015 · S2 · párosítás (bookingLink) · javítva
 **Mi a hiba:** egy azonosító nélkül rögzített igény a helyén talált foglalás alapján elviheti egy másik igény foglalását,
 amelyet az a foglalás azonosítója szerint követ. Az oktató rossz párosítást lát (más feladatú foglalás tartozik az
 igényhez), és a frissítés ezt véglegesen el is menti (FLI-18), így egy későbbi lemondás vagy áthelyezés a rossz foglalást
 érinti. Az eredmény az igény-azonosítók ábécérendjétől függ.
 **Mikor jön elő:** egy növendék két órája (L1, L2) helyet cserélt a FlightLoggerben; az egyik igény még azonosító nélkül
 rögzített, a másik azonosítóval, és az ábécében hátrébb van.
-**Bizonyíték:** `tests/feltaras/parositas-tervezet.test.ts` – `it.fails('HJ-015: …')`; fordított azonosító-sorrendben helyes.
+**Bizonyíték:** `tests/feltaras/parositas-tervezet.test.ts` – `it('HJ-015: …')` (javításig `it.fails`); fordított
+azonosító-sorrendben helyes volt.
 **Gyökérok:** `src/core/engine/bookingLink.ts:353–364` – egy cikluson belül, igényenként keres azonosító és hely szerint; a
 hely szerinti keresés a feladatot sem nézi. A HJ-001 rokona.
 **Érintett követelmény:** 9.6, FLI-18
 **Javaslat:** két menet: előbb minden rögzített igény az azonosítója szerint, utána a hely szerinti keresés; eltérő
 feladatú repülési foglalás ne kapjon igényt. A HJ-001-gyel együtt javítandó.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (HASH, 2026-12-04). A `linkBookings` 1. lépése menetekben fut, minden menet minden rögzített
+igényre: azonosító szerint, a rögzített helyen (más feladatú repülési foglalás nem), máshová téve (feladat vagy
+résztvevők szerint), végül a helyén maradt, de más feladatúra írt foglalás (ha a feladata szerint máshol sincs; így
+a FlightLoggerben átírt feladat nem lesz eltérés). A párok kimeneti sorrendje nem változott. Új tesztek: helyet
+cserélt órák azonosító nélkül (mindkét ábécérendben), más feladatúra írt foglalás a helyén, és a feladat szerinti
+igény elsőbbsége. Koncepció 9.6 pontosítva. Aranyminta (9 hívás): a HJ-001 tesztje; a `richWorld(5)` újra bekerült
+determinizmus-hívása; `richWorld(32)` (7 determinizmus-, 1 világ- és 1 próbaszámolás-hívás): az f01 (L1, a rögzítésnél
+régebbi adat) eddig a rögzített helyét átfedő L4-es fl5-öt vitte el, most az fl5 az L4-es f05-é (áthelyezve), az f05
+már nem hiányzó és nem lemondott, az f01 lezárt helyen vár.
 
 ### HJ-016 · S2 · tervezet (syncDeferred) · megerősítve
 **Mi a hiba:** ha az oktató a következő héten törli az átvett halasztott igényt, vagy leveszi a növendéket a hétről, a hét

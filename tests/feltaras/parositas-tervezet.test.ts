@@ -54,9 +54,44 @@ describe('HJ-015: azonosító szerinti párosítás és helyen talált foglalás
     expect(pairs(run('z', 'b'))).toEqual({ b: 'X', z: 'Y' })
   })
 
-  it.fails('HJ-015: a helyen talált foglalás nem viheti el egy másik igény azonosítóval követett foglalását', () => {
+  it('HJ-015: a helyen talált foglalás nem viheti el egy másik igény azonosítóval követett foglalását', () => {
     // Most: az „a” a hétfői helyen az X-et kapja (a „b” foglalását, más feladattal), a „b” pedig a keddi Y-t.
     expect(pairs(run('a', 'b'))).toEqual({ a: 'Y', b: 'X' })
+  })
+
+  describe('a rögzített helyen más feladatú foglalás (HJ-015)', () => {
+    const link = (recorded: RecordedEntry[], bookings: ExistingBooking[], ids = ['a', 'b']) =>
+      linkBookings({ snapshot: baseSnapshot({ bookings }), requests: [flight(ids[0]!, 'n1', { lectureId: 'L1' }), flight(ids[1]!, 'n1', { lectureId: 'L2' })], recorded })
+    const how = (r: ReturnType<typeof run>): Record<string, string> => Object.fromEntries(r.links.map((l) => [l.requestId, `${l.bookingId}/${l.how}`]))
+
+    it('azonosító nélkül, helyet cserélt órák: mindkettő a feladata szerinti foglalást kapja, ábécérendtől függetlenül', () => {
+      const recorded = (a: string, b: string): RecordedEntry[] => [
+        { requestId: a, slot: slotOf(MON), at: RECORDED_AT },
+        { requestId: b, slot: slotOf(TUE), at: RECORDED_AT },
+      ]
+      expect(how(link(recorded('a', 'b'), [X, Y]))).toEqual({ a: 'Y/lecture', b: 'X/lecture' })
+      expect(how(link(recorded('z', 'b'), [X, Y], ['z', 'b']))).toEqual({ z: 'Y/lecture', b: 'X/lecture' })
+    })
+
+    it('a helyén maradt, de más feladatúra írt foglalás az igényé, ha a feladata szerint máshol nincs', () => {
+      const changed = flightBooking('W', MON, 'L9')
+      const r = link([{ requestId: 'a', slot: slotOf(MON), at: RECORDED_AT }], [changed])
+      expect(how(r)).toEqual({ a: 'W/slot' })
+      expect(r.missing).toEqual([])
+    })
+
+    it('a más feladatú foglalást előbb a feladata szerinti igény kapja, a helyén lévő csak utána', () => {
+      // Csak X (L2) van meg, az „a” (L1) rögzített helyén. A „b” (L2) kedden volt rögzítve: X az övé, az „a” hiányzik.
+      const r = link(
+        [
+          { requestId: 'a', slot: slotOf(MON), at: RECORDED_AT },
+          { requestId: 'b', slot: slotOf(TUE), at: RECORDED_AT },
+        ],
+        [X],
+      )
+      expect(how(r)).toEqual({ b: 'X/lecture' })
+      expect(r.missing.map((m) => m.requestId)).toEqual(['a'])
+    })
   })
 })
 

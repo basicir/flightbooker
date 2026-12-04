@@ -12,17 +12,21 @@ import { addDays, localToMs, overlaps, toIso, toMs } from '../time/zoned'
  * 1. a korábban már párosított foglalás azonosítója (a FlightLoggerben áthelyezett foglalás
  *    azonosítója nem változik);
  * 2. a rögzített hely: időben átfedő foglalás ugyanazon a gépen (elméletnél teremben), az
- *    oktatóval vagy a növendékkel;
+ *    oktatóval vagy a növendékkel; repülésnél más feladatú foglalás nem (ha mindkettőn van feladat).
+ *    Több jelöltnél az azonos kezdésű, utána a legnagyobb átfedésű, végül az azonosító szerint első
+ *    (HJ-001: a FlightLogger sorrendje nem számít);
  * 3. ha az adat a rögzítésnél régebbi, a hely le van zárva (a frissítés még nem hozta le);
  * 4. máshová tették a FlightLoggerben: repülésnél és szimulátornál a növendék és a feladat
  *    (az oktató héten belüli foglalása ugyanazzal a feladattal), elméletnél a résztvevők (az
  *    oktató héten belüli termes foglalása – vagy oktató nélküli megbeszélés, amelynek ő is
  *    résztvevője –, amelyen az igény minden növendéke vagy az osztálya szerepel); több jelöltnél a
  *    rögzített időponthoz legközelebbi;
- * 5. különben hiányzik.
+ * 5. a rögzített helyen maradt, de a FlightLoggerben más feladatúra írt foglalás;
+ * 6. különben hiányzik.
  *
- * Az 1–2. pont minden rögzített igényre lefut, mielőtt a 4. kezdődne: a máshová tett foglalás
- * keresése nem viheti el egy másik igény a helyén lévő foglalását.
+ * Minden pont minden rögzített igényre lefut, mielőtt a következő kezdődne (HJ-015): a hely szerinti
+ * keresés nem viheti el egy másik igény azonosító szerint követett foglalását, a máshová tett
+ * foglalás keresése pedig egy másik igény a helyén lévő foglalását.
  *
  * Rögzítettnek nem jelölt igénynél a növendék és a feladat szerinti foglalás felismerés: az
  * oktató közvetlenül a FlightLoggerben foglalta le. Halasztott igénynél ugyanez csak jelzés
@@ -273,6 +277,29 @@ export function linkBookings(input: LinkInput): LinkResult {
         ((request.classId !== undefined && b.classId === request.classId) || (request.studentIds.length > 0 && request.studentIds.every((id) => b.participantIds.includes(id)))),
     )
   }
+  /**
+   * Repülésnél a foglalás feladata nem más, mint az igényé (HJ-015). Ha valamelyiken nincs feladat (elmélet, feladat
+   * nélküli repülés vagy foglalás), nem dönt.
+   */
+  const lessonFits = (request: BookingRequest, b: ExistingBooking): boolean => {
+    const studentId = request.studentIds[0]
+    if (request.kind === 'theory' || !request.lectureId || request.studentIds.length !== 1 || !studentId) return true
+    const lectureId = bookingLessonOf(b, studentId)?.lectureId
+    return lectureId === undefined || lectureId === request.lectureId
+  }
+  /**
+   * A helyen lévő szabad foglalások közül a legjobban illeszkedő (HJ-001): az egyező feladatú, az azonos kezdésű, a
+   * legnagyobb átfedésű, végül az azonosító szerint első. Így a FlightLogger sorrendje nem számít.
+   */
+  const bestAt = (request: BookingRequest, slot: Slot, accept: (b: ExistingBooking) => boolean = () => true): ExistingBooking | undefined => {
+    const startMs = toMs(slot.start)
+    const endMs = toMs(slot.end)
+    const overlap = (b: ExistingBooking): number => Math.min(toMs(b.end), endMs) - Math.max(toMs(b.start), startMs)
+    const rank = (b: ExistingBooking): readonly number[] => [lessonFits(request, b) ? 0 : 1, toMs(b.start) === startMs ? 0 : 1, -overlap(b)]
+    const fits = active.filter((b) => isFree(b, request) && accept(b) && atSlot(request, slot)(b)).map((b) => ({ b, r: rank(b) }))
+    fits.sort((x, y) => x.r[0]! - y.r[0]! || x.r[1]! - y.r[1]! || x.r[2]! - y.r[2]! || x.b.id.localeCompare(y.b.id))
+    return fits[0]?.b
+  }
   const closestTo = (list: readonly ExistingBooking[], ms: number): ExistingBooking | undefined =>
     [...list].sort((a, b) => Math.abs(toMs(a.start) - ms) - Math.abs(toMs(b.start) - ms) || toMs(a.start) - toMs(b.start) || a.id.localeCompare(b.id))[0]
 
@@ -303,7 +330,7 @@ export function linkBookings(input: LinkInput): LinkResult {
       // Új foglalásként kiküldött áthelyezés (közös foglalásból kiválás, vagy a régi már nincs meg):
       // a kiküldött helyen talált foglalás az új (FLI-08, KBR-13).
       const sent = exportedSlot.get(request.id)
-      const created = sent ? active.find((x) => x.id !== current?.id && isFree(x, request) && atSlot(request, sent)(x)) : undefined
+      const created = sent ? bestAt(request, sent, (x) => x.id !== current?.id) : undefined
       if (created && !current) {
         // Kész: az új foglalás megvan, a régiben már nincs benne.
         links.push(link(request, created, 'slot'))
@@ -349,17 +376,24 @@ export function linkBookings(input: LinkInput): LinkResult {
     recordedIds.add(request.id)
     entries.push({ entry, request, stale: entry.at !== undefined && generatedMs < toMs(entry.at) })
   }
-  // a) a párosított foglalás azonosítója és a rögzített hely, minden igényre
-  const unresolved: typeof entries = []
-  for (const x of entries) {
-    const { entry, request, stale } = x
+  // a) a párosított foglalás azonosítója, minden igényre (HJ-015: a hely szerinti keresés előtt), majd a rögzített hely:
+  // a legjobban illeszkedő, nem más feladatú foglalás (HJ-001, HJ-015). A párok az igények sorrendjében kerülnek ki.
+  const found = new Map<string, BookingLink>()
+  for (const { entry, request, stale } of entries) {
     const known = entry.bookingId ? byBookingId.get(entry.bookingId) : undefined
     if (known && isFree(known, request) && seatedOn(known, request) && (!stale || atSlot(request, entry.slot)(known))) {
-      links.push(link(request, known, 'id', entry.slot))
-      continue
+      found.set(request.id, link(request, known, 'id', entry.slot))
     }
-    const here = active.find((b) => isFree(b, request) && atSlot(request, entry.slot)(b))
-    if (here) links.push(link(request, here, 'slot', entry.slot))
+  }
+  for (const { entry, request } of entries) {
+    if (found.has(request.id)) continue
+    const here = bestAt(request, entry.slot, (b) => lessonFits(request, b))
+    if (here) found.set(request.id, link(request, here, 'slot', entry.slot))
+  }
+  const unresolved: typeof entries = []
+  for (const x of entries) {
+    const l = found.get(x.request.id)
+    if (l) links.push(l)
     else unresolved.push(x)
   }
   // b) a rögzítésnél régebbi adat: a hely le van zárva, a régi hely nem foglal
@@ -373,16 +407,25 @@ export function linkBookings(input: LinkInput): LinkResult {
     if (known && isFree(known, x.request)) supersede(known, x.request)
     pending.push(x.entry)
   }
-  // c) máshová tették a FlightLoggerben; különben hiányzik
-  for (const { entry, request } of searchable) {
+  // c) máshová tették a FlightLoggerben
+  const notFound: typeof entries = []
+  for (const x of searchable) {
+    const { entry, request } = x
     const ref = toMs(entry.slot.start)
     const byLesson = closestTo(byLecture(request), ref)
     const moved = byLesson ?? closestTo(byParticipants(request), ref)
     if (moved) links.push(link(request, moved, byLesson ? 'lecture' : 'participants', entry.slot))
-    else {
-      missing.push(entry)
-      if (cancelledBookings.some((b) => b.id === entry.bookingId || atSlot(request, entry.slot)(b))) cancelled.push(request.id)
+    else notFound.push(x)
+  }
+  // d) a helyén maradt, de más feladatúra írt foglalás (a feladat szerint máshol sincs); különben hiányzik
+  for (const { entry, request } of notFound) {
+    const here = bestAt(request, entry.slot)
+    if (here) {
+      links.push(link(request, here, 'slot', entry.slot))
+      continue
     }
+    missing.push(entry)
+    if (cancelledBookings.some((b) => b.id === entry.bookingId || atSlot(request, entry.slot)(b))) cancelled.push(request.id)
   }
 
   // 2. A FlightLoggerben közvetlenül lefoglalt (rögzítettnek nem jelölt) igények: az importba
@@ -391,7 +434,7 @@ export function linkBookings(input: LinkInput): LinkResult {
   for (const request of others) {
     if (input.deferred?.has(request.id)) continue
     const sent = exportedSlot.get(request.id)
-    const atSent = sent ? active.find((b) => isFree(b, request) && atSlot(request, sent)(b)) : undefined
+    const atSent = sent ? bestAt(request, sent) : undefined
     if (atSent) {
       links.push(link(request, atSent, 'slot'))
       continue
