@@ -479,7 +479,7 @@ adja), és a súlyok pontosan felénél vált a sorrend (két modellnél gyakori
 **Gyökérok:** `src/core/weather/blend.ts:110` (a kódra is `weightedMedian`), `:50–62` (felezésnél átlag).
 **Érintett követelmény:** H19, Q11, ADT-07, 7.4
 **Javaslat:** a kódnál ne legyen átlagolás (súlyozott többség, alsó medián, vagy külön „zivatar-e” szavazás).
-**Döntés / állapot:** javítva (HASH, 2026-12-05). Az időjárás-kód súlyozott mediánja felezésnél nem átlagol, az alsó
+**Döntés / állapot:** javítva (8a764dc, 2026-12-05). Az időjárás-kód súlyozott mediánja felezésnél nem átlagol, az alsó
 szomszéd marad (`weightedMedian(…, false)`): a koncepció szerint „egyetlen modell köde ne döntsön, a többség viszont
 igen”. Két zivatarkód (95 és 99) zivatar marad; egyenlő súlyú 0 és 95 nem zivatar (egy modell nem dönt); három modellből
 kettő zivatarkóddal zivatar. A látás és a felhőalap mediánja változatlanul átlagol. Új teszt a felezésre. Aranyminta:
@@ -496,7 +496,7 @@ gazdájának óráit tartalmazza, a program pedig minden múltbeli foglalás rep
 **Gyökérok:** `src/core/engine/context.ts:267–272`.
 **Érintett követelmény:** LIM-03, LIM-06, 8.3, 8.4
 **Javaslat:** csak azokat a múltbeli foglalásokat nullázza, amelyekhez van időben átfedő repülés a `studentFlights`-ben.
-**Döntés / állapot:** javítva (HASH, 2026-12-05). A növendék múltbeli foglalásának repült ideje csak akkor marad ki, ha
+**Döntés / állapot:** javítva (8a764dc, 2026-12-05). A növendék múltbeli foglalásának repült ideje csak akkor marad ki, ha
 a repülések listájában (`studentFlights`) van vele időben átfedő repülés; a más oktatóval repült vagy még el nem
 könyvelt repülés a foglalásból számít. Új teszt: az elkönyvelt saját repülés egyszer számít. Aranyminta: csak a
 HJ-025 tesztje (f1 a 4,5 / 4 órás növendéki napi limit miatt jóváhagyandó dilemma lett).
