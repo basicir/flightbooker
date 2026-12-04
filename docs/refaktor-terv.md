@@ -201,7 +201,7 @@ frissítése, a Claude Docs-beli koncepciódokumentum szinkronizálása. A `main
 |---|---|---|
 | 0. Biztonsági háló | kész (2026-12-01) | hívásnapló-aranyminta, 9/10 próba elkapva; HJ-001, HJ-002 |
 | 1. Feltárás | kódátnézés kész (2026-12-02); felületi bejárás (`/fb-ux`) hátra | 55 hibajegy: 5 S1, 29 S2, 17 S3, 4 S4 (HJ-001–HJ-055; a HJ-055 a 2. fázisban került elő); a javítás sorrendje a felhasználó döntése |
-| 2. Súlyos hibák | az 5 S1 (2026-12-02) és a 7 fő S2 javítva (2026-12-04) | S1: HJ-003 (9a501fe), HJ-004 (aaef256), HJ-005 (a5fee66), HJ-006/007 (c7bf3fa). S2: HJ-012 (d456e1d), HJ-008 (440686a), HJ-009 (2179c56), HJ-029 (2d6bfac), HJ-030/031 (3bddbe6), HJ-033 (502dbd8). Közben talált: HJ-055 (S2, döntés kell). Hátra a „2” jelű S2-k: 015/001, 016, 017, 018, 019, 024, 025, 026, 027, 028, 032 |
+| 2. Súlyos hibák | az 5 S1 (2026-12-02), a 7 fő S2 (2026-12-04) és a többi „2” jelű S2 javítva (2026-12-05) | S1: HJ-003 (9a501fe), HJ-004 (aaef256), HJ-005 (a5fee66), HJ-006/007 (c7bf3fa). Fő S2: HJ-012 (d456e1d), HJ-008 (440686a), HJ-009 (2179c56), HJ-029 (2d6bfac), HJ-030/031 (3bddbe6), HJ-033 (502dbd8). Többi „2”: HJ-055 (4e5a0b8, a felhasználó döntése: ideiglenes keret-ellenőrzés), HJ-001/015 (8f158b8), HJ-016/018/019 (e53209d), HJ-017 (8871b4e), HJ-024/025 (8a764dc), HJ-026/027/028 (814df3d; a HJ-028 élő ellenőrzése hátra), HJ-032 (36af8fe). Hátra a „3+” jelű S2-k (010, 011, 013, 014, 020, 021, 022, 023): a motor átalakítása közben vagy után |
 | 3. Motor-pipeline | nincs elkezdve | |
 | 4. PlanningContext | nincs elkezdve | |
 | 5. Felület | nincs elkezdve | |
