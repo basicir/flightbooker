@@ -16,6 +16,7 @@ import { flushSync } from 'react-dom'
 import type { RefreshProgress } from '../../shared/api'
 import { api } from './bridge'
 import { buildPlanInput, hasWatchable, prepareRequests } from './planInput'
+import { createImportRefresher, type ImportRefresher } from './importRefresh'
 import { createPendingSaves, type PendingSaves } from './pendingSaves'
 import { createPlanner, type Planner } from './planner'
 import type { OpeningsList, TrialView } from './openingsSession'
@@ -195,6 +196,8 @@ export function AppProvider(props: { children: ReactNode }) {
   const [dataBackground, setDataBackground] = useState(false)
   /** A legutóbb indított frissítés sorszáma: a korábbi (például másik hétre szóló) eredmény elvész. */
   const refreshToken = useRef(0)
+  /** Importcsomag utáni frissítés (FLI-08, HJ-033): minden letöltés végén jelzünk neki. */
+  const importRefresher = useRef<ImportRefresher | null>(null)
   /** A megjelenített adat hete (a háttérfrissítés eldöntéséhez). */
   const bundleWeek = useRef<string | null>(null)
   /** Fut-e a nyitott hét letöltése (a háttérfigyelés ilyenkor nem indul, hogy ne szakítsa meg). */
@@ -290,6 +293,7 @@ export function AppProvider(props: { children: ReactNode }) {
           setDataLoading(false)
           setDataBackground(false)
           setDataProgress(null)
+          importRefresher.current?.refreshEnded()
         }
       }
     },
@@ -718,7 +722,6 @@ export function AppProvider(props: { children: ReactNode }) {
   )
   const importSentRef = useRef(false)
   const importOpenRef = useRef(importOpen)
-  const lastImportRefresh = useRef(0)
   useEffect(() => {
     importOpenRef.current = importOpen
     if (!importOpen) importSentRef.current = false
@@ -726,16 +729,26 @@ export function AppProvider(props: { children: ReactNode }) {
   const markImportSent = useCallback(() => {
     importSentRef.current = true
   }, [])
-  const importTick = useCallback(() => {
-    const s = settingsRef.current
-    const fetched = bundleWeek.current === weekStartRef.current ? bundleFetchedAtRef.current : undefined
-    if (!s || loadingRef.current || !fetched || !importSentRef.current || !importOpenRef.current) return
-    if (Date.now() - lastImportRefresh.current < IMPORT_REFRESH_MIN_MS) return
-    lastImportRefresh.current = Date.now()
-    void loadData(weekStartRef.current, s)
+  const loadDataRef = useRef(loadData)
+  useEffect(() => {
+    loadDataRef.current = loadData
   }, [loadData])
+  // A korláton belül elnyelt visszatérés a korlát lejártakor, a futó letöltés alatti a letöltés végén pótlódik (HJ-033).
+  importRefresher.current ??= createImportRefresher({
+    minIntervalMs: IMPORT_REFRESH_MIN_MS,
+    state: () => {
+      const fetched = bundleWeek.current === weekStartRef.current ? bundleFetchedAtRef.current : undefined
+      if (!settingsRef.current || !fetched || !importSentRef.current || !importOpenRef.current) return 'off'
+      return loadingRef.current ? 'busy' : 'ready'
+    },
+    refresh: () => {
+      const s = settingsRef.current
+      if (s) void loadDataRef.current(weekStartRef.current, s)
+    },
+  })
   useEffect(() => {
     if (phase.kind !== 'ready') return
+    const importTick = (): void => importRefresher.current?.tick()
     const onVisible = (): void => {
       if (document.visibilityState === 'visible') importTick()
     }
@@ -744,8 +757,9 @@ export function AppProvider(props: { children: ReactNode }) {
     return () => {
       window.removeEventListener('focus', importTick)
       document.removeEventListener('visibilitychange', onVisible)
+      importRefresher.current?.dispose()
     }
-  }, [phase.kind, importTick])
+  }, [phase.kind])
 
   // Óránkénti frissítés, ha az oktató épp nem szerkeszt; az ablak előtérbe kerülésekor is.
   const watchTick = useCallback(() => {

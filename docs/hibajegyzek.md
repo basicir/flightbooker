@@ -107,7 +107,7 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 030 | S2 | felület/döntések | Dupla kattintásra a visszavonás a következő döntést is törli | levezetés | 2 – **javítva** |
 | 031 | S2 | felület/autoResolve | Kétszeri gombnyomásra dupla automatikus döntés; hétváltás közben rossz hétre kerül | levezetés | 2 – **javítva** |
 | 032 | S2 | felület/hétváltás | Gyors kétszeri hétváltásnál a fejléc és a tervezet más hétről szól | levezetés (gyanú) | 2 |
-| 033 | S2 | felület/import | Import utáni visszatéréskor a frissítés elnyelődik, a tételek „felviendők” maradnak | levezetés | 2 |
+| 033 | S2 | felület/import | Import utáni visszatéréskor a frissítés elnyelődik, a tételek „felviendők” maradnak | levezetés | 2 – **javítva** |
 | 034 | S3 | motor/fix ütközés | Az ajánlás b-t tartaná meg, a tervezetben mégis a áll | teszt | 3+ |
 | 035 | S3 | motor/stabilitás | Újratervezéskor a stabilitás a motorpróbával eltolt kezdést hasonlítja | teszt | 3+ |
 | 036 | S3 | motor/gépóra-tartalék | Rögzített karbantartás után a tartalék-pont a régi keretből számol | teszt | 3+ |
@@ -564,7 +564,7 @@ töltődnek be.
 **Javaslat:** a `loadWeek` saját sorszámmal, minden `await` után leáll, ha közben újabb hétváltás indult.
 **Döntés / állapot:** gyanú.
 
-### HJ-033 · S2 · felület/import utáni frissítés (state.tsx) · megerősítve (levezetés)
+### HJ-033 · S2 · felület/import utáni frissítés (state.tsx) · javítva
 **Mi a hiba:** automatikus módban, miután az oktató a FlightLoggerben elmentette az importált foglalásokat és visszatér, a
 tételek gyakran „felviendő” állapotban maradnak, és a „Mind a FlightLoggerbe” újra felkínálja őket: kettős felvitel
 veszélye, amit az FLI-08 épp kizárna.
@@ -575,7 +575,10 @@ pótló frissítés nincs (`:709–719` csak 60 perc után és csak figyelendő 
 **Érintett követelmény:** FLI-08, FLI-17
 **Javaslat:** az elnyelt eseményből késleltetett frissítés a korlát lejártakor, és a futó frissítés után még egy, amíg van
 nyitott importtétel.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (2026-12-04, „Viselkedés: HJ-033”). A döntés a `src/renderer/src/importRefresh.ts`-be került:
+a korláton (30 mp) belüli visszatérés a korlát lejártakor pótlódik; a futó letöltés alatti visszatérés után a letöltés
+végén (a korlátot tartva) még egyszer frissít; ha közben nem marad nyitott importtétel, a pótlás elmarad. Teszt:
+`tests/renderer/importRefresh.test.ts`.
 
 ### HJ-034 · S3 · motor/fix időpontok ütközése (plan) · megerősítve
 **Mi a hiba:** fix ütközésnél a dilemma b megtartását ajánlja (mert b helye a jobb), a tervezetben mégis a áll, b pedig
