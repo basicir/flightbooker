@@ -183,3 +183,30 @@ describe('HJ-037: „van még hely” bizonytalan időre, miközben a visszahoz�
     for (const s of list) for (const o of s.options) if (o.request.kind === 'flight') expect(o.weather).toBe('flyable')
   })
 })
+
+describe('HJ-039: kieső gépnél a csapat ugyanabban az időben, másik gépen', () => {
+  // A pár (n1, n2) hétfőn 08:00-tól a p1-en repül; a p1 hétfőn egész nap karbantartáson van. A p2
+  // aznap szabad, az idő jó: a legkisebb változtatás ugyanaz a kezdés a p2-n (a növendékeknek az
+  // időpont nem változik).
+  const outage = existing('mx-p1', { type: 'maintenance', resourceId: 'p1', start: at(MON, '00:00'), end: at(MON, '23:59') })
+  const input: PlanInput = {
+    snapshot: baseSnapshot({ bookings: [pair('fl-x', ['n1', 'n2'], '09:05', '11:15'), outage], weather: weekWeather() }),
+    settings: baseSettings(),
+    requests: ['n1', 'n2'].map((n, i) => member(`t${i + 1}`, n)),
+    decisions: [],
+  }
+  const items = watchWeek(input, plan(input)).items
+
+  it('előfeltétel: a csapat egy áthelyezési javaslatot kap a kiesés miatt', () => {
+    expect(items.map((i) => [i.kind, i.requestId])).toEqual([['move', 't1']])
+  })
+
+  it('HJ-039: a javaslat a mostani kezdést tartja, a p2-n', () => {
+    const item = items[0]!
+    if (item.kind !== 'move') throw new Error('nem áthelyezés')
+    expect(item.team?.members.map((m) => [m.to.start, m.to.resourceId])).toEqual([
+      [at(MON, '08:00'), 'p2'],
+      [at(MON, '08:00'), 'p2'],
+    ])
+  })
+})

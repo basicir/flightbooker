@@ -519,10 +519,12 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
       debriefing: Math.max(...state.map((x) => x.request.durations.debriefing)),
     }
     const startNow = Math.min(...state.map((x) => x.times!.startMs))
+    /** A mostani hely: ugyanaz a kezdés, minden tag a mostani gépén (HJ-039: más géppel ugyanakkor szóba jön). */
+    const samePlaceNow = (c: TeamCandidate): boolean => c.layout.startMs === startNow && state.every((x) => c.layout.times.get(x.request.id)?.resourceId === x.times!.resourceId)
     for (const x of state) ctx.unplace(x.request.id)
     const all = teamCandidates(ctx, team, input.settings.defaults.teamSwapMinutes, state.map((x) => x.times!.resourceId)).filter(
-      // A módosított hosszú tag miatt a mostani kezdés is szóba jön (az új hosszal).
-      (c) => c.clean && c.layout.startMs >= noticeMs && (c.layout.startMs !== startNow || resizedMembers.length > 0),
+      // A módosított hosszú tag miatt a mostani hely is szóba jön (az új hosszal).
+      (c) => c.clean && c.layout.startMs >= noticeMs && (!samePlaceNow(c) || resizedMembers.length > 0),
     )
     const flights = (c: TeamCandidate, ok: (w: WatchWeather | undefined) => boolean): boolean => c.evaluations.every((e) => e.request.kind !== 'flight' || ok(weatherOf(e)))
     const gain = (c: TeamCandidate): number => c.evaluations.reduce((sum, e, i) => sum + weatherSub(e) - weatherSub(state[i]!.current!), 0) / Math.max(1, c.evaluations.length)
