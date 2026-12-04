@@ -387,7 +387,7 @@ továbbra is az oktató fizetett idejébe számítja a repülést.
 **Érintett követelmény:** U2, 9.6
 **Javaslat:** a párosított foglalás csak akkor számítson, ha az oktatója ő vagy üres; külön döntés, hogy a motor jelezze-e
 a más oktatóhoz került követett foglalást.
-**Döntés / állapot:** javítva (HASH, 2026-12-05). A párosított foglalás csak akkor számít a fizetett időbe, ha az
+**Döntés / állapot:** javítva (8871b4e, 2026-12-05). A párosított foglalás csak akkor számít a fizetett időbe, ha az
 oktatója ő vagy üres; a más oktatóhoz átírt követett foglalás sehol nem számít (a terv tételei közé sem kerül, mert
 a FlightLoggerben megvan). Nyitott kérdés (a felhasználó döntése): jelezze-e a program, hogy a követett foglalás más
 oktatóhoz került. Aranyminta: nem változott.
