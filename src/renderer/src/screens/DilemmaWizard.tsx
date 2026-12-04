@@ -493,7 +493,8 @@ export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decis
     return ''
   }
 
-  const book = (c: SlotCandidate): void => props.onDecide({ kind: 'assign', requestId: request.id, slot: c.slot, acceptWarnings: c.status !== 'free' })
+  const book = (c: SlotCandidate): void =>
+    props.onDecide({ kind: 'assign', requestId: request.id, slot: c.slot, acceptWarnings: c.status !== 'free', ...(c.status !== 'free' ? { acceptedLimits: c.acceptedLimits } : {}) })
   const selectCandidate = (c: SlotCandidate): void => setPick({ date: c.date, minutes: c.minutes, placeId: c.placeId })
 
   return (

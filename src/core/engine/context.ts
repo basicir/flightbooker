@@ -57,6 +57,12 @@ export interface PlanOptions {
 /** Hosszú (12 óránál hosszabb) foglalás: kiesést jelez, kizáró (7.2, felderítés). */
 const LONG_BOOKING_MS = 12 * HOUR_MS
 
+/** Az oktató és a növendékek limitnaplói (LIM-01–06). */
+interface LimitLedgers {
+  readonly instructor: LimitLedger
+  readonly students: ReadonlyMap<string, LimitLedger>
+}
+
 /** Órák magyar tizedesvesszővel, egy tizedesre („1,5”, „2”); a gépórák így szerepelnek a beállításokban is. */
 export function hoursText(hours: number): string {
   const rounded = Math.round(hours * 10) / 10
@@ -182,6 +188,12 @@ export const HARD_CODE_SEVERITY: Readonly<Record<HardCode, number>> = {
   window: 2,
 }
 
+/** A figyelmeztetések közül a vállalt limit-túllépések szabályai (HJ-012), rendezve: ezeket
+ * a „vállalom” döntés viszi magával (`Decision.acceptedLimits`). */
+export function acceptedLimitsOf(warnings: readonly PlanWarning[]): string[] {
+  return [...new Set(warnings.filter((w) => w.kind === 'limitExceeded' && w.ruleId !== undefined).map((w) => w.ruleId!))].sort()
+}
+
 export const severityOf = (codes: readonly HardCode[]): number => codes.reduce((sum, c) => sum + HARD_CODE_SEVERITY[c], 0)
 
 export class PlanningContext {
@@ -211,12 +223,16 @@ export class PlanningContext {
   #placements: Placement[] = []
   /**
    * Lefoglalt, de még el nem helyezett idők: ütközésként számítanak. A vállalt figyelmeztetéses döntés (`counted`)
-   * valódi repülés, a gép keretébe is beszámít (HJ-005); a fix időpontok ideiglenes lefoglalása nem.
+   * valódi repülés, a gép keretébe (HJ-005) és a limitekbe (HJ-012) is beszámít, kivéve az általa vállalt limiteket
+   * (`exemptLimits`; `all`: a vállalt limitek nélküli, régebbi döntés, egyik limitben sem). A fix időpontok
+   * ideiglenes lefoglalása csak ütközés.
    */
-  #reserved: Array<Placement & { readonly counted: boolean }> = []
+  #reserved: Array<Placement & { readonly counted: boolean; readonly exemptLimits: ReadonlySet<string> | 'all' }> = []
+  /** Szabályonként a naplók, amelyekből a szabályt vállaló döntések repülései kimaradnak (HJ-012). */
+  #limitVariants = new Map<string, LimitLedgers>()
   #occupancy = new Map<string, Interval[]>()
   #instructorLedger: LimitLedger
-  #studentLedgers = new Map<string, LimitLedger>()
+  #studentLedgers: ReadonlyMap<string, LimitLedger> = new Map()
   readonly #instructorBase: LimitActivity[]
   readonly #studentBase = new Map<string, LimitActivity[]>()
   // Indexek a meglévő foglalásokra: a kiértékelés nem járja be minden jelöltnél az összeset.
@@ -654,11 +670,12 @@ export class PlanningContext {
   }
 
   /**
-   * Az időpont lefoglalása a limitek érintése nélkül; a mohó elhelyezés ezt kerüli. A `counted` (vállalt döntés)
-   * lefoglalás a gép keretébe beszámít (HJ-005).
+   * Az időpont lefoglalása; a mohó elhelyezés ezt kerüli. A `counted` (vállalt döntés) lefoglalás a gép keretébe
+   * (HJ-005) és a limitekbe (HJ-012) is beszámít, a többi csak ütközés. Az `acceptedLimits` szabályaiban a vállalt
+   * repülés a vállaláskori tervvel együtt értendő, ezért ott nem számít; ha hiányzik (régebbi döntés), egyikben sem.
    */
-  reserve(p: Placement, options: { readonly counted?: boolean } = {}): void {
-    this.#reserved.push({ ...p, counted: options.counted ?? false })
+  reserve(p: Placement, options: { readonly counted?: boolean; readonly acceptedLimits?: readonly string[] } = {}): void {
+    this.#reserved.push({ ...p, counted: options.counted ?? false, exemptLimits: options.acceptedLimits ? new Set(options.acceptedLimits) : 'all' })
     this.#bump(p)
     this.#rebuild()
   }
@@ -677,9 +694,9 @@ export class PlanningContext {
       list.push(iv)
       this.#occupancy.set(key, list)
     }
-    const instructorExtra: LimitActivity[] = []
-    const studentExtra = new Map<string, LimitActivity[]>()
-    const reservedIds = new Set(this.#reserved.map((p) => p.request.id))
+    const extras: Array<{ readonly id: string; readonly activity: LimitActivity; readonly studentIds: readonly string[] }> = []
+    // A limitekbe nem számít a fix időpontok ideiglenes lefoglalása és a vállalt limitek nélküli (régebbi) döntés.
+    const uncountedIds = new Set(this.#reserved.filter((p) => !p.counted || p.exemptLimits === 'all').map((p) => p.request.id))
     for (const p of [...this.#placements, ...this.#reserved]) {
       const t = p.times
       if (t.classroomId) add(`room:${t.classroomId}`, { start: t.startMs, end: t.endMs, hard: true, ref: p.standby ? `${p.request.id}#standby` : p.request.id })
@@ -699,19 +716,45 @@ export class PlanningContext {
         const turnaround = this.resource(t.resourceId).turnaroundMinutes * MINUTE_MS
         add(`res:${t.resourceId}`, { start: t.flightStartMs, end: t.flightEndMs + turnaround, hard: true, ref: p.request.id })
       }
-      if (reservedIds.has(p.request.id)) continue
-      const a = this.activityOf(p.request, t)
-      instructorExtra.push({ ...a, duty: true })
-      for (const id of p.request.studentIds) {
-        const list = studentExtra.get(id) ?? []
-        list.push(a)
-        studentExtra.set(id, list)
-      }
+      if (uncountedIds.has(p.request.id)) continue
+      extras.push({ id: p.request.id, activity: this.activityOf(p.request, t), studentIds: p.request.studentIds })
     }
-    this.#instructorLedger = new LimitLedger([...this.#instructorBase, ...instructorExtra])
-    this.#studentLedgers = new Map()
-    const ids = new Set([...this.#studentBase.keys(), ...studentExtra.keys()])
-    for (const id of ids) this.#studentLedgers.set(id, new LimitLedger([...(this.#studentBase.get(id) ?? []), ...(studentExtra.get(id) ?? [])]))
+    const ledgers = (skip: ReadonlySet<string>): LimitLedgers => {
+      const instructorExtra: LimitActivity[] = []
+      const studentExtra = new Map<string, LimitActivity[]>()
+      for (const x of extras) {
+        if (skip.has(x.id)) continue
+        instructorExtra.push({ ...x.activity, duty: true })
+        for (const id of x.studentIds) {
+          const list = studentExtra.get(id) ?? []
+          list.push(x.activity)
+          studentExtra.set(id, list)
+        }
+      }
+      const students = new Map<string, LimitLedger>()
+      for (const id of new Set([...this.#studentBase.keys(), ...studentExtra.keys()])) students.set(id, new LimitLedger([...(this.#studentBase.get(id) ?? []), ...(studentExtra.get(id) ?? [])]))
+      return { instructor: new LimitLedger([...this.#instructorBase, ...instructorExtra]), students }
+    }
+    const main = ledgers(new Set())
+    this.#instructorLedger = main.instructor
+    this.#studentLedgers = main.students
+    // A vállalt limitben a vállalt repülés a vállaláskori tervvel együtt értendő: abban a szabályban kimarad (HJ-012).
+    const exemptByRule = new Map<string, Set<string>>()
+    for (const p of this.#reserved) {
+      if (!p.counted || p.exemptLimits === 'all') continue
+      for (const rule of p.exemptLimits) exemptByRule.set(rule, (exemptByRule.get(rule) ?? new Set()).add(p.request.id))
+    }
+    this.#limitVariants = new Map()
+    const byKey = new Map<string, LimitLedgers>()
+    for (const [rule, ids] of exemptByRule) {
+      const key = [...ids].sort().join('|')
+      let variant = byKey.get(key)
+      if (!variant) {
+        variant = ledgers(ids)
+        byKey.set(key, variant)
+      }
+      this.#limitVariants.set(rule, variant)
+    }
   }
 
   activityOf(request: BookingRequest, t: Times): LimitActivity {
@@ -1119,12 +1162,21 @@ export class PlanningContext {
       warnings.push({ kind: c.status === 'exceeded' ? 'limitExceeded' : 'limitApproach', message: limitMessage(rule, c.ruleId, c.value, c.limit, c.status), requestId: request.id, ruleId: c.ruleId })
       if (c.status === 'exceeded') exceeded = true
     }
-    const instructorRules = this.settings.limits.rules
-    for (const c of checkLimitsWith(instructorRules, 'instructor', this.#instructorLedger, activity, this.horizonEnd)) report(instructorRules, c)
+    // A vállalt limitek szabályai a saját naplójukkal (HJ-012); szabályonként, hogy a sorrend megmaradjon.
+    const check = (rules: readonly LimitRule[], subject: 'instructor' | 'student', ledgerOf: (l: LimitLedgers) => LimitLedger | undefined, fallback: LimitLedger): void => {
+      if (this.#limitVariants.size === 0) {
+        for (const c of checkLimitsWith(rules, subject, fallback, activity, this.horizonEnd)) report(rules, c)
+        return
+      }
+      for (const rule of rules) {
+        const variant = this.#limitVariants.get(rule.id)
+        const ledger = (variant ? ledgerOf(variant) : undefined) ?? fallback
+        for (const c of checkLimitsWith([rule], subject, ledger, activity, this.horizonEnd)) report(rules, c)
+      }
+    }
+    check(this.settings.limits.rules, 'instructor', (l) => l.instructor, this.#instructorLedger)
     for (const id of request.studentIds) {
-      const ledger = this.#studentLedgers.get(id) ?? new LimitLedger([])
-      const rules = this.#studentRules(id)
-      for (const c of checkLimitsWith(rules, 'student', ledger, activity, this.horizonEnd)) report(rules, c)
+      check(this.#studentRules(id), 'student', (l) => l.students.get(id) ?? new LimitLedger([]), this.#studentLedgers.get(id) ?? new LimitLedger([]))
     }
     return { warnings, exceeded }
   }

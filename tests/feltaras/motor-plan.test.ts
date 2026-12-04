@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import type { Settings } from '../../src/core/config/schema'
+import { DecisionSchema } from '../../src/core/draft/weekPlan'
 import { AUTO_RESOLVABLE, autoResolveDecisions } from '../../src/core/engine/autoResolve'
 import { createSlotExplorer } from '../../src/core/engine/explore'
 import { plan, type PlanInput } from '../../src/core/engine/plan'
@@ -15,6 +17,11 @@ import { at, baseSettings, baseSnapshot, DAYS, existing, flight, goodHour, INSTR
  */
 
 const main = (ps: readonly Proposal[]): Proposal[] => ps.filter((p) => !p.standby)
+/** Egy limitszabály módosítása (például a napi feladatszám-limit). */
+const withRule = (settings: Settings, id: string, change: Partial<Settings['limits']['rules'][number]>): Settings => ({
+  ...settings,
+  limits: { ...settings.limits, rules: settings.limits.rules.map((r) => (r.id === id ? ({ ...r, ...change } as typeof r) : r)) },
+})
 const dateOf = (iso: string): string => localParts(toMs(iso), TZ).date
 
 /** Szerdától bizonytalan idő: mérsékelt oldalszél (a nyers érték 0,3 és 0,7 közé esik). */
@@ -86,19 +93,31 @@ describe('vállalt figyelmeztetés: visszajátszás és limitek (LIM-02, 7.2, 9.
   const monday = DAYS[0]!
   const snapshot = baseSnapshot({ availabilities: { n1: [{ start: at(monday, '08:00'), end: at(monday, '12:00'), unavailable: false }] } })
   const slot = { start: at(monday, '12:30'), flightStart: at(monday, '13:00'), flightEnd: at(monday, '14:00'), end: at(monday, '14:15'), resourceId: 'p2' }
-  const accept: Decision = { kind: 'assign', requestId: 'f1', slot, acceptWarnings: true }
+  // A vállalás csak a ráérésen kívüliséget fogadta el, limitet nem (a felület így adja, HJ-012).
+  const accept: Decision = { kind: 'assign', requestId: 'f1', slot, acceptWarnings: true, acceptedLimits: [] }
   const requests = [flight('f1', 'n1'), flight('f2', 'n1'), flight('f3', 'n1')]
-  const r = plan({ snapshot, settings: baseSettings(), requests, decisions: [accept] })
-  const warn = r.dilemmas.find((d) => d.id === 'warn:f3')
-  const acceptOption = warn?.options.find((o) => o.id === 'warn:f3:accept')
+  const scenario = (settings: Settings, decisions: readonly Decision[] = [accept]) => {
+    const r = plan({ snapshot, settings, requests, decisions })
+    const warn = r.dilemmas.find((d) => d.id === 'warn:f3')
+    return { settings, r, warn, acceptOption: warn?.options.find((o) => o.id === 'warn:f3:accept') }
+  }
+  const strict = scenario(baseSettings())
+  // 3-as napi feladatlimittel a hétfői harmadik feladat nem lép túl limitet: a visszajátszás hibája (HJ-008)
+  // a limitektől függetlenül vizsgálható.
+  const roomy = scenario(withRule(baseSettings(), 'novendek-feladat-nap', { limit: 3 }))
+  const dayOfOption = (o: typeof strict.acceptOption): string => (o?.decision.kind === 'assign' ? dateOf(o.decision.slot.start) : '')
 
   it('előfeltétel: f3-nak csak figyelmeztetéses helye van, és a vállalás az ajánlás', () => {
-    expect(warn?.recommendedOptionId).toBe('warn:f3:accept')
-    expect(acceptOption).toBeDefined()
+    for (const { warn, acceptOption } of [strict, roomy]) {
+      expect(warn?.recommendedOptionId).toBe('warn:f3:accept')
+      expect(acceptOption).toBeDefined()
+    }
+    // A 3-as limitnél a vállalás hétfőre esik, a motor által hétfőre tett f2 után (a motorpróba nélküli hely).
+    expect(dayOfOption(roomy.acceptOption)).toBe(monday)
   })
 
   it.fails('HJ-008: a figyelmeztetéses dilemma ajánlott „vállalom” válasza visszajátszva nem dől meg', () => {
-    const r2 = plan({ snapshot, settings: baseSettings(), requests, decisions: [accept, acceptOption!.decision] })
+    const r2 = plan({ snapshot, settings: roomy.settings, requests, decisions: [accept, roomy.acceptOption!.decision] })
     // Hibásan: „egy korábbi döntés miatt ütközik a tervezett foglalással (oktató). A döntés megdőlt.”,
     // és ugyanez a dilemma újra megjelenik – az oktató nem tudja elfogadni.
     expect(r2.decisionIssues).toEqual([])
@@ -106,13 +125,38 @@ describe('vállalt figyelmeztetés: visszajátszás és limitek (LIM-02, 7.2, 9.
     expect(r2.dilemmas.some((d) => d.id === 'warn:f3')).toBe(false)
   })
 
-  it.fails('HJ-012: a figyelmeztetéses dilemma a vállalt foglalással együtt adódó limit-túllépést is felsorolja', () => {
-    // f3 a javasolt hétfői helyen f1 és f2 mellett a növendék 3. feladata lenne aznap (limit: 2),
-    // a dilemma mégis csak a ráérésen kívüliséget mondja: a vállalt f1 a limitekben nem számít.
-    const sameDay = main(r.proposals).filter((p) => dateOf(p.slot.start) === monday).length
-    expect(sameDay).toBe(2)
-    expect(dateOf(acceptOption!.decision.kind === 'assign' ? acceptOption!.decision.slot.start : '')).toBe(monday)
-    expect(acceptOption!.cons.some((c) => c.includes('feladatok'))).toBe(true)
+  it('HJ-012: a vállalt foglalás a limitekben is számít: a dilemma nem ajánl hallgatólagosan aznapi 3. feladatot', () => {
+    // Hétfőn a vállalt f1 és a motor f2-je mellett az f3 a növendék 3. feladata lenne (limit: 2). Az ajánlott
+    // vállalás vagy más napra esik, vagy kimondja a feladatszám-túllépést.
+    const { r, acceptOption } = strict
+    expect(main(r.proposals).filter((p) => dateOf(p.slot.start) === monday)).toHaveLength(2)
+    const day = dayOfOption(acceptOption)
+    expect(day).not.toBe('')
+    if (day === monday) expect(acceptOption!.cons.some((c) => c.includes('feladatok'))).toBe(true)
+    // Visszajátszva sem kerül hétfőre harmadik feladat.
+    const r2 = plan({ snapshot, settings: strict.settings, requests, decisions: [accept, acceptOption!.decision] })
+    expect(main(r2.proposals).filter((p) => dateOf(p.slot.start) === monday)).toHaveLength(2)
+  })
+
+  it('HJ-012: a vállalt limit-túllépés a vállaláskori tervvel együtt értendő, és a döntés a mentésen is átviszi', () => {
+    // A 3. feladat hétfőre vállalása (a napi feladatszám-limit túllépésével): a döntés viszi a vállalt szabályt.
+    const monday3 = { kind: 'assign' as const, requestId: 'f3', slot: { start: at(monday, '15:00'), flightStart: at(monday, '15:30'), flightEnd: at(monday, '16:30'), end: at(monday, '16:45'), resourceId: 'p1' }, acceptWarnings: true }
+    const onMonday = (r: ReturnType<typeof plan>): string[] => main(r.proposals).filter((p) => dateOf(p.slot.start) === monday).map((p) => p.requestId).sort()
+    const decision: Decision = { ...monday3, acceptedLimits: ['novendek-feladat-nap'] }
+    const covered = plan({ snapshot, settings: strict.settings, requests, decisions: [accept, decision] })
+    // A vállaláskori terv (f1, f2, f3 hétfőn) megmarad, a túllépést a vállalt f3 viszi.
+    expect(onMonday(covered)).toEqual(['f1', 'f2', 'f3'])
+    expect(covered.proposals.find((p) => p.requestId === 'f3')?.warnings.some((w) => w.ruleId === 'novendek-feladat-nap' && w.kind === 'limitExceeded')).toBe(true)
+    // Limit vállalása nélkül a motor magától nem tesz hétfőre harmadik feladatot.
+    const strictOnly = plan({ snapshot, settings: strict.settings, requests, decisions: [accept, { ...monday3, acceptedLimits: [] }] })
+    expect(onMonday(strictOnly)).toEqual(['f1', 'f3'])
+    expect(DecisionSchema.parse(decision)).toEqual(decision)
+  })
+
+  it('HJ-012: a vállalt limitek nélküli (régebbi) döntés a limitekben a korábbi módon nem számít', () => {
+    const { acceptedLimits: _none, ...legacy } = accept as Extract<Decision, { kind: 'assign' }>
+    const old = scenario(strict.settings, [legacy])
+    expect(dayOfOption(old.acceptOption)).toBe(monday)
   })
 })
 

@@ -248,7 +248,7 @@ Minden limit értéke állítható a beállításokban, az oktatói, a növendé
 | ID | Követelmény | Eredet | Fázis |
 | --- | --- | --- | --- |
 | LIM-01 | Ellenőrzi az oktató repült idejét a napi, heti, havi és éves limitekhez. | Csapat | MVP |
-| LIM-02 | Limit-túllépésnél is foglalhat, ha muszáj, de figyelmeztet. | Csapat | MVP |
+| LIM-02 | Limit-túllépésnél is foglalhat, ha muszáj, de figyelmeztet. A vállalás a vállaláskor kimondott limitekre szól, a vállaláskori tervvel együtt; a vállalt foglalás minden más limitbe beleszámít, így a motor mellette sem lép túl magától limitet (a felhasználó döntése: 2026. december 4.). | Csapat | MVP |
 | LIM-03 | Ellenőrzi a növendékek feladat- és repültidő-limitjeit a training manual alapján. A limiteket az oktató a beállításokban adja meg. | Csapat | MVP |
 | LIM-04 | Ellenőrzi a pihenőidőt az oktatónál és a növendéknél. | Csapat | MVP |
 | LIM-05 | A limitek szabálytáblázatban, forrásdokumentummal kezelhetők. | Új | MVP |

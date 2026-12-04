@@ -86,7 +86,7 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 009 | S2 | motor/autoResolve | „Döntse el a rendszer” ugyanazt a megdőlő döntést ismétli 25-ször | teszt | 2 |
 | 010 | S2 | motor/standby | Standby után halasztott elmélet standbyként a tervben és a rögzítési listán marad | teszt | 3+ |
 | 011 | S2 | motor/fix ütközés | Be nem férő fix igény kiszorítja a másikat; az ajánlásokat követve mindkettő elvész | teszt | 3+ |
-| 012 | S2 | motor/limitek | A vállalt foglalás nem számít a limitekbe: a dilemma elhallgatja a valós túllépést | teszt | 2 (a 005-tel együtt) |
+| 012 | S2 | motor/limitek | A vállalt foglalás nem számít a limitekbe: a dilemma elhallgatja a valós túllépést | teszt | 2 – **javítva** |
 | 013 | S2 | motor/standby | FlightLoggerbe került párosított repülés után a standby hamis üzenettel kiesik | teszt | 3+ |
 | 014 | S2 | motor/térkép | A térkép az áthelyezendő foglalás régi helyét kettős foglalásnak mutatja | teszt | 3+ |
 | 015 | S2 | párosítás | Rögzített igény hely szerint elviheti egy másik igény azonosítóval követett foglalását | teszt | 2 (a 001-gyel együtt) |
@@ -277,19 +277,26 @@ dilemma pedig a-nak is halasztást. Ha az oktató az ajánlásokat követi, mind
 dilemmát, a másik rendesen elhelyeződik. Lásd még HJ-034.
 **Döntés / állapot:** megerősítve.
 
-### HJ-012 · S2 · motor/limitek és vállalt figyelmeztetés (plan, context) · megerősítve
+### HJ-012 · S2 · motor/limitek és vállalt figyelmeztetés (plan, context) · javítva
 **Mi a hiba:** a vállalt figyelmeztetéses foglalás a motor tervezése közben nem számít a limitekbe, ezért egy másik igény
 figyelmeztetéses dilemmája elhallgatja azt a limit-túllépést, amely a vállalással valóban előállna (a példában a növendék
 aznapi 3. feladata 2-es limit mellett), és enyheként ajánlja.
 **Mikor jön elő:** vállalt (vagy kényszerített) foglalás mellett ugyanarra a napra vagy limitablakra további foglalás vagy
 dilemma.
-**Bizonyíték:** `tests/feltaras/motor-plan.test.ts` – `it.fails('HJ-012: …')`.
+**Bizonyíték:** `tests/feltaras/motor-plan.test.ts` – három `it('HJ-012: …')` (a dilemma kimondja vagy elkerüli a
+túllépést; a vállalt limit a vállaláskori tervvel értendő, és mentésen is átmegy; a régi döntés a régi módon).
 **Gyökérok:** `plan.ts:386–390` (a vállalt foglalás csak lefoglalt időpont), `context.ts:693` (a `#rebuild` a lefoglaltakat
 kihagyja a limitnaplókból). Közös gyökér a HJ-005-tel.
 **Érintett követelmény:** LIM-02, 7.2, 8.4, TRV-05
 **Javaslat:** a lefoglalt foglalás a limitekben és a keretben is számítson (HJ-005-tel együtt javítandó).
-**Döntés / állapot:** megerősítve; a közös gyökér keret-része a HJ-005-tel javítva (a5fee66, a `counted` lefoglalás), a limitekben
-(`#rebuild`) a vállalt döntés még nem számít – a javítás ugyanott egy feltétel.
+**Döntés / állapot:** javítva (2026-12-04, „Viselkedés: HJ-012”). A felhasználó döntése (2026-12-04): a vállalás csak
+a vállaláskor kimondott limitekre szól. A „vállalom” döntés viszi ezek szabályait (`Decision.acceptedLimits`; a dilemma
+figyelmeztetéses és csapat-opciója, a térképes választás; a kényszerítés limitet nem vállal). Ezekben a szabályokban
+a vállalt repülés a tervezés közben nem számít (a vállaláskori tervvel együtt értendő, a LIM-02 forgatókönyv
+változatlan), minden más limitben igen; a régebbi, mező nélküli döntés és a kézi mozgatás a korábbi módon egyik
+limitben sem. Aranyminta: a mező miatt 437 kimenet kapott új mezőt, a mezőt figyelmen kívül hagyva csak a
+`worlds.test.ts` 42 kimenete változott: a motor saját repülésein a limit-túllépés 8 → 0, összesen 281 → 214,
+egy hívásban sem nőtt. A koncepció LIM-02 pontja pontosítva.
 
 ### HJ-013 · S2 · motor/standby és FlightLogger (plan) · megerősítve
 **Mi a hiba:** miután az oktató felviszi a FlightLoggerbe a standbyhoz párosított repülést, a következő frissítés után a

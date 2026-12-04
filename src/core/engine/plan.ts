@@ -21,7 +21,7 @@ import type { Snapshot } from '../model/snapshot'
 import { WEEKDAY_LABELS } from '../model/time'
 import { addDays, localParts, localToMs, MINUTE_MS, overlaps, toIso, toMs } from '../time/zoned'
 import { linkBookings, withoutSuperseded, type PlannedChange, type RecordedEntry } from './bookingLink'
-import { HARD_CODE_LABELS, hoursText, PlanningContext, type Evaluation, type PlanOptions, type Times } from './context'
+import { acceptedLimitsOf, HARD_CODE_LABELS, hoursText, PlanningContext, type Evaluation, type PlanOptions, type Times } from './context'
 import { advantage, criteriaFor, topFactors } from './scoring'
 import { requestPriorityOf } from '../config/operations'
 import { activeTeams, betterTeamCandidate, layoutTeam, resourceVariants, teamCandidates, teamUnits, type ActiveTeam, type TeamCandidate, type TeamLayout } from './teams'
@@ -263,7 +263,8 @@ export function plan(input: PlanInput): PlanResult {
     const each = (make: (id: string) => Decision): { decision: Decision; also: Decision[] } => ({ decision: make(ids[0]!), also: ids.slice(1).map(make) })
     const options: DilemmaOption[] = []
     if (warn) {
-      const accept = each((id) => ({ kind: 'assign', requestId: id, slot: ctx.slotOf(warn.layout.times.get(id)!, byId.get(id)!), acceptWarnings: true, team: team.id }))
+      const accepted = acceptedLimitsOf(warn.evaluations.flatMap((e) => e.warnings))
+      const accept = each((id) => ({ kind: 'assign', requestId: id, slot: ctx.slotOf(warn.layout.times.get(id)!, byId.get(id)!), acceptWarnings: true, acceptedLimits: accepted, team: team.id }))
       options.push({ ...option(`${dId}:accept`, `Együtt, ${where}, a figyelmeztetés vállalásával`, ['A csapat együtt marad, a közös briefing megvan.'], reasons, 'A csapat a figyelmeztetéssel együtt kerül a tervezetbe.', accept.decision), also: accept.also })
     }
     const solo = each((id) => ({ kind: 'teamOff', requestId: id }))
@@ -384,8 +385,9 @@ export function plan(input: PlanInput): PlanResult {
           return
         }
         if (d.acceptWarnings) {
-          // Valódi repülés: a gép keretébe a mohó kör alatt is beszámít (HJ-005).
-          ctx.reserve({ request, times, standby: false }, { counted: true })
+          // Valódi repülés: a mohó kör alatt is beszámít a gép keretébe (HJ-005) és – a vállalt limitek kivételével – a
+          // limitekbe (HJ-012).
+          ctx.reserve({ request, times, standby: false }, { counted: true, ...(d.acceptedLimits ? { acceptedLimits: d.acceptedLimits } : {}) })
           acceptedLater.push({ index, decision: d, request })
           placed.set(request.id, { evaluation: e, decidedBy: 'instructor', standby: false })
           return
@@ -649,6 +651,7 @@ export function plan(input: PlanInput): PlanResult {
             requestId: id,
             slot: ctx.slotOf(warn.times, request),
             acceptWarnings: true,
+            acceptedLimits: acceptedLimitsOf(warn.warnings),
           }),
           option(`${dId}:defer`, 'Halasztás a következő hétre', ['Nincs limit-túllépés vagy ütközés.'], ['Az igény egy héttel később teljesül.'], 'Az igény a következő heti listába kerül.', {
             kind: 'defer',
@@ -700,7 +703,8 @@ export function plan(input: PlanInput): PlanResult {
           ['Az igény a héten teljesül.'],
           closest.details.map((x) => `Felülbírálod: ${x}.`),
           'A foglalás kézi felülbírálással kerül a tervezetbe; a tervezet figyelmeztetésként jelzi a sértett feltételt.',
-          { kind: 'assign', requestId: id, slot: ctx.slotOf(closest.times, request), acceptWarnings: true },
+          // A kényszerítés a felsorolt kizáró feltételeket bírálja felül; limitet nem vállal (HJ-012).
+          { kind: 'assign', requestId: id, slot: ctx.slotOf(closest.times, request), acceptWarnings: true, acceptedLimits: [] },
         )
       : undefined
     unplaced.push({ requestId: id, reason: why, ...(closest ? { suggestion: ctx.slotOf(closest.times, request) } : {}) })

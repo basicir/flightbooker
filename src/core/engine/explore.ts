@@ -4,7 +4,7 @@ import type { Snapshot } from '../model/snapshot'
 import type { LocalDate } from '../model/time'
 import { civilTwilight } from '../time/solar'
 import { localParts, localToMs } from '../time/zoned'
-import { PlanningContext, severityOf, type Evaluation } from './context'
+import { acceptedLimitsOf, PlanningContext, severityOf, type Evaluation } from './context'
 
 /**
  * Időpont-felderítő a dilemmákhoz (9.2, TRV-16): egy igény minden lehetséges helyét
@@ -45,6 +45,8 @@ export interface SlotCandidate {
   readonly overrides: readonly string[]
   /** Jóváhagyást igénylő figyelmeztetések (limit, kettős foglalás, ráérés). */
   readonly approvals: readonly string[]
+  /** A limit-túllépések szabályai: a hely vállalásakor a döntés ezeket vállalja (HJ-012). */
+  readonly acceptedLimits: readonly string[]
   /** Súlyozott pont 0 és 100 között. */
   readonly score: number
 }
@@ -113,6 +115,7 @@ export function createSlotExplorer(input: ExploreInput, requestId: string): Slot
       severity: severityOf(e.hardCodes),
       overrides: [...new Set(e.hardViolations)],
       approvals: [...new Set(approvals)],
+      acceptedLimits: acceptedLimitsOf(e.warnings),
       score: Math.round(e.weighted.score),
     }
   }

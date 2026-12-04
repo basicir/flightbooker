@@ -93,6 +93,8 @@ export const DecisionSchema = z.discriminatedUnion('kind', [
     requestId: id,
     slot,
     acceptWarnings: z.boolean(),
+    /** A vállalt limit-túllépések szabályai (HJ-012). */
+    acceptedLimits: z.array(z.string().min(1).max(100)).max(100).optional(),
     auto: z.boolean().optional(),
     /** A tervezeten végzett kézi mozgatás (nem dilemma-válasz); a döntésszámláló külön számolja. */
     fromDraft: z.boolean().optional(),

@@ -340,6 +340,12 @@ export type Decision =
       readonly requestId: string
       readonly slot: Slot
       readonly acceptWarnings: boolean
+      /**
+       * A vállaláskor kimondott limit-túllépések szabályai (HJ-012). Ezekben a vállalt repülés a vállaláskori
+       * tervvel együtt értendő, a motor tervezés közben nem számolja bele; a többi limitben igen. Hiányában
+       * (régebbi döntés, kézi mozgatás) egyik limitben sem számít bele.
+       */
+      readonly acceptedLimits?: readonly string[]
       /** A „döntse el a rendszer” gomb hozta (9.3); a tervezet külön jelöli. */
       readonly auto?: boolean
       /** A tervezeten végzett kézi mozgatás (TRV-10), nem dilemma-válasz. */
