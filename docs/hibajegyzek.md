@@ -108,7 +108,7 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 029 | S2 | felület/mentés | Bezáráskor az utolsó módosítás (és a fókuszban lévő megjegyzés) elveszhet | levezetés | 2 – **javítva** |
 | 030 | S2 | felület/döntések | Dupla kattintásra a visszavonás a következő döntést is törli | levezetés | 2 – **javítva** |
 | 031 | S2 | felület/autoResolve | Kétszeri gombnyomásra dupla automatikus döntés; hétváltás közben rossz hétre kerül | levezetés | 2 – **javítva** |
-| 032 | S2 | felület/hétváltás | Gyors kétszeri hétváltásnál a fejléc és a tervezet más hétről szól | levezetés (gyanú) | 2 |
+| 032 | S2 | felület/hétváltás | Gyors kétszeri hétváltásnál a fejléc és a tervezet más hétről szól | levezetés (gyanú) | 2 – **javítva** |
 | 033 | S2 | felület/import | Import utáni visszatéréskor a frissítés elnyelődik, a tételek „felviendők” maradnak | levezetés | 2 – **javítva** |
 | 034 | S3 | motor/fix ütközés | Az ajánlás b-t tartaná meg, a tervezetben mégis a áll | teszt | 3+ |
 | 035 | S3 | motor/stabilitás | Újratervezéskor a stabilitás a motorpróbával eltolt kezdést hasonlítja | teszt | 3+ |
@@ -592,7 +592,7 @@ számolás készült.
 dönt…”), és újabb hívás nem indul; az eredmény csak akkor kerül a tervezetbe, ha a hét és a döntéslista (tartalom
 szerint, `sameDecisions`) a számolás óta nem változott – különben elmarad, és a gomb újra megnyomható.
 
-### HJ-032 · S2 · felület/hétváltás (state.tsx) · gyanú (levezetés)
+### HJ-032 · S2 · felület/hétváltás (state.tsx) · javítva (levezetés)
 **Mi a hiba:** gyors, kétszeri hétváltásnál a fejléc az egyik hetet, a tervezet vagy az adat egy másikat mutathat; a
 módosítás a fejlécben látottól eltérő hét fájljába mentődhet, és a „Frissítés” nem segít.
 **Mikor jön elő:** dupla kattintás a „›” gombra, miközben a főfolyamat elfoglalt, és a két hét fájljai eltérő idő alatt
@@ -601,7 +601,11 @@ töltődnek be.
 állítja a tervet és az adatot (sorszám csak a `loadData`-ban van, `:233`); `weekTag.tsx:18–27`.
 **Érintett követelmény:** U7, H24
 **Javaslat:** a `loadWeek` saját sorszámmal, minden `await` után leáll, ha közben újabb hétváltás indult.
-**Döntés / állapot:** gyanú.
+**Döntés / állapot:** javítva (HASH, 2026-12-05). A `loadWeek` saját sorszámot kap (`weekToken`); a három tervezet-
+betöltés és a gyorsítótárazott adat betöltése után leáll, ha közben újabb hétváltás indult, így a korábbi hét később
+érkező tervezete, zárolásai és adata nem írja felül az újabbat (az adat letöltését a `loadData` sorszáma már védte).
+Bizonyíték továbbra is levezetés (a felület időzítése node-ban nem tesztelhető); a böngészős előnézetben a gyors
+oda-vissza léptetés után a fejléc és a tervezet ugyanazt a hetet mutatja, konzolhiba nincs.
 
 ### HJ-033 · S2 · felület/import utáni frissítés (state.tsx) · javítva
 **Mi a hiba:** automatikus módban, miután az oktató a FlightLoggerben elmentette az importált foglalásokat és visszatér, a

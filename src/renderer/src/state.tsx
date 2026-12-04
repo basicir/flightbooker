@@ -196,6 +196,8 @@ export function AppProvider(props: { children: ReactNode }) {
   const [dataBackground, setDataBackground] = useState(false)
   /** A legutóbb indított frissítés sorszáma: a korábbi (például másik hétre szóló) eredmény elvész. */
   const refreshToken = useRef(0)
+  /** A legutóbb indított hétváltás sorszáma (HJ-032): a korábbi hét később érkező tervezete és adata nem írja felül. */
+  const weekToken = useRef(0)
   /** Importcsomag utáni frissítés (FLI-08, HJ-033): minden letöltés végén jelzünk neki. */
   const importRefresher = useRef<ImportRefresher | null>(null)
   /** A megjelenített adat hete (a háttérfrissítés eldöntéséhez). */
@@ -306,6 +308,9 @@ export function AppProvider(props: { children: ReactNode }) {
 
   const loadWeek = useCallback(
     async (ws: string, s: Settings, prefetched?: DataBundle) => {
+      const token = ++weekToken.current
+      /** Közben újabb hétváltás indult: ennek a betöltésnek az eredménye már nem kell (HJ-032). */
+      const superseded = (): boolean => token !== weekToken.current
       // Az előző hét függő mentése most íródik ki (HJ-029).
       void saves.current?.flush()
       setWeekStart(ws)
@@ -317,8 +322,10 @@ export function AppProvider(props: { children: ReactNode }) {
       })
       const existing = await api.loadWeekPlan(ws)
       const previous = (await api.loadWeekPlan(addDays(ws, -7))) ?? undefined
+      const following = await api.loadWeekPlan(addDays(ws, 7)).catch(() => null)
+      if (superseded()) return
       // A következő héten már eldöntött halasztott másolat nem hozható vissza (H07).
-      setNextLocks(lockedCarriedIds(await api.loadWeekPlan(addDays(ws, 7)).catch(() => null), ws))
+      setNextLocks(lockedCarriedIds(following, ws))
       // A halasztások a hét minden megnyitásakor szinkronizálódnak az előző héttel (H07); a FlightLogger-
       // jelölések a döntésekhez igazodnak (9.7; például a régebbi tervezet közös foglalásának társa, KBR-13).
       const next = existing ? normalizeChanges(syncDeferred(existing, previous)) : createWeekPlan(ws, new Date().toISOString(), previous)
@@ -339,6 +346,7 @@ export function AppProvider(props: { children: ReactNode }) {
       }
       // Az utoljára letöltött adat azonnal megjelenik; a friss a háttérben jön.
       const cached = await api.loadCachedData(ws).catch(() => null)
+      if (superseded()) return
       if (cached) showBundle(cached)
       await loadData(ws, s)
     },
