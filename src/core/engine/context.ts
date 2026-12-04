@@ -1478,14 +1478,17 @@ export class PlanningContext {
     }
     const previous = this.snapshot.previousPlan?.[request.id]
     if (this.replanning && previous) {
-      const prevStart = toMs(previous.start)
-      const prevDate = localParts(prevStart, this.tz).date
+      // Repülésnél a repülés kezdete az összevetés alapja: a motorpróba és a briefing hossza a foglalás
+      // kezdetét mozgathatja, a repülés ideje ettől változatlan (HJ-035).
+      const prevFlightStart = request.kind === 'flight' ? previous.flightStart : undefined
+      const prevAnchor = toMs(prevFlightStart ?? previous.start)
+      const anchor = prevFlightStart !== undefined ? t.flightStartMs : t.startMs
       const change =
-        prevStart === t.startMs && previous.resourceId === t.resourceId && previous.classroomId === t.classroomId
+        prevAnchor === anchor && previous.resourceId === t.resourceId && previous.classroomId === t.classroomId
           ? 'unchanged'
-          : prevDate !== date
+          : localParts(prevAnchor, this.tz).date !== localParts(anchor, this.tz).date
             ? 'otherDay'
-            : Math.abs(prevStart - t.startMs) <= 2 * HOUR_MS
+            : Math.abs(prevAnchor - anchor) <= 2 * HOUR_MS
               ? 'sameDayNear'
               : 'sameDayFar'
       subScores.planStability = stabilityScore(change)

@@ -114,7 +114,7 @@ describe('terv stabilitása újratervezéskor (súlyozási dokumentum, 7.3)', ()
   const f1 = flight('f1', 'n1')
   const ctx = (): PlanningContext => new PlanningContext(baseSnapshot({ bookings: [other], previousPlan: { f1: previous } }), settingsWithHours(40), [f1])
 
-  it.fails('HJ-035: ugyanaz a repülési idő és gép „változatlan” (1), a 20 perccel korábbi repülés nem az', () => {
+  it('HJ-035: ugyanaz a repülési idő és gép „változatlan” (1), a 20 perccel korábbi repülés nem az', () => {
     const c = ctx()
     const same = c.evaluate(f1, c.timesAt(f1, ms(TUE, '10:00'), 'p1', undefined), 'forced')!
     const earlier = c.evaluate(f1, c.timesAt(f1, ms(TUE, '09:40'), 'p1', undefined), 'forced')!
