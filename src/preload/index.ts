@@ -54,6 +54,18 @@ const api: FlightbookerApi = {
   installUpdate: () => ipcRenderer.invoke(IPC.installUpdate),
   skipUpdate: () => ipcRenderer.invoke(IPC.skipUpdate),
   setAutoUpdate: (enabled) => ipcRenderer.invoke(IPC.setAutoUpdate, enabled),
+  onCloseRequest: (listener) => {
+    // A főfolyamat a jelzésig (vagy a határidőig) vár; hibánál is jelezni kell, különben csak a határidő engedné el.
+    const handler = (): void => {
+      void listener()
+        .catch(() => undefined)
+        .finally(() => ipcRenderer.send(IPC.closeReady))
+    }
+    ipcRenderer.on(IPC.closeRequest, handler)
+    return () => {
+      ipcRenderer.removeListener(IPC.closeRequest, handler)
+    }
+  },
   // A fő változatban a főfolyamat ezeket nem kezeli: a hívás ott hibával tér vissza.
   dev: {
     importFromStable: () => ipcRenderer.invoke(IPC.devImportFromStable),

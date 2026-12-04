@@ -135,6 +135,10 @@ export function createBrowserDemoApi(): FlightbookerApi {
     async setAutoUpdate() {
       return DEMO_UPDATE_STATE
     },
+    // A bemutató a terveket csak a memóriában tartja: bezáráskor nincs mit kiírni.
+    onCloseRequest() {
+      return () => undefined
+    },
     // A fejlesztői eszközök csak a DEV-programban vannak.
     dev: {
       async importFromStable() {

@@ -1,6 +1,7 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, session, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, session, shell, type IpcMainEvent } from 'electron'
 import { IPC } from '../shared/api'
+import { guardWindowClose } from './closeGuard'
 import { createElectronConfigStore } from './configStore'
 import { createDevTools, importOnFirstStart } from '@dev-tools/main'
 import { registerIpc } from './ipc'
@@ -11,6 +12,11 @@ import { readUpdateChannel } from './update/buildInfo'
 import { createAppUpdater } from './update/updater'
 
 const devServerUrl = process.env['ELECTRON_RENDERER_URL']
+/** Kilépés közben (macOS ⌘Q): a bezárás előtti kiürítés után a kilépés folytatódik (HJ-029). */
+let quitting = false
+app.on('before-quit', () => {
+  quitting = true
+})
 /** Az alkalmazás saját fájljai (a renderer csak ezek közül tölthet be, B2). */
 const appFileRoot = join(__dirname, '..')
 
@@ -47,6 +53,22 @@ function createWindow(): void {
   })
 
   win.once('ready-to-show', () => win.show())
+  // A tervezet függő mentései bezárás előtt kiíródnak (HJ-029).
+  guardWindowClose(win, {
+    requestFlush: () =>
+      new Promise<void>((resolve) => {
+        const onReady = (event: IpcMainEvent): void => {
+          if (event.sender !== win.webContents) return
+          ipcMain.removeListener(IPC.closeReady, onReady)
+          resolve()
+        }
+        ipcMain.on(IPC.closeReady, onReady)
+        win.once('closed', () => ipcMain.removeListener(IPC.closeReady, onReady))
+        win.webContents.send(IPC.closeRequest)
+      }),
+    isQuitting: () => quitting,
+    quit: () => app.quit(),
+  })
   // Az ablak címe a program neve marad (a DEV-változat így megkülönböztethető).
   win.on('page-title-updated', (event) => event.preventDefault())
 

@@ -151,6 +151,11 @@ export interface FlightbookerApi {
   /** Az automatikus frissítés be- és kikapcsolása (FRS-06). */
   setAutoUpdate(enabled: boolean): Promise<UpdateState>
   /**
+   * Bezárás előtti kiürítés (HJ-029): a főfolyamat az ablak bezárása és a kilépés előtt megvárja, amíg a `listener`
+   * (a függő mentések kiírása) teljesül, legfeljebb néhány másodpercig. A visszaadott függvény leiratkozik.
+   */
+  onCloseRequest(listener: () => Promise<void>): () => void
+  /**
    * A fejlesztői (DEV) változat eszközei (FRS-09, FRS-10). A fő változatban a főfolyamat ezeket
    * nem regisztrálja, így ott minden hívásuk hibával tér vissza; a felület meg sem jeleníti őket.
    */
@@ -237,6 +242,8 @@ export const IPC = {
   installUpdate: 'update:install',
   skipUpdate: 'update:skip',
   setAutoUpdate: 'update:set-auto',
+  closeRequest: 'app:close-request',
+  closeReady: 'app:close-ready',
   devImportFromStable: 'dev:import-from-stable',
   devStartupImport: 'dev:startup-import',
   devImportApiKey: 'dev:import-api-key',

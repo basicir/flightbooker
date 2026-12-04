@@ -103,7 +103,7 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 026 | S2 | adatfrissítés | Új növendék korábbi foglalásai 7 napig hiányoznak a limitekhez | teszt | 2 |
 | 027 | S2 | adatfrissítés | Lapozás közbeni változásnál ugyanaz a foglalás kétszer kerül a pillanatképbe | teszt | 2 |
 | 028 | S2 | import | Eltérő FlightLogger-időzónánál a felvitt foglalások eltolódnak, jelzés nélkül | teszt (a jelzés hiánya) | 2 |
-| 029 | S2 | felület/mentés | Bezáráskor az utolsó módosítás (és a fókuszban lévő megjegyzés) elveszhet | levezetés | 2 |
+| 029 | S2 | felület/mentés | Bezáráskor az utolsó módosítás (és a fókuszban lévő megjegyzés) elveszhet | levezetés | 2 – **javítva** |
 | 030 | S2 | felület/döntések | Dupla kattintásra a visszavonás a következő döntést is törli | levezetés | 2 |
 | 031 | S2 | felület/autoResolve | Kétszeri gombnyomásra dupla automatikus döntés; hétváltás közben rossz hétre kerül | levezetés | 2 |
 | 032 | S2 | felület/hétváltás | Gyors kétszeri hétváltásnál a fejléc és a tervezet más hétről szól | levezetés (gyanú) | 2 |
@@ -503,7 +503,7 @@ nincs ellenőrizve.
 **Javaslat:** eltérésnél figyelmeztetés a frissítéskor (és a felhasználó egyszeri élő ellenőrzése a FlightLoggerben).
 **Döntés / állapot:** gyanú; élő ellenőrzés kell.
 
-### HJ-029 · S2 · felület/mentés (state.tsx) · megerősítve (levezetés)
+### HJ-029 · S2 · felület/mentés (state.tsx) · javítva
 **Mi a hiba:** ha az oktató megjegyzést ír egy foglaláshoz a Tervezeten, és a mezőből kilépés nélkül bezárja az
 alkalmazást, a megjegyzés elvész; ugyanígy minden módosítás, ha a bezárás 300 ms-on belül jön. Hétváltás után egy effekt
 `updatePlan`-je az előző hét függő mentését is törölheti. Hibaüzenet nincs.
@@ -514,7 +514,14 @@ kiürítés (ellenőrizve).
 **Érintett követelmény:** 4. fejezet (helyben tárolt tervezet), TRV-07, TRV-09
 **Javaslat:** hetenkénti függő mentés, amely hétváltáskor és bezáráskor azonnal kiíródik; a megjegyzés gépelés közben is
 (késleltetve) frissüljön.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (2026-12-04, „Viselkedés: HJ-029”). A függő mentés hetenként külön van
+(`src/renderer/src/pendingSaves.ts`): más hét módosítása nem veti el, hétváltáskor azonnal kiíródik. Bezáráskor (ablak
+bezárása, ⌘Q) a főfolyamat megkéri a felületet a kiürítésre (`src/main/closeGuard.ts`, `onCloseRequest`), és legfeljebb
+3 mp-et vár; a felület előbb kilép a fókuszban lévő mezőből (így a megjegyzés `onBlur`-je a tervbe írja), aztán kiírja a
+függő mentéseket, és a folyamatban lévőket is megvárja. A megjegyzés gépelés közbeni mentése elmaradt: a mező a
+megjegyzéssel együtt csatolódik újra, ez gépelés közben a fókuszt vinné el; a bezáráskori kilépés ugyanazt fedi le. A
+frissítő és a DEV újraindítás `app.exit`-tel lép ki, arra a kiürítés nem vonatkozik. Tesztek:
+`tests/renderer/pendingSaves.test.ts`, `tests/main/closeGuard.test.ts`.
 
 ### HJ-030 · S2 · felület/döntések visszavonása (DilemmaWizard) · megerősítve (levezetés)
 **Mi a hiba:** dupla kattintásra (vagy két gyors visszavonásra) a „visszavonás” a kiválasztott döntés mellett a mögötte

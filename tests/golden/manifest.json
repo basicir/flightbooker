@@ -1851,6 +1851,12 @@
     "da7ef0c41fe87479": "0f731417af5f8542"
    }
   },
+  "tests/renderer/pendingSaves.test.ts": {
+   "draft/weekPlan.createWeekPlan": {
+    "76097b9c8f6bf874": "74dd670621b90035",
+    "dba8cc23053b04f0": "2d8ececb43d00f5f"
+   }
+  },
   "tests/renderer/recordingState.test.ts": {
    "draft/weekPlan.createWeekPlan": {
     "5515e5fdb88761d3": "d205366dfb50e53c"

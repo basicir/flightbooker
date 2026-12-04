@@ -11,9 +11,11 @@ import type { AirportWeather } from '@core/model/route'
 import { routeAirports } from '@core/route/timing'
 import { addDays, localParts, toIso } from '@core/time/zoned'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import type { RefreshProgress } from '../../shared/api'
 import { api } from './bridge'
 import { buildPlanInput, hasWatchable, prepareRequests } from './planInput'
+import { createPendingSaves, type PendingSaves } from './pendingSaves'
 import { createPlanner, type Planner } from './planner'
 import type { OpeningsList, TrialView } from './openingsSession'
 import { progressMap } from './progress'
@@ -196,8 +198,27 @@ export function AppProvider(props: { children: ReactNode }) {
   const [sideWatches, setSideWatches] = useState<Readonly<Record<string, SideWatch>>>({})
   const [screen, setScreen] = useState<ScreenId>('dashboard')
   const [settingsTab, setSettingsTab] = useState<string | null>(null)
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [saveError, setSaveError] = useState<string | null>(null)
+  /** A tervezet mentése hetenként késleltetve; hétváltáskor és bezárás előtt azonnal kiíródik (HJ-029). */
+  const saves = useRef<PendingSaves | null>(null)
+  saves.current ??= createPendingSaves({
+    save: (plan) => api.saveWeekPlan(plan),
+    delayMs: 300,
+    onSaved: () => setSaveError(null),
+    onError: (error) => setSaveError(`A tervezet mentése nem sikerült: ${error instanceof Error ? error.message : String(error)}`),
+  })
+  useEffect(
+    () =>
+      api.onCloseRequest(async () => {
+        // A fókuszban lévő mező (például a megjegyzés) a kilépéskor kerül a tervbe: bezárás előtt ki kell lépni belőle.
+        flushSync(() => {
+          const active = document.activeElement
+          if (active instanceof HTMLElement) active.blur()
+        })
+        await saves.current?.flush()
+      }),
+    [],
+  )
   const leaveGuard = useRef<(() => boolean) | null>(null)
   /** Az utolsó kiszámolt terv, a hete és a bemenete (más hét terve nem látszik). */
   const [planned, setPlanned] = useState<{ readonly week: string; readonly result: PlanResult; readonly input: PlanInput } | null>(null)
@@ -265,14 +286,13 @@ export function AppProvider(props: { children: ReactNode }) {
   )
 
   const persist = useCallback((plan: WeekPlan) => {
-    api.saveWeekPlan(plan).then(
-      () => setSaveError(null),
-      (error: unknown) => setSaveError(`A tervezet mentése nem sikerült: ${error instanceof Error ? error.message : String(error)}`),
-    )
+    void saves.current?.saveNow(plan)
   }, [])
 
   const loadWeek = useCallback(
     async (ws: string, s: Settings, prefetched?: DataBundle) => {
+      // Az előző hét függő mentése most íródik ki (HJ-029).
+      void saves.current?.flush()
       setWeekStart(ws)
       // A nyitott hét figyelése élőben megy; a háttéreredménye elavulna.
       setSideWatches((all) => {
@@ -372,16 +392,15 @@ export function AppProvider(props: { children: ReactNode }) {
         // a FlightLogger-jelölések a döntésekhez igazodnak (9.7).
         const now = new Date().toISOString()
         const next = { ...normalizeChanges(normalizeTeams(change(current), now)), updatedAt: now }
-        clearTimeout(saveTimer.current)
-        saveTimer.current = setTimeout(() => persist(next), 300)
+        saves.current?.schedule(next)
         return next
       })
     },
-    [persist],
+    [],
   )
 
   const resetApp = useCallback(async (options?: { clearApiKey?: boolean }) => {
-    clearTimeout(saveTimer.current)
+    saves.current?.cancelAll()
     await api.resetAll(options)
     setSettings(null)
     bundleWeek.current = null

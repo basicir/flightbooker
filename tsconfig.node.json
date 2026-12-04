@@ -27,6 +27,7 @@
     "src/renderer/src/recordingState.ts",
     "src/renderer/src/planInput.ts",
     "src/renderer/src/progress.ts",
+    "src/renderer/src/pendingSaves.ts",
     "src/shared/**/*"
   ]
 }
