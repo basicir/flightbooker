@@ -14,6 +14,11 @@
     "70cc696124e27c1e": "084c13d3a5f33e0c"
    }
   },
+  "tests/core/draft/decisionList.test.ts": {
+   "draft/weekPlan.createWeekPlan": {
+    "dba8cc23053b04f0": "2d8ececb43d00f5f"
+   }
+  },
   "tests/core/draft/paidTime.test.ts": {
    "engine/plan.plan": {
     "0e584772fba58275": "4f83471f3ab73264",

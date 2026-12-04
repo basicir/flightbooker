@@ -1,3 +1,4 @@
+import { decisionKey, withoutDecisions } from '@core/draft/decisionList'
 import { AUTO_RESOLVABLE, compareCandidates, createSlotExplorer, HARD_CODE_LABELS, type SlotCandidate } from '@core/engine'
 import type { BookingRequest, Decision, Dilemma, DilemmaOption, DilemmaType, HardCode } from '@core/model/planning'
 import { localToMs, toMs } from '@core/time/zoned'
@@ -80,6 +81,8 @@ export function DilemmaWizard() {
   const { result, weekPlan, bundle, timezone } = app
   const [comment, setComment] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  /** Fut-e egy visszavonás próbaszámolása (addig a többi visszavonás és a törlés tiltva, HJ-030). */
+  const [undoing, setUndoing] = useState(false)
 
   const dilemmas = result?.dilemmas ?? []
   const current = dilemmas.find((d) => d.id === selectedId) ?? dilemmas[0]
@@ -135,6 +138,8 @@ export function DilemmaWizard() {
   const autoResolve = (): void => {
     void app.autoResolve()
   }
+  /** A megjelenített terv döntéslistája: a megdőlt döntések indexei erre mutatnak (HJ-030). */
+  const shownDecisions = app.resultDecisions ?? []
 
   const decisionLabel = (d: Decision): string => {
     const r = requestLabel(bundle, requests.find((x) => x.id === d.requestId))
@@ -157,29 +162,38 @@ export function DilemmaWizard() {
     }
   }
 
-  /** Visszavonás (TRV-12): előbb megnézi, mely későbbi döntések dőlnének meg miatta (9.3). */
+  /**
+   * Visszavonás (TRV-12): előbb megnézi, mely későbbi döntések dőlnének meg miatta (9.3). A próbaszámolás alatt a
+   * lista változhat, ezért a döntést a tartalma azonosítja, nem az indexe; közben a többi visszavonás tiltva (HJ-030).
+   */
   const undo = async (index: number): Promise<void> => {
     const d = weekPlan.decisions[index]
+    if (!d || undoing) return
     // A halasztás nem vonható vissza, ha a következő héten már döntöttek a másolatáról (H07).
-    if (d?.kind === 'defer' && app.restoreLocked.includes(d.requestId)) {
+    if (d.kind === 'defer' && app.restoreLocked.includes(d.requestId)) {
       window.alert(RESTORE_LOCKED_NOTE)
       return
     }
-    const next = weekPlan.decisions.filter((_, j) => j !== index)
-    const before = new Set(result.decisionIssues.map((i) => i.decisionIndex))
-    const after = await app.previewIssues(next)
-    // Az új lista indexei a törölt döntés után eggyel kisebbek.
-    const broken = after.filter((i) => !before.has(i.decisionIndex >= index ? i.decisionIndex + 1 : i.decisionIndex))
-    if (broken.length > 0) {
-      const lines = broken.map((i) => `• ${decisionLabel(next[i.decisionIndex]!)}`).join('\n')
-      if (!window.confirm(`A visszavonás után ezek a döntések megdőlnek:\n${lines}\n\nVisszavonod?`)) return
+    setUndoing(true)
+    try {
+      const next = weekPlan.decisions.filter((_, j) => j !== index)
+      const before = new Set(result.decisionIssues.map((i) => shownDecisions[i.decisionIndex]).filter((x) => x !== undefined).map(decisionKey))
+      const after = await app.previewIssues(next)
+      const broken = after.filter((i) => next[i.decisionIndex] !== undefined && !before.has(decisionKey(next[i.decisionIndex]!)))
+      if (broken.length > 0) {
+        const lines = broken.map((i) => `• ${decisionLabel(next[i.decisionIndex]!)}`).join('\n')
+        if (!window.confirm(`A visszavonás után ezek a döntések megdőlnek:\n${lines}\n\nVisszavonod?`)) return
+      }
+      app.updatePlan((p) => withoutDecisions(p, [d]))
+    } finally {
+      setUndoing(false)
     }
-    app.updatePlan((p) => ({ ...p, decisions: p.decisions.filter((_, j) => j !== index) }))
   }
 
+  /** A megjelenített megdőlt döntések törlése, tartalmuk szerint (HJ-030). */
   const dropBroken = (): void => {
-    const broken = new Set(result.decisionIssues.map((i) => i.decisionIndex))
-    app.updatePlan((p) => ({ ...p, decisions: p.decisions.filter((_, j) => !broken.has(j)) }))
+    const broken = result.decisionIssues.map((i) => shownDecisions[i.decisionIndex]).filter((x): x is Decision => x !== undefined)
+    app.updatePlan((p) => withoutDecisions(p, broken))
   }
 
   const covered = new Set(dilemmas.flatMap((d) => d.requestIds))
@@ -199,8 +213,8 @@ export function DilemmaWizard() {
         }
         actions={
           <>
-            <Button onClick={autoResolve} disabled={!dilemmas.some((d) => AUTO_RESOLVABLE.has(d.type))} title="A versenyeknél és a standby-nál az ajánlást alkalmazza, addig ismételve, amíg ilyen dilemma van; a fix ütközést, a figyelmeztetéses és a „nincs hely” dilemmát neked hagyja">
-              A többit döntse el a rendszer
+            <Button onClick={autoResolve} disabled={app.autoResolving || !dilemmas.some((d) => AUTO_RESOLVABLE.has(d.type))} title="A versenyeknél és a standby-nál az ajánlást alkalmazza, addig ismételve, amíg ilyen dilemma van; a fix ütközést, a figyelmeztetéses és a „nincs hely” dilemmát neked hagyja">
+              {app.autoResolving ? 'A rendszer dönt…' : 'A többit döntse el a rendszer'}
             </Button>
             <Button variant="primary" onClick={() => app.navigate('draft')}>
               Tovább: tervezet →
@@ -232,7 +246,7 @@ export function DilemmaWizard() {
               <>
                 <ul className="error-list">
                   {result.decisionIssues.map((i) => {
-                    const d = weekPlan.decisions[i.decisionIndex]
+                    const d = shownDecisions[i.decisionIndex]
                     return (
                       <li key={i.decisionIndex}>
                         <strong>{d ? decisionLabel(d) : `${i.decisionIndex + 1}. döntés`}</strong>: {text(i.message)}
@@ -240,7 +254,7 @@ export function DilemmaWizard() {
                     )
                   })}
                 </ul>
-                <Button small variant="ghost" onClick={dropBroken}>
+                <Button small variant="ghost" onClick={dropBroken} disabled={undoing}>
                   Megdőlt döntések törlése ({result.decisionIssues.length})
                 </Button>
               </>
@@ -252,7 +266,7 @@ export function DilemmaWizard() {
                 {weekPlan.decisions.map((d, i) => (
                   <li key={i}>
                     <span>{decisionLabel(d)}</span>{' '}
-                    <button type="button" className="link small" onClick={() => void undo(i)}>
+                    <button type="button" className="link small" onClick={() => void undo(i)} disabled={undoing}>
                       visszavonás
                     </button>
                   </li>

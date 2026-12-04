@@ -104,8 +104,8 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 027 | S2 | adatfrissítés | Lapozás közbeni változásnál ugyanaz a foglalás kétszer kerül a pillanatképbe | teszt | 2 |
 | 028 | S2 | import | Eltérő FlightLogger-időzónánál a felvitt foglalások eltolódnak, jelzés nélkül | teszt (a jelzés hiánya) | 2 |
 | 029 | S2 | felület/mentés | Bezáráskor az utolsó módosítás (és a fókuszban lévő megjegyzés) elveszhet | levezetés | 2 – **javítva** |
-| 030 | S2 | felület/döntések | Dupla kattintásra a visszavonás a következő döntést is törli | levezetés | 2 |
-| 031 | S2 | felület/autoResolve | Kétszeri gombnyomásra dupla automatikus döntés; hétváltás közben rossz hétre kerül | levezetés | 2 |
+| 030 | S2 | felület/döntések | Dupla kattintásra a visszavonás a következő döntést is törli | levezetés | 2 – **javítva** |
+| 031 | S2 | felület/autoResolve | Kétszeri gombnyomásra dupla automatikus döntés; hétváltás közben rossz hétre kerül | levezetés | 2 – **javítva** |
 | 032 | S2 | felület/hétváltás | Gyors kétszeri hétváltásnál a fejléc és a tervezet más hétről szól | levezetés (gyanú) | 2 |
 | 033 | S2 | felület/import | Import utáni visszatéréskor a frissítés elnyelődik, a tételek „felviendők” maradnak | levezetés | 2 |
 | 034 | S3 | motor/fix ütközés | Az ajánlás b-t tartaná meg, a tervezetben mégis a áll | teszt | 3+ |
@@ -523,7 +523,7 @@ megjegyzéssel együtt csatolódik újra, ez gépelés közben a fókuszt vinné
 frissítő és a DEV újraindítás `app.exit`-tel lép ki, arra a kiürítés nem vonatkozik. Tesztek:
 `tests/renderer/pendingSaves.test.ts`, `tests/main/closeGuard.test.ts`.
 
-### HJ-030 · S2 · felület/döntések visszavonása (DilemmaWizard) · megerősítve (levezetés)
+### HJ-030 · S2 · felület/döntések visszavonása (DilemmaWizard) · javítva
 **Mi a hiba:** dupla kattintásra (vagy két gyors visszavonásra) a „visszavonás” a kiválasztott döntés mellett a mögötte
 állót is csendben törli; a „Megdőlt döntések törlése” régi terv indexeivel rossz döntést törölhet.
 **Mikor jön elő:** két kattintás, mielőtt az első előnézete (egy teljes tervezés) visszaér.
@@ -532,9 +532,13 @@ megváltozott listából (ellenőrizve); `:180–183` – a `dropBroken` a megje
 **Érintett követelmény:** TRV-12, 9.3
 **Javaslat:** a törlés a döntés értékére hivatkozzon, ne indexre; futás alatt a link tiltva; a `dropBroken` csak friss
 eredményre fusson.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (2026-12-04, „Viselkedés: HJ-030, HJ-031”). A visszavonás és a „Megdőlt döntések törlése”
+a döntést a tartalma szerint törli (`src/core/draft/decisionList.ts`, `withoutDecisions`): a már nem szereplő döntés
+mást nem töröl. A visszavonás próbaszámolása alatt a többi visszavonás és a törlés tiltva. A megdőlt döntések címkéje és
+törlése a megjelenített terv saját döntéslistájából (`resultDecisions`) számol, így elavult eredménynél sem mutat
+másik döntésre. Teszt: `tests/core/draft/decisionList.test.ts`; az előnézetben a dupla kattintás egy döntést vont vissza.
 
-### HJ-031 · S2 · felület/„döntse el a rendszer” (state.tsx) · megerősítve (levezetés és motorpróba)
+### HJ-031 · S2 · felület/„döntse el a rendszer” (state.tsx) · javítva
 **Mi a hiba:** kétszeri gombnyomásra (vagy közbeni kézi döntésre) ugyanazok az automatikus döntések kétszer kerülnek a
 listába: az oktató „Megdőlt döntések” hibalistát lát olyanokról, amelyeket nem ő hozott (a H13-as forgatókönyvben 6). Ha a
 számolás alatt hetet vált, az előző hét döntései a másik hétre kerülnek.
@@ -545,7 +549,9 @@ közben.
 **Érintett követelmény:** H13, 9.3, TRV-12
 **Javaslat:** futásjelző (a gomb tiltva), és hozzáfűzés csak akkor, ha a hét és a döntéslista azonos azzal, amire a
 számolás készült.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (2026-12-04, „Viselkedés: HJ-030, HJ-031”). Futás közben a gomb tiltva („A rendszer
+dönt…”), és újabb hívás nem indul; az eredmény csak akkor kerül a tervezetbe, ha a hét és a döntéslista (tartalom
+szerint, `sameDecisions`) a számolás óta nem változott – különben elmarad, és a gomb újra megnyomható.
 
 ### HJ-032 · S2 · felület/hétváltás (state.tsx) · gyanú (levezetés)
 **Mi a hiba:** gyors, kétszeri hétváltásnál a fejléc az egyik hetet, a tervezet vagy az adat egy másikat mutathat; a

@@ -3,6 +3,7 @@ import { pruneBlockedPeriods } from '@core/config/blockedPeriods'
 import type { PlanInput } from '@core/engine/plan'
 import { flBookingMode, type Settings } from '@core/config/schema'
 import { openImportEntries } from '@core/flImport/importBookings'
+import { sameDecisions } from '@core/draft/decisionList'
 import { adoptFlightLoggerBookings, applyCompletedChanges, changesInput, createWeekPlan, defaultWeekStart, exportedInput, lockedCarriedIds, mondayOf, normalizeChanges, normalizeTeams, recordedInput, syncDeferred, type WeekPlan } from '@core/draft/weekPlan'
 import type { WeekWatch } from '@core/engine/weekWatch'
 import type { DataBundle } from '@core/model/dataBundle'
@@ -75,8 +76,18 @@ interface AppContextValue {
   /** A gépek és termek listájának változása a legutóbb látotthoz képest (ADT-06). */
   readonly inventoryChange: { readonly missing: readonly string[]; readonly added: readonly string[] } | null
   readonly acknowledgeInventory: () => Promise<void>
-  /** „A többit döntse el a rendszer” (H13): az összes automatikusan eldönthető dilemma. */
+  /**
+   * „A többit döntse el a rendszer” (H13): az összes automatikusan eldönthető dilemma. Futás közben nem indul újra, és
+   * az eredmény csak változatlan hétre és döntéslistára kerül (HJ-031).
+   */
   readonly autoResolve: () => Promise<void>
+  /** Fut-e a „döntse el a rendszer” számolása (a gomb addig tiltva, HJ-031). */
+  readonly autoResolving: boolean
+  /**
+   * A megjelenített terv (`result`) döntéslistája: a `decisionIssues` indexei erre mutatnak, nem a tervezet mostani
+   * listájára, amely a számolás óta változhatott (HJ-030).
+   */
+  readonly resultDecisions: readonly Decision[] | null
   /** A döntések egy változatával mely döntések dőlnének meg (visszavonás előtti jelzés, 9.3). */
   readonly previewIssues: (decisions: readonly Decision[]) => Promise<readonly DecisionIssue[]>
   /** Képernyőváltás előtti kérdés (például mentetlen beállításoknál, H16); `null` törli. */
@@ -539,10 +550,22 @@ export function AppProvider(props: { children: ReactNode }) {
     }
   }, [dilemmaCount, weekPlan?.metrics, updatePlan])
 
+  const autoResolveRunning = useRef(false)
+  const [autoResolving, setAutoResolving] = useState(false)
   const autoResolve = useCallback(async () => {
-    if (!planInput) return
-    const added = await planner().autoResolve(planInput)
-    if (added.length > 0) updatePlan((p) => ({ ...p, decisions: [...p.decisions, ...added] }))
+    if (!planInput || autoResolveRunning.current) return
+    autoResolveRunning.current = true
+    setAutoResolving(true)
+    const week = planInput.snapshot.weekStart
+    const base = planInput.decisions
+    try {
+      const added = await planner().autoResolve(planInput)
+      // Ha a számolás alatt hetet váltott, vagy közben döntött, az eredmény elavult: nem kerül a tervezetbe (HJ-031).
+      if (added.length > 0) updatePlan((p) => (p.weekStart === week && sameDecisions(p.decisions, base) ? { ...p, decisions: [...p.decisions, ...added] } : p))
+    } finally {
+      autoResolveRunning.current = false
+      setAutoResolving(false)
+    }
   }, [planInput, updatePlan, planner])
 
   const previewIssues = useCallback(
@@ -788,6 +811,8 @@ export function AppProvider(props: { children: ReactNode }) {
     inventoryChange,
     acknowledgeInventory,
     autoResolve,
+    autoResolving,
+    resultDecisions: result && planned ? planned.input.decisions : null,
     previewIssues,
     setLeaveGuard,
     planNow: nowIso,
