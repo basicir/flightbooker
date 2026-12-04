@@ -1,6 +1,6 @@
 import { aircraftNeedingHoursEntry, aircraftWithHoursEntry, recordAircraftHours, sheetEntryDate } from '@core/config/operations'
 import type { Settings } from '@core/config/schema'
-import { autoAcceptPlan, type AutoAcceptPlan } from '@core/maintenanceSheet/autoAccept'
+import { autoAcceptPlan, withoutAircraft, type AutoAcceptPlan } from '@core/maintenanceSheet/autoAccept'
 import type { SheetReading, SheetRow } from '@core/maintenanceSheet/read'
 import { MAINTENANCE_TYPES, type FleetEntry, type MaintenanceType } from '@core/model/resources'
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
@@ -204,8 +204,17 @@ export function AircraftHoursCard(props: { settings: Settings; fleet: readonly F
     setToast(null)
     document.getElementById('aircraft-hours-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  /** Kézi módosítás közben nem ment magától. */
-  const stopCountdown = (): void => setToast((t) => (t?.kind === 'countdown' ? null : t))
+  /**
+   * Kézi módosításnál a szerkesztett gép kimarad a magától mentésből (a kártyán menthető); a többi
+   * biztos sor visszaszámlálása folytatódik, ha nincs ilyen, az értesítés eltűnik (HJ-046).
+   */
+  const editRow = (aircraftId: string): void =>
+    setToast((t) => {
+      if (t?.kind !== 'countdown') return t
+      const plan = withoutAircraft(t.plan, aircraftId)
+      if (plan === t.plan) return t
+      return plan.accept.length > 0 ? { ...t, plan } : null
+    })
   const pause = (): void => setToast((t) => (t?.kind === 'countdown' && t.pausedMs === undefined ? { ...t, pausedMs: Math.max(0, t.endsAt - Date.now()) } : t))
   const resume = (): void => setToast((t) => (t?.kind === 'countdown' && t.pausedMs !== undefined ? { kind: 'countdown', plan: t.plan, endsAt: Date.now() + t.pausedMs } : t))
 
@@ -442,7 +451,7 @@ export function AircraftHoursCard(props: { settings: Settings; fleet: readonly F
                           ariaLabel={`${a.callSign} kirepülhető ideje`}
                           value={hours[a.id]}
                           onChange={(v) => {
-                            stopCountdown()
+                            editRow(a.id)
                             setHours({ ...hours, [a.id]: v })
                           }}
                         />
@@ -453,7 +462,7 @@ export function AircraftHoursCard(props: { settings: Settings; fleet: readonly F
                           value={typeOf(a.id) === undefined ? '' : (`${typeOf(a.id)}` as TypeChoice)}
                           options={TYPE_OPTIONS}
                           onChange={(v) => {
-                            stopCountdown()
+                            editRow(a.id)
                             setTypes({ ...types, [a.id]: typeFromChoice(v) })
                           }}
                         />

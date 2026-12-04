@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { autoAcceptPlan } from '../../../src/core/maintenanceSheet/autoAccept'
+import { autoAcceptPlan, withoutAircraft } from '../../../src/core/maintenanceSheet/autoAccept'
 import type { SheetReading, SheetRow } from '../../../src/core/maintenanceSheet/read'
 
 /** A beillesztett karbantartási fotó magától menthető része (ERF-04). Szintetikus adat. */
@@ -48,5 +48,20 @@ describe('a karbantartási fotó magától mentése', () => {
     expect(old.accept).toEqual([])
     expect(old.reason).toContain('nem a közelmúlté')
     expect(autoAcceptPlan(reading('2026-12-05', [row('p1', 10, 'ok')]), {}, TODAY).accept).toEqual([])
+  })
+})
+
+describe('kézi szerkesztés a visszaszámlálás alatt (HJ-046)', () => {
+  const plan = autoAcceptPlan(reading('2026-11-28', [row('p1', 10, 'ok'), row('p2', 20, 'ok'), row('c1', 5, 'check')]), {}, TODAY)
+
+  it('a szerkesztett biztos sor átnézendő lesz, a többi biztos sor mentése marad', () => {
+    const next = withoutAircraft(plan, 'p1')
+    expect(next.accept.map((r) => r.aircraftId)).toEqual(['p2'])
+    expect(next.review).toEqual(['c1', 'p1'])
+    expect(next.date).toBe(plan.date)
+  })
+
+  it('az ellenőrizendő sor szerkesztése nem változtat a terven', () => {
+    expect(withoutAircraft(plan, 'c1')).toBe(plan)
   })
 })

@@ -49,3 +49,12 @@ export function autoAcceptPlan(reading: SheetReading, stored: Settings['aircraft
   }
   return { accept, review: ids(usable.filter((r) => !seen.has(r.aircraftId!))), date }
 }
+
+/**
+ * A terv a kézzel szerkesztett gép nélkül (HJ-046): a gép kikerül a magától mentett sorok közül, és
+ * átnézendő lesz (a kártyán a kézi értékkel menthető); a többi biztos sor mentése marad.
+ */
+export function withoutAircraft(plan: AutoAcceptPlan, aircraftId: string): AutoAcceptPlan {
+  if (!plan.accept.some((r) => r.aircraftId === aircraftId)) return plan
+  return { ...plan, accept: plan.accept.filter((r) => r.aircraftId !== aircraftId), review: [...plan.review, aircraftId] }
+}
