@@ -68,6 +68,8 @@ export interface MaintenanceProjection {
   readonly crossingRef?: string
   /** A keret elfogyása előtti, FlightLoggerben rögzített karbantartás. */
   readonly scheduledRef?: string
+  /** A rögzített karbantartás vége: utána a számláló újraindul (HJ-036). */
+  readonly scheduledEnd?: number
 }
 
 const EPS = 1e-9
@@ -82,7 +84,7 @@ export function projectMaintenance(intervals: readonly UsageInterval[], limits: 
   const counted: Array<{ ref: string; hours: number }> = []
   for (let i = 0; i < sorted.length; i++) {
     const iv = sorted[i]!
-    if (iv.kind === 'maintenance') return { usedHours: used, counted, blocked: new Set(), scheduledRef: iv.ref }
+    if (iv.kind === 'maintenance') return { usedHours: used, counted, blocked: new Set(), scheduledRef: iv.ref, scheduledEnd: iv.end }
     const hours = (iv.end - iv.start) / HOUR_MS
     if (used + hours <= limits.usableHours + EPS) {
       used += hours

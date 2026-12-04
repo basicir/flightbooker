@@ -126,7 +126,7 @@ describe('terv stabilitása újratervezéskor (súlyozási dokumentum, 7.3)', ()
 // HJ-036: a FlightLoggerben rögzített karbantartás utáni repülés tartalék-részpontja
 // ---------------------------------------------------------------------------------------------
 describe('gépóra-tartalék a rögzített karbantartás után (SZB-06, 7.6)', () => {
-  it.fails('HJ-036: a rögzített (50 órás) karbantartás után a számláló újraindul, a tartalék-részpont 1', () => {
+  it('HJ-036: a rögzített (50 órás) karbantartás után a számláló újraindul, a tartalék-részpont 1', () => {
     const f1 = flight('f1', 'n1')
     const bookings = [
       // Hétfőn 2 órát repül a gép: ennyi fér a 4 − 2 órás tervezhető keretbe.

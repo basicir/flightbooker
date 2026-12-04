@@ -415,8 +415,9 @@ export class PlanningContext {
     if (win && pushed.length > 0) {
       return { violation: `a gép karbantartása előrébb kerülne (${windowText}), és ${pushed.length} saját foglalásod vagy tervezett repülésed esne rá – ${breakdown}`, reserve: 0 }
     }
-    // A karbantartás utáni repülésnél a keret újraindul.
+    // A (várható vagy FlightLoggerben rögzített) karbantartás utáni repülésnél a keret újraindul.
     if (win && t.flightStartMs >= win.end) return { reserve: 1 }
+    if (withOwn.scheduledEnd !== undefined && t.flightStartMs >= withOwn.scheduledEnd) return { reserve: 1 }
     return { reserve: reserveScore(limits.limitHours - withOwn.usedHours, limits.bufferHours) }
   }
 
