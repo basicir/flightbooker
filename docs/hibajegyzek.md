@@ -82,7 +82,7 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 005 | S1 | motor/gépóra-keret | A figyelmeztetéssel vállalt repülés nem számít a keretbe: túltervezés, repülés a várható karbantartásra | teszt || 2 – **javítva** |
 | 006 | S1 | karbantartási fotó | Flottán kívüli gép óráit egy betűben eltérő flottabeli géphez rendeli, és magától elmenti (kimaradt betű) | teszt (OCR) || 2 – **javítva** |
 | 007 | S1 | karbantartási fotó | Ugyanez „hasonló jel” cserével (Q–O, O–D, I–J, I–L) | teszt (OCR) || 2 – **javítva** |
-| 008 | S2 | motor/döntések | Az ajánlott „vállalom” válasz visszajátszva megdől, a dilemma visszajön: a munkafolyamat elakad | teszt | 2 |
+| 008 | S2 | motor/döntések | Az ajánlott „vállalom” válasz visszajátszva megdől, a dilemma visszajön: a munkafolyamat elakad | teszt | 2 – **javítva** |
 | 009 | S2 | motor/autoResolve | „Döntse el a rendszer” ugyanazt a megdőlő döntést ismétli 25-ször | teszt | 2 |
 | 010 | S2 | motor/standby | Standby után halasztott elmélet standbyként a tervben és a rögzítési listán marad | teszt | 3+ |
 | 011 | S2 | motor/fix ütközés | Be nem férő fix igény kiszorítja a másikat; az ajánlásokat követve mindkettő elvész | teszt | 3+ |
@@ -129,6 +129,7 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 052 | S4 | hálózat | Az engedélyezési lista az Open-Meteo felé bármely paramétert átenged | teszt | 6 |
 | 053 | S4 | motor/modell | Két figyelmeztetés-fajtát semmi nem állít elő (halott érték) | kódolvasás | 3 |
 | 054 | S4 | nyomkövetés | 14 követelmény jelöletlen, 31-nek nincs megjelölt tesztje | szkript | 3+ |
+| 055 | S2 | motor/döntések és gépóra-keret | A csak a motor korábbi repülései után a keretbe férő hely visszajátszva megdől (2026-12-04) | teszt | 2 vagy 3+ – döntés |
 
 ### HJ-003 · S1 · adatfrissítés (main/data/refresh) · javítva
 **Mi a hiba:** ha a frissítésben a foglalások lekérdezése hibát ad (429 a próbálkozások után, 5xx, GraphQL-hiba), a
@@ -224,7 +225,7 @@ nézi, a lajstrom-illesztés pontosságát nem.
 **Döntés / állapot:** javítva a HJ-006-tal együtt (c7bf3fa, 2026-12-02): két betű
 tévesztése (O–D, O–Q, I–J, I–L) nem „biztos” lajstrom, a sor ellenőrizendő, magától nem mentődik.
 
-### HJ-008 · S2 · motor/döntések visszajátszása (plan) · megerősítve
+### HJ-008 · S2 · motor/döntések visszajátszása (plan) · javítva
 **Mi a hiba:** az oktató a figyelmeztetéses dilemmában az ajánlott „Foglalás …, a figyelmeztetés vállalásával” választ
 adja, erre „…egy korábbi döntés miatt ütközik a tervezett foglalással (oktató). A döntés megdőlt.” üzenetet kap, és
 ugyanaz a dilemma ugyanazzal az ajánlással jön vissza. A választ nem lehet elfogadni. Ugyanez érinti a verseny- és a
@@ -238,7 +239,15 @@ motorpróbát kap; a `provisionalRunUp` (`context.ts:1264`) csak a többi elhely
 **Érintett követelmény:** TRV-06, TRV-08, 9.3, H08, H12
 **Javaslat:** a döntés saját motorpróbája is ideiglenes legyen az ellenőrzésben (a repülés kezdete és a mag-idő számít);
 a végleges idő a motorpróba-igazítással dőljön el.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (2026-12-04, „Viselkedés: HJ-008”). Az 1. lépésben a döntés saját motorpróbája is
+ideiglenes (`provisionalOwnRunUp`): az oktató, a növendék, a ráérés, a tiltott időszak és az időablak a mag-időtől (a
+repülés előtti briefingtől) számít; a végleges időt a motorpróba-igazítás adja. Ha a motorpróba a végleges tervben is
+megmarad (a gépre aznap mégsem kerül korábbi repülés), és emiatt a hely nem tiszta (vállalt döntésnél: tervbeli
+ütközés), a terv újraszámolódik, és erre a döntésre a korábbi, szigorú ellenőrzés vonatkozik: megdől, nem kerül
+ütközéssel a tervbe. A tiltott időszak utáni hely (`randomWorld(61)`) is ide tartozott. Aranyminta: a `worlds.test.ts`
+5 kimenetében a véletlen (vállalt) döntés régen a saját motorpróbája miatt dőlt meg, most megáll (egy „nincs hely”
+dilemma eltűnik, a nap többi tételének terhelési pontszáma változik, a contrarian-kör eggyel kevesebb tervet hív); a
+`motor-plan.test.ts`-ben az f3 a helyére kerül, és a `randomWorld(29)` „döntse el” 24 ismételt döntése eltűnt.
 
 ### HJ-009 · S2 · motor/autoResolve · megerősítve
 **Mi a hiba:** a „többit döntse el a rendszer” gomb ugyanazt a megdőlő döntést ismétli a 25 körös korlátig: 25 egyforma
@@ -744,6 +753,26 @@ Ezek közül a motor szempontjából fontosak: LIM-03, LIM-06, SZB-03, TRV-03, A
 **Javaslat:** az azonosítók a megvalósító kódba és a meglévő tesztek nevébe; a motorbelieknek célzott teszt (a 3. fázis
 szakaszonkénti tesztjeivel együtt).
 **Döntés / állapot:** megerősítve.
+
+### HJ-055 · S2 · motor/döntések visszajátszása és gépóra-keret (plan, context) · megerősítve
+**Mi a hiba:** a verseny ajánlott válaszát (vagy a térképről választott helyet) visszajátszva „a választott hely már
+nem szabad (a gépben 1 óra maradna a karbantartásig, a biztonsági puffer 2 óra …). A döntés megdőlt” üzenet jön, és a
+dilemma visszatér, holott a motor ugyanezt a helyet tisztának találta. A „döntse el a rendszer” gomb ezt ismételte
+(HJ-009).
+**Mikor jön elő:** a választott repülés azért fér a gép keretébe, mert a várható karbantartás elé kerül: a motor a
+gépre korábbra tett repülései miatt a keret előbb fogy el, a várható karbantartás a választott hely elé esik, utána a
+keret újraindul. Visszajátszáskor (1. lépés) ezek a motor által tett repülések még nincsenek a terven, így maga a
+választott repülés lépi át a határt (2026-12-04, a HJ-008 javítása közben, a `randomWorld(43)` és `(74)` vizsgálatakor).
+**Bizonyíték:** `tests/feltaras/motor-plan.test.ts` – `it.fails('HJ-055: …')` (`randomWorld(74)`, f3).
+**Gyökérok:** a gépóra-keret (`context.ts` `#maintenanceCheck`) a vizsgálat pillanatának tervéből vetíti a
+karbantartást; a kézi döntés viszont a mohó kör előtt kerül helyre. Rokona a HJ-008 (ott a motorpróba függ a később
+elhelyezett korábbi repüléstől).
+**Érintett követelmény:** SZB-06, TRV-06, 9.3, H08
+**Javaslat:** a HJ-008 mintájára a visszajátszott döntés keret-ellenőrzése ideiglenes legyen (a mohó kör után, a végleges
+terv mellett dőljön el; ha ott sem fér bele, a döntést szigorúan kell újranézni). Előtte érdemes eldönteni, hogy a
+csak tervezett (nem rögzített) repülések miatt előrehozott, várható karbantartás utáni „újrainduló” keretre szabad-e
+egyáltalán tervezni (SZB-06).
+**Döntés / állapot:** megerősítve; a javítás sorrendjéről a felhasználó dönt.
 
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 

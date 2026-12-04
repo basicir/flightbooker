@@ -116,7 +116,7 @@ describe('vállalt figyelmeztetés: visszajátszás és limitek (LIM-02, 7.2, 9.
     expect(dayOfOption(roomy.acceptOption)).toBe(monday)
   })
 
-  it.fails('HJ-008: a figyelmeztetéses dilemma ajánlott „vállalom” válasza visszajátszva nem dől meg', () => {
+  it('HJ-008: a figyelmeztetéses dilemma ajánlott „vállalom” válasza visszajátszva nem dől meg', () => {
     const r2 = plan({ snapshot, settings: roomy.settings, requests, decisions: [accept, roomy.acceptOption!.decision] })
     // Hibásan: „egy korábbi döntés miatt ütközik a tervezett foglalással (oktató). A döntés megdőlt.”,
     // és ugyanez a dilemma újra megjelenik – az oktató nem tudja elfogadni.
@@ -230,21 +230,84 @@ describe('időpont-térkép és a tervbe tett áthelyezés (9.2, 9.7, TRV-16)', 
 describe('„a többit döntse el a rendszer” (9.3, H13)', () => {
   // randomWorld(29): f10 versenyét a motor f10-nek ajánlja péntek 13:30-ra (p2). A gépen aznap korábban
   // a motor által tett f4 repül, ezért a helyen nincs motorpróba. Visszajátszva (1. lépés) f4 még nincs
-  // a terven, f10 megkapja a motorpróbát, 20 perccel korábban kezdődne, és belecsúszik az oktató
-  // 11–13 órás megbeszélésébe: a döntés megdől, a dilemma újra ugyanazzal az ajánlással jön.
+  // a terven, f10 megkapta a motorpróbát, 20 perccel korábban kezdődött volna, és belecsúszott az oktató
+  // 11–13 órás megbeszélésébe: a döntés megdőlt, a dilemma újra ugyanazzal az ajánlással jött (HJ-008).
   const world = randomWorld(29)
   const input: PlanInput = { ...world, decisions: [] }
   const added = autoResolveDecisions(input)
   const after = plan({ ...input, decisions: added })
 
-  it.fails('HJ-009: a gomb nem ismétli ugyanazt a megdőlő döntést a körkorlátig', () => {
+  it('HJ-009: a gomb nem ismétli ugyanazt a megdőlő döntést a körkorlátig', () => {
     const f10 = added.filter((d) => d.requestId === 'f10')
     // Hibásan: 25 egyforma döntés (a körkorlát), mind megdől.
     expect(f10.length).toBeLessThanOrEqual(1)
   })
 
-  it.fails('HJ-009: a gomb után nem marad automatikusan eldönthető dilemma és megdőlt döntés', () => {
+  it('HJ-009: a gomb után nem marad automatikusan eldönthető dilemma és megdőlt döntés', () => {
     expect(after.decisionIssues).toEqual([])
     expect(after.dilemmas.filter((d) => AUTO_RESOLVABLE.has(d.type))).toEqual([])
+  })
+})
+
+describe('HJ-008: ha a döntés saját motorpróbája a végleges tervben is megmarad', () => {
+  // Hétfőn a p1-en nincs más repülés, ezért a 13:00-s repülés motorpróbája (12:10–12:30) megmarad. Az ideiglenes
+  // ellenőrzés után a végleges tervben ütközne: a döntést a terv szigorúan nézi újra, és megdől, ahogy a javítás előtt.
+  const monday = DAYS[0]!
+  const onP1 = { start: at(monday, '12:30'), flightStart: at(monday, '13:00'), flightEnd: at(monday, '14:00'), end: at(monday, '14:15'), resourceId: 'p1' }
+  const requests = [flight('f1', 'n1'), flight('f2', 'n2')]
+  const sameSlot = (r: ReturnType<typeof plan>, id: string): boolean => main(r.proposals).some((p) => p.requestId === id && p.slot.flightStart === onP1.flightStart)
+
+  it('tiszta helyre szóló döntés: az oktató FlightLogger-foglalása a motorpróbába esik', () => {
+    const busy = existing('bk1', { resourceId: 'p2', instructorId: INSTRUCTOR, participantIds: ['n3'], start: at(monday, '11:00'), end: at(monday, '12:20'), flightStart: at(monday, '11:15'), flightEnd: at(monday, '12:05') })
+    const r = plan({ snapshot: baseSnapshot({ bookings: [busy] }), settings: baseSettings(), requests: [flight('f1', 'n1')], decisions: [{ kind: 'assign', requestId: 'f1', slot: onP1, acceptWarnings: false }] })
+    expect(r.decisionIssues).toHaveLength(1)
+    expect(r.decisionIssues[0]!.message).toContain('A döntés megdőlt, az igény újra sorra kerül')
+    expect(sameSlot(r, 'f1')).toBe(false)
+  })
+
+  it('vállalt döntés: egy korábbi döntés a motorpróbába esik', () => {
+    // f1 a p2-n 11:00-kor repül (12:15-ig foglal), f2 a p1-en 13:00-kor: a mag-ideje (12:30-tól) szabad, a motorpróbája nem.
+    const onP2 = { start: at(monday, '10:10'), flightStart: at(monday, '11:00'), flightEnd: at(monday, '12:00'), end: at(monday, '12:15'), resourceId: 'p2' }
+    const decisions: Decision[] = [
+      { kind: 'assign', requestId: 'f1', slot: onP2, acceptWarnings: false },
+      { kind: 'assign', requestId: 'f2', slot: onP1, acceptWarnings: true, acceptedLimits: [] },
+    ]
+    const r = plan({ snapshot: baseSnapshot(), settings: baseSettings(), requests, decisions })
+    expect(r.decisionIssues.map((i) => i.decisionIndex)).toEqual([1])
+    expect(r.decisionIssues[0]!.message).toContain('egy korábbi döntés miatt ütközik a tervezett foglalással (oktató)')
+    expect(sameSlot(r, 'f2')).toBe(false)
+    expect(main(r.proposals).find((p) => p.requestId === 'f1')?.slot.flightStart).toBe(onP2.flightStart)
+  })
+})
+
+describe('a verseny ajánlott helye visszajátszva (TRV-06, 9.3)', () => {
+  /** A verseny ajánlott döntése, és a terv, amelyben ez az egyetlen döntés. */
+  const replayCompetition = (seed: number, requestId: string) => {
+    const input: PlanInput = { ...randomWorld(seed), decisions: [] }
+    const first = plan(input)
+    const d = first.dilemmas.find((x) => x.type === 'competition' && x.requestIds.includes(requestId))
+    const decision = d?.options.find((o) => o.id === d.recommendedOptionId)?.decision
+    const assigned = decision?.kind === 'assign' && decision.requestId === requestId ? decision : undefined
+    return { assigned, replayed: plan({ ...input, decisions: decision ? [decision] : [] }) }
+  }
+
+  it('HJ-008: a tiltott időszak utáni hely sem dől meg a saját motorpróba miatt', () => {
+    // randomWorld(61): hétfőn 12:00–13:30 tiltott időszak. f12 versenyének ajánlott helye 13:30-kor kezdődik
+    // (14:00-s repülés), motorpróba nélkül, mert a gépen reggel a motor f9-e repül. Visszajátszva f9 még nincs a
+    // terven, f12 megkapta a motorpróbát, 13:10-kor kezdődött volna, és a tiltott időszak miatt megdőlt.
+    const { assigned, replayed } = replayCompetition(61, 'f12')
+    expect(assigned).toBeDefined()
+    expect(replayed.decisionIssues).toEqual([])
+    expect(main(replayed.proposals).find((p) => p.requestId === 'f12')?.slot.flightStart).toBe(assigned!.slot.flightStart)
+  })
+
+  it.fails('HJ-055: a gép keretébe csak a motor korábbi repülései után férő hely visszajátszva nem dől meg', () => {
+    // randomWorld(74): f3 versenyének ajánlott helye péntek reggel (p2). A motor által szerdára tett f1 után a gép
+    // kerete szerda délután elfogy, a várható karbantartás csütörtökre kerül, és pénteken a keret újraindul: a hely
+    // tiszta. Visszajátszva (1. lépés) f1 még nincs a terven, így maga f3 lépné át a határt.
+    const { assigned, replayed } = replayCompetition(74, 'f3')
+    expect(assigned).toBeDefined()
+    // Hibásan: „a választott hely már nem szabad (a gépben 1 óra maradna a karbantartásig …). A döntés megdőlt.”
+    expect(replayed.decisionIssues).toEqual([])
   })
 })

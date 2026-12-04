@@ -142,6 +142,21 @@ function samePlaceAs(planned: Slot, booking: Slot, toleranceMs: number): boolean
 const ORDER_INDEPENDENT: ReadonlySet<Criterion> = new Set<Criterion>(['instructorLoad', 'instructorContinuity', 'avoidFirstFlight'])
 
 export function plan(input: PlanInput): PlanResult {
+  // A kézi döntés saját motorpróbája az 1. lépésben ideiglenes (HJ-008). Ha a végleges tervben is megmarad, és emiatt a
+  // hely nem tiszta (vállalt döntésnél: tervbeli ütközés), a döntést szigorúan, a motorpróbával nézzük újra, ahogy a
+  // mag-idő előtt: így megdől, nem kerül ütközéssel a tervbe. Döntésenként legfeljebb egyszer, ezért véges.
+  let firmRunUp = new Set<number>()
+  for (;;) {
+    const run = planOnce(input, firmRunUp)
+    if (run.kind === 'done') return run.result
+    firmRunUp = new Set([...firmRunUp, ...run.indexes])
+  }
+}
+
+/** Egy tervezési futás eredménye, vagy a szigorúan újranézendő döntések indexei (HJ-008). */
+type PlanRun = { readonly kind: 'done'; readonly result: PlanResult } | { readonly kind: 'firmRunUp'; readonly indexes: readonly number[] }
+
+function planOnce(input: PlanInput, firmRunUp: ReadonlySet<number>): PlanRun {
   // A FlightLogger-foglalások párosítása (9.6): a már lefoglalt igény nem kerül újra tervbe.
   const deferredIds = deferredRequestIds(input)
   const linked = linkBookings({ snapshot: input.snapshot, requests: input.requests, recorded: input.recorded ?? [], deferred: deferredIds, changes: effectiveChanges(input), exported: input.exported ?? [] })
@@ -316,6 +331,8 @@ export function plan(input: PlanInput): PlanResult {
   // más igények tiszta helyét; addig az időpontjuk le van foglalva. A standby döntések a
   // párosított repülés végső helyéhez igazodnak, ezért a 4. lépésben kerülnek a tervbe.
   const acceptedLater: Array<{ index: number; decision: Extract<Decision, { kind: 'assign' }>; request: BookingRequest }> = []
+  /** A döntések, amelyek az 1. lépésben ideiglenes saját motorpróbával álltak meg (HJ-008). */
+  const provisionalOwn = new Map<string, { readonly index: number; readonly accepted: boolean }>()
   const standbyDecisions: Array<{ index: number; decision: Extract<Decision, { kind: 'standby' }>; request: BookingRequest }> = []
   input.decisions.forEach((d, index) => {
     const request = byId.get(d.requestId)
@@ -378,7 +395,9 @@ export function plan(input: PlanInput): PlanResult {
         // Elmúlt helyre a vállalt figyelmeztetés sem tesz: ami nem került a FlightLoggerbe, az
         // nem történt meg, a motor újra sorra veszi.
         if (times.startMs < ctx.nowMs) return
-        const e = ctx.evaluate(request, times, 'forced', { provisionalRunUp: true })!
+        const firm = firmRunUp.has(index)
+        const e = ctx.evaluate(request, times, 'forced', { provisionalRunUp: true, provisionalOwnRunUp: !firm })!
+        const ownRunUp = !firm && request.kind === 'flight' && times.startMs < times.flightStartMs - request.durations.briefing * MINUTE_MS
         if (e.planClash) {
           const clash = e.hardViolations.find((v) => v.startsWith('ütközik') || v.includes('(terv)')) ?? 'ütközik egy tervezett foglalással'
           issues.push({ decisionIndex: index, message: `${req(request.id)}: egy korábbi döntés miatt ${clash}. A döntés megdőlt.` })
@@ -390,6 +409,7 @@ export function plan(input: PlanInput): PlanResult {
           ctx.reserve({ request, times, standby: false }, { counted: true, ...(d.acceptedLimits ? { acceptedLimits: d.acceptedLimits } : {}) })
           acceptedLater.push({ index, decision: d, request })
           placed.set(request.id, { evaluation: e, decidedBy: 'instructor', standby: false })
+          if (ownRunUp) provisionalOwn.set(request.id, { index, accepted: true })
           return
         }
         // Figyelmeztetés vállalása nélküli döntés csak tiszta helyen áll meg (H08): ha a helyre
@@ -400,6 +420,7 @@ export function plan(input: PlanInput): PlanResult {
           return
         }
         commit(e, d.auto ? 'autoResolved' : 'instructor', false)
+        if (ownRunUp) provisionalOwn.set(request.id, { index, accepted: false })
         if (d.comment) comments.set(request.id, d.comment)
         return
       }
@@ -1062,6 +1083,19 @@ export function plan(input: PlanInput): PlanResult {
   const placedList = [...placed].map(([id, p]) => ({ ...p, evaluation: finalEvaluation(id, p) }))
   const evaluations = placedList.map((x) => x.evaluation)
 
+  // Az ideiglenes saját motorpróbával megállt döntés (HJ-008): ha a motorpróba a végleges tervben is megmaradt, és
+  // emiatt a hely nem tiszta, a döntést szigorúan kell újranézni.
+  const runUpFailed: number[] = []
+  for (const x of placedList) {
+    const own = provisionalOwn.get(x.evaluation.request.id)
+    if (!own || x.decidedBy === 'engine' || x.standby) continue
+    const t = x.evaluation.times
+    if (t.startMs >= t.flightStartMs - x.evaluation.request.durations.briefing * MINUTE_MS) continue
+    const e = x.evaluation
+    if (own.accepted ? e.planClash : e.hardViolations.length > 0 || e.needsApproval) runUpFailed.push(own.index)
+  }
+  if (runUpFailed.length > 0) return { kind: 'firmRunUp', indexes: runUpFailed }
+
   // Áthelyezendőnek jelölt igény: ha a terv szerinti helye ugyanaz, mint a FlightLogger-foglalásé,
   // nincs mit átírni (a jelölés kész); különben a javaslat jelzi, honnan kell átírni.
   const moveMarks = new Map(linked.plannedMoves.map((m) => [m.requestId, m]))
@@ -1203,7 +1237,7 @@ export function plan(input: PlanInput): PlanResult {
   })
 
   unplaced.sort((a, b) => a.requestId.localeCompare(b.requestId))
-  return {
+  const result: PlanResult = {
     proposals,
     dilemmas: orderDilemmas(dilemmas),
     unplaced,
@@ -1221,6 +1255,7 @@ export function plan(input: PlanInput): PlanResult {
     deferredStillBooked: linked.deferredStillBooked.filter((l) => byId.has(l.requestId)).map((l) => ({ requestId: l.requestId, bookingId: l.bookingId, slot: l.slot })),
     leftInShared: linked.leftInShared.filter((l) => byId.has(l.requestId)).map((l) => ({ requestId: l.requestId, bookingId: l.bookingId, slot: l.slot })),
   }
+  return { kind: 'done', result }
 }
 
 const sameTimes = (a: Times, b: Times): boolean =>

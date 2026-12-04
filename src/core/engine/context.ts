@@ -143,6 +143,12 @@ export interface EvaluateOptions {
    * egy korábbi repüléssel még elveheti, ezért ütközésnek csak a motorpróba nélküli idő számít.
    */
   readonly provisionalRunUp?: boolean
+  /**
+   * A vizsgált repülés saját motorpróbája is ideiglenes (HJ-008, kézi döntés visszajátszásakor): az oktatót, a
+   * növendéket, a ráérést, a tiltott időszakot és az időablakot a mag-időtől (a repülés előtti briefingtől) nézzük.
+   * A végleges időt a motorpróba-igazítás adja; ha a motorpróba megmarad, a terv a döntést szigorúan nézi újra.
+   */
+  readonly provisionalOwnRunUp?: boolean
 }
 
 export type { HardCode }
@@ -1259,6 +1265,12 @@ export class PlanningContext {
     }
     const quick = mode === 'normal'
     const t = times
+    // Kézi döntés visszajátszásakor a saját motorpróba is ideiglenes (HJ-008): a gépen aznap korábbi repülést a mohó
+    // kör még tehet, ezért az oktatót, a növendéket, a tiltott időszakot és az időablakot a mag-időtől nézzük.
+    const ownStart =
+      options.provisionalOwnRunUp === true && request.kind === 'flight' && t.resourceId && !this.#teamOf.has(request.id)
+        ? Math.max(t.startMs, t.flightStartMs - request.durations.briefing * MINUTE_MS)
+        : t.startMs
     const local = localParts(t.startMs, this.tz)
     const date = local.date
     const leadDays = daysBetween(this.today, date)
@@ -1267,7 +1279,7 @@ export class PlanningContext {
     const window = this.windowFor(date)
     const endLocal = localParts(t.endMs, this.tz)
     if (!window) fail('window', 'aznap nincs operáció vagy munkaidő')
-    else if (local.minutes < window.start || endLocal.date !== date || endLocal.minutes > window.end) {
+    else if (localParts(ownStart, this.tz).minutes < window.start || endLocal.date !== date || endLocal.minutes > window.end) {
       fail('window', 'az operációs időn vagy a munkaidő-ablakon kívül')
     }
     // TRV-02: „csak ezeken belül” – a foglalás kezdete egy megadott időablakba essen.
@@ -1275,7 +1287,7 @@ export class PlanningContext {
       fail('timeWindow', 'a kezdése a megadott időablakokon kívül esik (csak azokon belül helyezhető el)')
     }
     if (quick && hard.length > 0) return undefined
-    const blocked = this.blockedPeriodHit(t.startMs, t.endMs)
+    const blocked = this.blockedPeriodHit(ownStart, t.endMs)
     if (blocked) fail('blocked', `tiltott időszakra esik (${blocked})`)
 
     const studentId = request.studentIds[0]
@@ -1334,8 +1346,8 @@ export class PlanningContext {
         else warn({ kind: 'doubleBooking', message: `Kettős foglalás: ${label}`, requestId: request.id }, true)
       }
     }
-    check('instr', 'oktató', 'instructorBusy', t.startMs, t.endMs)
-    for (const id of request.studentIds) check(`stu:${id}`, 'növendék', 'studentBusy', t.startMs, t.endMs)
+    check('instr', 'oktató', 'instructorBusy', ownStart, t.endMs)
+    for (const id of request.studentIds) check(`stu:${id}`, 'növendék', 'studentBusy', ownStart, t.endMs)
     // Feladatsorrend (ELS-05): a növendék sorban korábbi feladata előtte, a későbbi utána legyen.
     const sequence = this.#sequenceOf.get(request.id)
     if (sequence) {
@@ -1395,7 +1407,7 @@ export class PlanningContext {
 
     // Ráérés (SZB-03): figyelmeztetéssel engedhető. Standbynál az oktató a repülés miatt ott van.
     for (const id of mode === 'standby' ? request.studentIds : [this.snapshot.instructorId, ...request.studentIds]) {
-      const issue = this.#availabilityIssue(id, t.startMs, t.endMs)
+      const issue = this.#availabilityIssue(id, ownStart, t.endMs)
       if (issue) warn({ kind: 'outsideAvailability', message: `Ráérésen kívül: ${id === this.snapshot.instructorId ? 'oktató' : 'növendék'}, ${issue}`, requestId: request.id }, true)
     }
 
