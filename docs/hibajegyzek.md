@@ -100,8 +100,8 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 021 | S2 | figyelés/helyek | Napközben elmarad a visszahozási javaslat, a növendék eltűnik a „Van még hely?” listáról | teszt | 3+ |
 | 022 | S2 | figyelés | Eltérő briefingű FlightLogger-foglalást eltolt repülési idővel figyel (rossz idő jelzése elmarad) | teszt | 3+ |
 | 023 | S2 | helyek | Halasztott elmélet minden résztvevőjét kizárja a „van még hely” jelzésből | teszt | 3+ |
-| 024 | S2 | időjárás | Modellkeverésnél a zivatarkódok átlaga nem zivatarkód: elmarad a zivatarveszély | teszt | 2 |
-| 025 | S2 | limitek | A növendék más oktatóval repült ideje kimarad a növendéki limitekből | teszt | 2 |
+| 024 | S2 | időjárás | Modellkeverésnél a zivatarkódok átlaga nem zivatarkód: elmarad a zivatarveszély | teszt | 2 – **javítva** |
+| 025 | S2 | limitek | A növendék más oktatóval repült ideje kimarad a növendéki limitekből | teszt | 2 – **javítva** |
 | 026 | S2 | adatfrissítés | Új növendék korábbi foglalásai 7 napig hiányoznak a limitekhez | teszt | 2 |
 | 027 | S2 | adatfrissítés | Lapozás közbeni változásnál ugyanaz a foglalás kétszer kerül a pillanatképbe | teszt | 2 |
 | 028 | S2 | import | Eltérő FlightLogger-időzónánál a felvitt foglalások eltolódnak, jelzés nélkül | teszt (a jelzés hiánya) | 2 |
@@ -469,30 +469,37 @@ nincs, és a helykeresés talál nekik helyet; egy csoportos elmélet így egy e
 **Javaslat:** a kizárás csak a nem elméleti halasztott igények növendékeire vonatkozzon (a motorban és a felületen is).
 **Döntés / állapot:** megerősítve.
 
-### HJ-024 · S2 · időjárás (modellkeverés) · megerősítve
+### HJ-024 · S2 · időjárás (modellkeverés) · javítva
 **Mi a hiba:** két modell is zivatart jelez az órára, a program mégsem jelöl zivatarveszélyt: nincs figyelmeztetés és
 pontkorlát. A keverés a WMO-kódot súlyozott mediánnal számolja, és pontos felezésnél két kód átlagát adja (95 és 99 → 97,
 96 és 99 → 98, 0 és 95 → 48 – egyik sem zivatarkód).
 **Mikor jön elő:** a modellek különböző zivatarkódot adnak (95, 96, 99 – a jégesős kódot Közép-Európában csak a DWD
 adja), és a súlyok pontosan felénél vált a sorrend (két modellnél gyakori); 1000 alatti CAPE mellett semmi sem pótolja.
-**Bizonyíték:** `tests/feltaras/szabalyok-idojaras.test.ts` – `it.fails('HJ-024: …')`.
+**Bizonyíték:** `tests/feltaras/szabalyok-idojaras.test.ts` – `it('HJ-024: …')` (javításig `it.fails`).
 **Gyökérok:** `src/core/weather/blend.ts:110` (a kódra is `weightedMedian`), `:50–62` (felezésnél átlag).
 **Érintett követelmény:** H19, Q11, ADT-07, 7.4
 **Javaslat:** a kódnál ne legyen átlagolás (súlyozott többség, alsó medián, vagy külön „zivatar-e” szavazás).
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (HASH, 2026-12-05). Az időjárás-kód súlyozott mediánja felezésnél nem átlagol, az alsó
+szomszéd marad (`weightedMedian(…, false)`): a koncepció szerint „egyetlen modell köde ne döntsön, a többség viszont
+igen”. Két zivatarkód (95 és 99) zivatar marad; egyenlő súlyú 0 és 95 nem zivatar (egy modell nem dönt); három modellből
+kettő zivatarkóddal zivatar. A látás és a felhőalap mediánja változatlanul átlagol. Új teszt a felezésre. Aranyminta:
+nem változott.
 
-### HJ-025 · S2 · limitek bemenete (context) · megerősítve
+### HJ-025 · S2 · limitek bemenete (context) · javítva
 **Mi a hiba:** a növendék más oktatóval lerepült ideje kimarad a növendéki repültidő-limitekből (napi 4 óra, éves 900 óra),
 így a terv figyelmeztetés és dilemma nélkül a limit fölé tehet egy repülést. Ugyanez a saját, már lerepült, de még el nem
 könyvelt mai repüléssel.
 **Mikor jön elő:** ha a pillanatképben van `studentFlights` (a trainings-lekérdezés sikerekor mindig), mert az csak a kulcs
 gazdájának óráit tartalmazza, a program pedig minden múltbeli foglalás repült idejét nullázza.
-**Bizonyíték:** `tests/feltaras/szabalyok-idojaras.test.ts` – `it.fails('HJ-025: …')` (3,5 + 1 óra a 4 órás limit mellett);
+**Bizonyíték:** `tests/feltaras/szabalyok-idojaras.test.ts` – `it('HJ-025: …')` (javításig `it.fails`) (3,5 + 1 óra a 4 órás limit mellett);
 `studentFlights` nélkül a túllépés megjelenik.
 **Gyökérok:** `src/core/engine/context.ts:267–272`.
 **Érintett követelmény:** LIM-03, LIM-06, 8.3, 8.4
 **Javaslat:** csak azokat a múltbeli foglalásokat nullázza, amelyekhez van időben átfedő repülés a `studentFlights`-ben.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (HASH, 2026-12-05). A növendék múltbeli foglalásának repült ideje csak akkor marad ki, ha
+a repülések listájában (`studentFlights`) van vele időben átfedő repülés; a más oktatóval repült vagy még el nem
+könyvelt repülés a foglalásból számít. Új teszt: az elkönyvelt saját repülés egyszer számít. Aranyminta: csak a
+HJ-025 tesztje (f1 a 4,5 / 4 órás növendéki napi limit miatt jóváhagyandó dilemma lett).
 
 ### HJ-026 · S2 · adatfrissítés (korábbi foglalások gyorsítótára) · megerősítve
 **Mi a hiba:** új növendék hozzárendelése után legfeljebb 7 napig hiányoznak a növendék 28 napos visszatekintésbe eső,

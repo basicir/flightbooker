@@ -45,9 +45,11 @@ export function weightedMean(values: readonly Weighted[]): number | null {
 
 /**
  * Súlyozott medián: a legkisebb érték, amelyig a súlyok összege eléri a felét. Ha pontosan a
- * felénél vált, a két szomszéd átlaga (két egyenlő súlyú modellnél a kettő közepe).
+ * felénél vált, a két szomszéd átlaga (két egyenlő súlyú modellnél a kettő közepe). Kódnál
+ * (`interpolate: false`) nincs átlag, az alsó szomszéd marad (HJ-024: két zivatarkód átlaga nem
+ * zivatarkód, és egyetlen modell kódja felezésnél nem dönt).
  */
-export function weightedMedian(values: readonly Weighted[]): number | null {
+export function weightedMedian(values: readonly Weighted[], interpolate = true): number | null {
   if (values.length === 0) return null
   const sorted = [...values].sort((a, b) => a.value - b.value)
   const total = sorted.reduce((s, v) => s + v.weight, 0)
@@ -55,7 +57,7 @@ export function weightedMedian(values: readonly Weighted[]): number | null {
   let acc = 0
   for (let i = 0; i < sorted.length; i++) {
     acc += sorted[i]!.weight
-    if (Math.abs(acc - total / 2) < 1e-9 * total && i + 1 < sorted.length) return (sorted[i]!.value + sorted[i + 1]!.value) / 2
+    if (Math.abs(acc - total / 2) < 1e-9 * total && i + 1 < sorted.length) return interpolate ? (sorted[i]!.value + sorted[i + 1]!.value) / 2 : sorted[i]!.value
     if (acc > total / 2) return sorted[i]!.value
   }
   return sorted[sorted.length - 1]!.value
@@ -107,7 +109,8 @@ export function blendForecasts(inputs: readonly BlendInput[], weights: SkillWeig
     })
     const mean = (get: Getter, group: SkillGroup | 'overall', digits = 1): number | null => round(weightedMean(collect(entries, get, group)), digits)
     const median = (get: Getter, group: SkillGroup | 'overall'): number | null => weightedMedian(collect(entries, get, group))
-    const code = median((h) => h.weatherCode, 'overall')
+    // Az időjárás-kód kategória: felezésnél sem átlagolható (HJ-024).
+    const code = weightedMedian(collect(entries, (h) => h.weatherCode, 'overall'), false)
     const ceiling = median((h) => h.ceilingFt, 'ceiling')
     result.push({
       time,

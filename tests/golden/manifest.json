@@ -1809,7 +1809,8 @@
    "engine/plan.plan": {
     "3b3e94a25bd11766": "62ce63e01a1dbb77",
     "8bb6166c7ab5371a": "4bdbf56bca1b5d54",
-    "aa817b9e9cb3441c": "7e1f1538a08c6084"
+    "aa817b9e9cb3441c": "62ce63e01a1dbb77",
+    "c3d77367df4f26c2": "8af2a6f35ec0a50f"
    }
   },
   "tests/main/planStore.test.ts": {

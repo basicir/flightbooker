@@ -300,13 +300,16 @@ export class PlanningContext {
     this.#buildIndexes()
 
     this.#instructorBase = this.#buildInstructorBase()
-    // Növendék: a foglalás szolgálati idő (TM II.6.4); a múltbeli repült idő a repülésekből jön.
-    const hasStudentFlights = snapshot.studentFlights !== undefined
+    // Növendék: a foglalás szolgálati idő (TM II.6.4); a múltbeli repült idő a repülésekből jön. A repülések lista csak
+    // a kulcs gazdájának repüléseit tartalmazza (HJ-025): a múltbeli foglalás repült ideje csak akkor marad ki, ha a
+    // listában van vele átfedő repülés (különben más oktatóval repült, vagy még nincs elkönyvelve, és a foglalás adja).
+    const loggedFlights = new Map(Object.entries(snapshot.studentFlights ?? {}).map(([id, flights]) => [id, flights.map((f) => [toMs(f.start), toMs(f.end)] as const)]))
     for (const b of this.bookings) {
       for (const id of b.participantIds) {
         const list = this.#studentBase.get(id) ?? []
         const a = this.#activityOfBooking(b, true, id)
-        list.push(hasStudentFlights && a.startMs < this.nowMs ? { ...a, flightMinutes: 0 } : a)
+        const logged = a.startMs < this.nowMs && (loggedFlights.get(id) ?? []).some(([s, e]) => e > s && overlaps(s, e, a.startMs, a.endMs))
+        list.push(logged ? { ...a, flightMinutes: 0 } : a)
         this.#studentBase.set(id, list)
       }
     }

@@ -105,7 +105,7 @@ A [Forecast API](https://open-meteo.com/en/docs) a legtöbb tervezési feltétel
 
 **A tervezés előrejelzése: súlyozott modell-együttes (2026-11-15).** A best\_match helyett a tervezés az összes összevetett modell (ICON-D2/EU/global, ECMWF, GFS, UKMO, Météo-France, DMI HARMONIE) pontosság szerint súlyozott együttesét használja. Ok: a best\_match Nyíregyházán a DMI HARMONIE-t választotta, amely egyedül jelzett egész napos párát, és ez a tervből nem látszott.
 
-- Kombinálás: szél, lökés, hőmérséklet, csapadék, CAPE súlyozott átlag; szélirány vektorátlag; látás, felhőalap és időjárás-kód súlyozott medián, hogy egyetlen modell köde ne döntsön, a többség viszont igen.
+- Kombinálás: szél, lökés, hőmérséklet, csapadék, CAPE súlyozott átlag; szélirány vektorátlag; látás, felhőalap és időjárás-kód súlyozott medián, hogy egyetlen modell köde ne döntsön, a többség viszont igen (a kódnál felezésnél az alsó érték, nem a kettő átlaga, mert az nem érvényes kód; 2026-12-05, HJ-024).
 - Súly: a modell négyzetes hibájának fordítottja a bázis METAR-jához (szél, lökés, látás 10 km-ig, plafon 5000 lábig, hőmérséklet), előrejelzési távolság szerint öt sávban (0–1, 1–2, 2–3, 3–5, 5+ nap), az elmúlt 30 napból.
 - A mérés: az alkalmazás eltárolja a letöltött modell-előrejelzéseket (`idojaras-pontossag.json`, személyes adat nincs benne), és az elmúlt órákat az aviationweather.gov METAR-jával veti össze. Múltbeli előrejelzés másként nem érhető el: az Open-Meteo Previous Runs API-ja külön hoszt, és látást, felhőprofilt nem ad.
 - Indulás: mérés nélkül irodalmi induló súlyok (a nagy felbontású modellek az első két napon, az ECMWF középtávon többet kap); kb. 72 mért óra után a mérés és az induló súly egyenlő arányban számít.

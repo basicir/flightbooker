@@ -23,11 +23,20 @@ describe('HJ-024: zivatarkód a modellkeverésben (blend.ts, H19)', () => {
     expect(convectiveRisk(hourValues(blended!, [41, 221])).thunder).toBe(true)
   })
 
-  it.fails('HJ-024: ha mindkét modell zivatart jelez (95 és 99), a keverék zivatarveszélye nem veszhet el', () => {
+  it('HJ-024: ha mindkét modell zivatart jelez (95 és 99), a keverék zivatarveszélye nem veszhet el', () => {
     const [blended] = blendForecasts([{ model: 'a', hours: [hour(95)] }, { model: 'b', hours: [hour(99)] }], {}, Date.parse('2026-11-17T12:00:00Z'))
     // Hibás működésben a súlyozott medián a két kód átlagát adja: 97, ami nem zivatarkód.
     expect(blended!.weatherCode).not.toBe(97)
     expect(convectiveRisk(hourValues(blended!, [41, 221])).thunder).toBe(true)
+  })
+
+  it('HJ-024: egyenlő súlynál egyetlen modell zivatarkódja nem dönt, a többségé igen (koncepció: a kód súlyozott medián)', () => {
+    const now = Date.parse('2026-11-17T12:00:00Z')
+    const two = blendForecasts([{ model: 'a', hours: [hour(0)] }, { model: 'b', hours: [hour(95)] }], {}, now)[0]!
+    expect(two.weatherCode).toBe(0)
+    expect(convectiveRisk(hourValues(two, [41, 221])).thunder).toBe(false)
+    const three = blendForecasts([{ model: 'a', hours: [hour(0)] }, { model: 'b', hours: [hour(95)] }, { model: 'c', hours: [hour(96)] }], {}, now)[0]!
+    expect(convectiveRisk(hourValues(three, [41, 221])).thunder).toBe(true)
   })
 })
 
@@ -75,7 +84,7 @@ describe('HJ-025: a növendék múltbeli repült ideje a limitekhez (context.ts,
     expect(r.mentions.join(' ')).toMatch(/növendék: repült/)
   })
 
-  it.fails('HJ-025: ha a kulcs gazdájának (más) repülései megvannak, a más oktatóval repült reggeli 3,5 óra sem veszhet el', () => {
+  it('HJ-025: ha a kulcs gazdájának (más) repülései megvannak, a más oktatóval repült reggeli 3,5 óra sem veszhet el', () => {
     // A növendéknek a kulcs gazdájával korábban volt egy repülése: a trainings-lista nem üres.
     const studentFlights = { n1: [{ start: '2026-11-10T09:00:00.000Z', end: '2026-11-10T10:00:00.000Z', simulator: false }] }
     const result = plan({ snapshot: snapshot(studentFlights), settings: wednesdayOnly(), requests: [request], decisions: [] })
@@ -83,6 +92,15 @@ describe('HJ-025: a növendék múltbeli repült ideje a limitekhez (context.ts,
     // Helyes: a 4 órás napi limit túllépése jóváhagyás nélkül nem kerülhet a tervbe.
     expect(r.placedWithout).toBe(false)
     expect(r.mentions.join(' ')).toMatch(/növendék: repült/)
+  })
+
+  it('HJ-025: a kulcs gazdájával repült és elkönyvelt reggeli repülés egyszer számít (a foglalásé kimarad)', () => {
+    // Reggel 2 óra az oktatóval: a foglalás és az elkönyvelt repülés is megvan. Délutánra 1,5 óra: 3,5 óra < 4 óra.
+    const own = existing('fl-sajat', { start: at(WED, '07:30'), end: at(WED, '10:00'), flightStart: at(WED, '07:45'), flightEnd: at(WED, '09:45'), resourceId: 'p1', instructorId: INSTRUCTOR, participantIds: ['n1'], status: 'COMPLETED' })
+    const studentFlights = { n1: [{ start: at(WED, '07:45'), end: at(WED, '09:45'), simulator: false }] }
+    const longer = flight('f1', 'n1', { durations: { briefing: 15, main: 90, debriefing: 15 } })
+    const result = plan({ snapshot: baseSnapshot({ generatedAt: NOW, bookings: [own], studentFlights }), settings: wednesdayOnly(), requests: [longer], decisions: [] })
+    expect(limitIdsOf(result, 'f1')).toEqual({ placedWithout: true, mentions: [] })
   })
 })
 
