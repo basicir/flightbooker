@@ -15,7 +15,7 @@ import { at, DAYS, flight, PLANNED_AT, theory } from '../fixtures/syntheticWeek'
 describe('HJ-044: az importtal kiküldött hét figyelése (FLI-08, TRV-15)', () => {
   const slotOn = (day: string, from: string, to: string, extra: { resourceId?: string; classroomId?: string }) => ({ start: at(day, from), end: at(day, to), ...extra })
 
-  it.fails('HJ-044: a csak importba kiküldött (még nem párosított) foglalású hét is figyelendő', () => {
+  it('HJ-044: a csak importba kiküldött (még nem párosított) foglalású hét is figyelendő', () => {
     // Elmélet és feladat nélküli repülés: nincs `lectureId`, nincs rögzítés, nincs elfogadott terv –
     // csak az importcsomag ment ki a FlightLoggerbe (`markExported`, RecordingList „Mind a FlightLoggerbe”).
     const base: WeekPlan = { ...createWeekPlan(DAYS[0]!, PLANNED_AT), requests: [theory('t1', ['n1', 'n2']), flight('f1', 'n3')] }

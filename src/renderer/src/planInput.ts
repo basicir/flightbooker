@@ -88,12 +88,16 @@ export function buildPlanInput(bundle: DataBundle, settings: Settings, parts: Pl
   }
 }
 
-/** Van-e a héten mit figyelni: igény, amelyet lefoglalhattak, rögzítettek vagy halasztottak. */
+/**
+ * Van-e a héten mit figyelni: igény, amelyet lefoglalhattak, rögzítettek, importba kiküldtek (HJ-044)
+ * vagy halasztottak.
+ */
 export function hasWatchable(plan: WeekPlan): boolean {
   return (
     plan.requests.length > 0 &&
     (Object.values(plan.recording).includes('recorded') ||
       Object.keys(plan.flChanges ?? {}).length > 0 ||
+      Object.keys(plan.exportedSlots ?? {}).length > 0 ||
       plan.decisions.some((d) => d.kind === 'defer') ||
       plan.acceptedAt !== undefined ||
       plan.requests.some((r) => r.lectureId !== undefined))
