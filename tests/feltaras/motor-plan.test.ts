@@ -249,8 +249,8 @@ describe('„a többit döntse el a rendszer” (9.3, H13)', () => {
   })
 
   it('HJ-009: ha az ajánlott döntés más okból dől meg (HJ-055), a gomb egyszer próbálja, és leáll', () => {
-    // randomWorld(74): f3 versenyének ajánlott helye visszajátszva a gépóra-keret miatt megdől (HJ-055). A gomb
-    // ugyanazt a döntést nem fűzi újra; a megdőlt döntés egyszer, üzenettel marad (a felület törölheti).
+    // randomWorld(74): f3 versenyének ajánlott helye visszajátszva a HJ-055 javításáig a gépóra-keret miatt megdőlt. A gomb
+    // ugyanazt a döntést nem fűzi újra; a megdőlt döntés egyszer, üzenettel marad (a felület törölheti). Őrteszt.
     const input74: PlanInput = { ...randomWorld(74), decisions: [] }
     const auto = autoResolveDecisions(input74)
     const keys = auto.map((d) => JSON.stringify(d))
@@ -312,7 +312,7 @@ describe('a verseny ajánlott helye visszajátszva (TRV-06, 9.3)', () => {
     expect(main(replayed.proposals).find((p) => p.requestId === 'f12')?.slot.flightStart).toBe(assigned!.slot.flightStart)
   })
 
-  it.fails('HJ-055: a gép keretébe csak a motor korábbi repülései után férő hely visszajátszva nem dől meg', () => {
+  it('HJ-055: a gép keretébe csak a motor korábbi repülései után férő hely visszajátszva nem dől meg', () => {
     // randomWorld(74): f3 versenyének ajánlott helye péntek reggel (p2). A motor által szerdára tett f1 után a gép
     // kerete szerda délután elfogy, a várható karbantartás csütörtökre kerül, és pénteken a keret újraindul: a hely
     // tiszta. Visszajátszva (1. lépés) f1 még nincs a terven, így maga f3 lépné át a határt.
@@ -320,5 +320,25 @@ describe('a verseny ajánlott helye visszajátszva (TRV-06, 9.3)', () => {
     expect(assigned).toBeDefined()
     // Hibásan: „a választott hely már nem szabad (a gépben 1 óra maradna a karbantartásig …). A döntés megdőlt.”
     expect(replayed.decisionIssues).toEqual([])
+  })
+
+  it('HJ-055: ha a végleges terv mellett sem fér a gép keretébe, a döntés megdől, ahogy a javítás előtt', () => {
+    // p1-ben 2,5 óra van a karbantartásig (2 óra puffer), és csak p1 használható: az egyórás repülés után 1,5 óra maradna.
+    // A keret-ellenőrzés visszajátszáskor ideiglenes, de a végleges terv mellett is sért: a döntést a terv szigorúan nézi újra.
+    // Motorpróba nincs, hogy csak a keret döntsön (a HJ-008 újranézése ne fedje el).
+    const tuesday = DAYS[1]!
+    const base = baseSettings()
+    const settings: Settings = {
+      ...base,
+      resources: { ...base.resources, p1: { kind: 'aircraft', engineRunUpMinutes: 0 } },
+      aircraftHours: { ...base.aircraftHours, p1: { date: '2026-11-15', hoursUntilMaintenance: 2.5, enteredAt: '2026-11-15T07:00:00.000Z' } },
+      students: base.students.map((st) => ({ ...st, allowedResources: [{ aircraftId: 'p1' }] })),
+    }
+    const slot = { start: at(tuesday, '09:30'), flightStart: at(tuesday, '10:00'), flightEnd: at(tuesday, '11:00'), end: at(tuesday, '11:15'), resourceId: 'p1' }
+    const r = plan({ snapshot: baseSnapshot(), settings, requests: [flight('f1', 'n1')], decisions: [{ kind: 'assign', requestId: 'f1', slot, acceptWarnings: false }] })
+    expect(r.decisionIssues).toHaveLength(1)
+    expect(r.decisionIssues[0]!.message).toContain('a biztonsági puffer 2 óra')
+    expect(r.decisionIssues[0]!.message).toContain('A döntés megdőlt, az igény újra sorra kerül')
+    expect(main(r.proposals).some((p) => p.requestId === 'f1' && p.slot.flightStart === slot.flightStart)).toBe(false)
   })
 })

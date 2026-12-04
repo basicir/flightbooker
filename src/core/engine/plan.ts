@@ -142,21 +142,22 @@ function samePlaceAs(planned: Slot, booking: Slot, toleranceMs: number): boolean
 const ORDER_INDEPENDENT: ReadonlySet<Criterion> = new Set<Criterion>(['instructorLoad', 'instructorContinuity', 'avoidFirstFlight'])
 
 export function plan(input: PlanInput): PlanResult {
-  // A kézi döntés saját motorpróbája az 1. lépésben ideiglenes (HJ-008). Ha a végleges tervben is megmarad, és emiatt a
-  // hely nem tiszta (vállalt döntésnél: tervbeli ütközés), a döntést szigorúan, a motorpróbával nézzük újra, ahogy a
-  // mag-idő előtt: így megdől, nem kerül ütközéssel a tervbe. Döntésenként legfeljebb egyszer, ezért véges.
-  let firmRunUp = new Set<number>()
+  // A kézi döntés saját motorpróbája (HJ-008) és gépóra-kerete (HJ-055) az 1. lépésben ideiglenes: mindkettő a mohó
+  // körben később elhelyezett, korábbi repülésektől függ. Ha a végleges terv mellett sem tiszta (vállalt döntésnél:
+  // tervbeli ütközés), a döntést szigorúan nézzük újra, ahogy a mag-idő előtt: így megdől, nem kerül ütközéssel vagy
+  // a keretet túllépve a tervbe. Döntésenként legfeljebb egyszer, ezért véges.
+  let firm = new Set<number>()
   for (;;) {
-    const run = planOnce(input, firmRunUp)
+    const run = planOnce(input, firm)
     if (run.kind === 'done') return run.result
-    firmRunUp = new Set([...firmRunUp, ...run.indexes])
+    firm = new Set([...firm, ...run.indexes])
   }
 }
 
-/** Egy tervezési futás eredménye, vagy a szigorúan újranézendő döntések indexei (HJ-008). */
-type PlanRun = { readonly kind: 'done'; readonly result: PlanResult } | { readonly kind: 'firmRunUp'; readonly indexes: readonly number[] }
+/** Egy tervezési futás eredménye, vagy a szigorúan újranézendő döntések indexei (HJ-008, HJ-055). */
+type PlanRun = { readonly kind: 'done'; readonly result: PlanResult } | { readonly kind: 'firm'; readonly indexes: readonly number[] }
 
-function planOnce(input: PlanInput, firmRunUp: ReadonlySet<number>): PlanRun {
+function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // A FlightLogger-foglalások párosítása (9.6): a már lefoglalt igény nem kerül újra tervbe.
   const deferredIds = deferredRequestIds(input)
   const linked = linkBookings({ snapshot: input.snapshot, requests: input.requests, recorded: input.recorded ?? [], deferred: deferredIds, changes: effectiveChanges(input), exported: input.exported ?? [] })
@@ -332,7 +333,8 @@ function planOnce(input: PlanInput, firmRunUp: ReadonlySet<number>): PlanRun {
   // párosított repülés végső helyéhez igazodnak, ezért a 4. lépésben kerülnek a tervbe.
   const acceptedLater: Array<{ index: number; decision: Extract<Decision, { kind: 'assign' }>; request: BookingRequest }> = []
   /** A döntések, amelyek az 1. lépésben ideiglenes saját motorpróbával álltak meg (HJ-008). */
-  const provisionalOwn = new Map<string, { readonly index: number; readonly accepted: boolean }>()
+  /** Ideiglenes ellenőrzéssel megállt kézi döntések (HJ-008: saját motorpróba, HJ-055: gépóra-keret). */
+  const provisional = new Map<string, { readonly index: number; readonly accepted: boolean; readonly runUp: boolean; readonly budget: boolean }>()
   const standbyDecisions: Array<{ index: number; decision: Extract<Decision, { kind: 'standby' }>; request: BookingRequest }> = []
   input.decisions.forEach((d, index) => {
     const request = byId.get(d.requestId)
@@ -395,9 +397,10 @@ function planOnce(input: PlanInput, firmRunUp: ReadonlySet<number>): PlanRun {
         // Elmúlt helyre a vállalt figyelmeztetés sem tesz: ami nem került a FlightLoggerbe, az
         // nem történt meg, a motor újra sorra veszi.
         if (times.startMs < ctx.nowMs) return
-        const firm = firmRunUp.has(index)
-        const e = ctx.evaluate(request, times, 'forced', { provisionalRunUp: true, provisionalOwnRunUp: !firm })!
-        const ownRunUp = !firm && request.kind === 'flight' && times.startMs < times.flightStartMs - request.durations.briefing * MINUTE_MS
+        const strict = firm.has(index)
+        // A vállalt döntésnél a keret-sértés nem dönt (csak a tervbeli ütközés), ezért ott a keret szigorú marad.
+        const e = ctx.evaluate(request, times, 'forced', { provisionalRunUp: true, provisionalOwnRunUp: !strict, provisionalBudget: !strict && !d.acceptWarnings })!
+        const ownRunUp = !strict && request.kind === 'flight' && times.startMs < times.flightStartMs - request.durations.briefing * MINUTE_MS
         if (e.planClash) {
           const clash = e.hardViolations.find((v) => v.startsWith('ütközik') || v.includes('(terv)')) ?? 'ütközik egy tervezett foglalással'
           issues.push({ decisionIndex: index, message: `${req(request.id)}: egy korábbi döntés miatt ${clash}. A döntés megdőlt.` })
@@ -409,7 +412,7 @@ function planOnce(input: PlanInput, firmRunUp: ReadonlySet<number>): PlanRun {
           ctx.reserve({ request, times, standby: false }, { counted: true, ...(d.acceptedLimits ? { acceptedLimits: d.acceptedLimits } : {}) })
           acceptedLater.push({ index, decision: d, request })
           placed.set(request.id, { evaluation: e, decidedBy: 'instructor', standby: false })
-          if (ownRunUp) provisionalOwn.set(request.id, { index, accepted: true })
+          if (ownRunUp) provisional.set(request.id, { index, accepted: true, runUp: true, budget: false })
           return
         }
         // Figyelmeztetés vállalása nélküli döntés csak tiszta helyen áll meg (H08): ha a helyre
@@ -420,7 +423,8 @@ function planOnce(input: PlanInput, firmRunUp: ReadonlySet<number>): PlanRun {
           return
         }
         commit(e, d.auto ? 'autoResolved' : 'instructor', false)
-        if (ownRunUp) provisionalOwn.set(request.id, { index, accepted: false })
+        const budget = e.provisionalReserve !== undefined
+        if (ownRunUp || budget) provisional.set(request.id, { index, accepted: false, runUp: ownRunUp, budget })
         if (d.comment) comments.set(request.id, d.comment)
         return
       }
@@ -1083,18 +1087,19 @@ function planOnce(input: PlanInput, firmRunUp: ReadonlySet<number>): PlanRun {
   const placedList = [...placed].map(([id, p]) => ({ ...p, evaluation: finalEvaluation(id, p) }))
   const evaluations = placedList.map((x) => x.evaluation)
 
-  // Az ideiglenes saját motorpróbával megállt döntés (HJ-008): ha a motorpróba a végleges tervben is megmaradt, és
-  // emiatt a hely nem tiszta, a döntést szigorúan kell újranézni.
-  const runUpFailed: number[] = []
+  // Az ideiglenes ellenőrzéssel megállt döntés: ha a saját motorpróbája a végleges tervben is megmaradt, és emiatt a
+  // hely nem tiszta (HJ-008), vagy a végleges terv mellett sem fér a gép keretébe (HJ-055), szigorúan kell újranézni.
+  const notFirm: number[] = []
   for (const x of placedList) {
-    const own = provisionalOwn.get(x.evaluation.request.id)
-    if (!own || x.decidedBy === 'engine' || x.standby) continue
-    const t = x.evaluation.times
-    if (t.startMs >= t.flightStartMs - x.evaluation.request.durations.briefing * MINUTE_MS) continue
+    const p = provisional.get(x.evaluation.request.id)
+    if (!p || x.decidedBy === 'engine' || x.standby) continue
     const e = x.evaluation
-    if (own.accepted ? e.planClash : e.hardViolations.length > 0 || e.needsApproval) runUpFailed.push(own.index)
+    const t = e.times
+    const runUpKept = p.runUp && t.startMs < t.flightStartMs - e.request.durations.briefing * MINUTE_MS
+    const unclean = p.accepted ? e.planClash : e.hardViolations.length > 0 || e.needsApproval
+    if ((runUpKept && unclean) || (p.budget && (e.hardCodes.includes('reserve') || e.provisionalReserve !== undefined))) notFirm.push(p.index)
   }
-  if (runUpFailed.length > 0) return { kind: 'firmRunUp', indexes: runUpFailed }
+  if (notFirm.length > 0) return { kind: 'firm', indexes: notFirm }
 
   // Áthelyezendőnek jelölt igény: ha a terv szerinti helye ugyanaz, mint a FlightLogger-foglalásé,
   // nincs mit átírni (a jelölés kész); különben a javaslat jelzi, honnan kell átírni.

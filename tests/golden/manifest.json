@@ -1759,7 +1759,7 @@
     "1300c0005641e386": "c7ddab22e9d2bdc0",
     "15bd5d97d1ccd8bc": "f83fbac17bcb6c7b",
     "1b151ded06467e20": "bc98b6fe0b937df1",
-    "3222643e64b3811e": "e2c573a5aac3410d",
+    "3222643e64b3811e": "6fe9dcd5a11a8990",
     "3b7328e327332894": "ee6da94c8a5f2a20",
     "45da2dcbacb888dc": "8da4985531e46d25",
     "473d29ca26b216cc": "e9de26953dbfdc7b",
@@ -1778,9 +1778,10 @@
     "c41a58aaf408ae3a": "8a767157f797a8e2",
     "c93aec209160b8f9": "ee27a43a24f538de",
     "d4fa3ea5a68fdd94": "7bc5ea040059216e",
-    "d8d9ffbe0dae3cee": "728156e32eeda9ac",
+    "d8d9ffbe0dae3cee": "3fd927a4e6549dfb",
     "dd8287b9f0bf6da4": "8da4985531e46d25",
-    "f01e9a0a1ae18aef": "8e7ec0e7f79cd432"
+    "f01e9a0a1ae18aef": "8e7ec0e7f79cd432",
+    "f8be9625aca66bb7": "eece1eeda11c7a4d"
    }
   },
   "tests/feltaras/parositas-tervezet.test.ts": {

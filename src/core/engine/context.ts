@@ -128,6 +128,11 @@ export interface Evaluation {
   readonly warnings: readonly PlanWarning[]
   readonly subScores: SubScores
   weighted: WeightedResult
+  /**
+   * Ideiglenesen félretett gépóra-keret sértés (HJ-055, csak `provisionalBudget` mellett): a végleges terv mellett dől
+   * el, megáll-e a döntés.
+   */
+  readonly provisionalReserve?: string
 }
 
 export type EvaluationMode = 'normal' | 'forced' | 'standby'
@@ -149,6 +154,13 @@ export interface EvaluateOptions {
    * A végleges időt a motorpróba-igazítás adja; ha a motorpróba megmarad, a terv a döntést szigorúan nézi újra.
    */
   readonly provisionalOwnRunUp?: boolean
+  /**
+   * A gépóra-keret ellenőrzése is ideiglenes (HJ-055, kézi döntés visszajátszásakor): a várható karbantartás a később
+   * elhelyezett, korábbi repülésektől függ (a keret előbb fogyhat el, és a karbantartás után újraindul). A sértés nem
+   * kizáró, hanem a `provisionalReserve` mezőbe kerül; ha a végleges terv mellett is megmarad, a terv a döntést
+   * szigorúan nézi újra.
+   */
+  readonly provisionalBudget?: boolean
 }
 
 export type { HardCode }
@@ -1394,12 +1406,16 @@ export class PlanningContext {
 
     // Gépóra-keret és várható karbantartás (SZB-06): a karbantartásra eső repülés kizáró
     let reserve: number | undefined
+    let provisionalReserve: string | undefined
     if (request.kind === 'flight' && t.resourceId) {
       const outlook = this.#maintenanceCheck(request, t)
       if (!outlook) {
         warn({ kind: 'staleData', message: 'Nincs megadva a gép kirepülhető ideje.', requestId: request.id }, false)
       } else {
-        if (outlook.violation) fail('reserve', outlook.violation)
+        if (outlook.violation) {
+          if (options.provisionalBudget === true) provisionalReserve = outlook.violation
+          else fail('reserve', outlook.violation)
+        }
         reserve = outlook.reserve
       }
     }
@@ -1487,6 +1503,7 @@ export class PlanningContext {
       warnings,
       subScores,
       weighted: weigh(subScores, criteriaFor(request.kind, this.replanning), this.settings.weights),
+      ...(provisionalReserve !== undefined ? { provisionalReserve } : {}),
     }
   }
 

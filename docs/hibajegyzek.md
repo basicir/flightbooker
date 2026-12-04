@@ -129,7 +129,7 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 052 | S4 | hálózat | Az engedélyezési lista az Open-Meteo felé bármely paramétert átenged | teszt | 6 |
 | 053 | S4 | motor/modell | Két figyelmeztetés-fajtát semmi nem állít elő (halott érték) | kódolvasás | 3 |
 | 054 | S4 | nyomkövetés | 14 követelmény jelöletlen, 31-nek nincs megjelölt tesztje | szkript | 3+ |
-| 055 | S2 | motor/döntések és gépóra-keret | A csak a motor korábbi repülései után a keretbe férő hely visszajátszva megdől (2026-12-04) | teszt | 2 vagy 3+ – döntés |
+| 055 | S2 | motor/döntések és gépóra-keret | A csak a motor korábbi repülései után a keretbe férő hely visszajátszva megdől (2026-12-04) | teszt | 2 – **javítva** |
 
 ### HJ-003 · S1 · adatfrissítés (main/data/refresh) · javítva
 **Mi a hiba:** ha a frissítésben a foglalások lekérdezése hibát ad (429 a próbálkozások után, 5xx, GraphQL-hiba), a
@@ -774,7 +774,7 @@ Ezek közül a motor szempontjából fontosak: LIM-03, LIM-06, SZB-03, TRV-03, A
 szakaszonkénti tesztjeivel együtt).
 **Döntés / állapot:** megerősítve.
 
-### HJ-055 · S2 · motor/döntések visszajátszása és gépóra-keret (plan, context) · megerősítve
+### HJ-055 · S2 · motor/döntések visszajátszása és gépóra-keret (plan, context) · javítva
 **Mi a hiba:** a verseny ajánlott válaszát (vagy a térképről választott helyet) visszajátszva „a választott hely már
 nem szabad (a gépben 1 óra maradna a karbantartásig, a biztonsági puffer 2 óra …). A döntés megdőlt” üzenet jön, és a
 dilemma visszatér, holott a motor ugyanezt a helyet tisztának találta. A „döntse el a rendszer” gomb ezt ismételte
@@ -783,7 +783,7 @@ dilemma visszatér, holott a motor ugyanezt a helyet tisztának találta. A „d
 gépre korábbra tett repülései miatt a keret előbb fogy el, a várható karbantartás a választott hely elé esik, utána a
 keret újraindul. Visszajátszáskor (1. lépés) ezek a motor által tett repülések még nincsenek a terven, így maga a
 választott repülés lépi át a határt (2026-12-04, a HJ-008 javítása közben, a `randomWorld(43)` és `(74)` vizsgálatakor).
-**Bizonyíték:** `tests/feltaras/motor-plan.test.ts` – `it.fails('HJ-055: …')` (`randomWorld(74)`, f3).
+**Bizonyíték:** `tests/feltaras/motor-plan.test.ts` – `it('HJ-055: …')` (`randomWorld(74)`, f3; javításig `it.fails`).
 **Gyökérok:** a gépóra-keret (`context.ts` `#maintenanceCheck`) a vizsgálat pillanatának tervéből vetíti a
 karbantartást; a kézi döntés viszont a mohó kör előtt kerül helyre. Rokona a HJ-008 (ott a motorpróba függ a később
 elhelyezett korábbi repüléstől).
@@ -792,7 +792,15 @@ elhelyezett korábbi repüléstől).
 terv mellett dőljön el; ha ott sem fér bele, a döntést szigorúan kell újranézni). Előtte érdemes eldönteni, hogy a
 csak tervezett (nem rögzített) repülések miatt előrehozott, várható karbantartás utáni „újrainduló” keretre szabad-e
 egyáltalán tervezni (SZB-06).
-**Döntés / állapot:** megerősítve; a javítás sorrendjéről a felhasználó dönt.
+**Döntés / állapot:** javítva (HASH, 2026-12-04). A felhasználó döntése (2026-12-04): a keret-ellenőrzés is ideiglenes,
+mint a HJ-008-nál. Az 1. lépésben a figyelmeztetés vállalása nélküli döntés keret-sértése nem kizáró
+(`EvaluateOptions.provisionalBudget`, a sértés az `Evaluation.provisionalReserve` mezőbe kerül); a vállalt döntésnél a
+keret eddig sem döntött. A mohó kör után a döntést a végleges terv mellett nézzük újra: ha ott is sérti a keretet, a
+`plan()` a döntést szigorúan nézi újra (a HJ-008 újranézése, `firm`), és az a javítás előtti üzenettel megdől. Új teszt:
+egyedül a keretet túllépő döntés továbbra is megdől. A csapatdöntések (KBR-07) együttes újraértékelése, ahogy a HJ-008-nál,
+nem változott. Aranyminta: csak a `randomWorld(74)` két terve (f3 döntése megáll, ezért a mohó kör f3 mellett fut: f9
+péntek 9:45-re kerül, a „nincs hely” akadályszámai nőnek; f3 `longNoFly` és `instructorLoad` részpontja a végleges terv
+szerinti).
 
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
