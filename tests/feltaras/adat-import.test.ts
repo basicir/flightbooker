@@ -169,7 +169,7 @@ describe('HJ-027: a lapozás ismétlődő elemét a heti foglaláslista nem szű
 })
 
 describe('HJ-042: 429 után a már futó kérések egyszerre próbálkoznak újra', () => {
-  it.fails('HJ-042: az első 429 után egyszerre legfeljebb egy kérés megy (ahogy a kliens leírása ígéri)', async () => {
+  it('HJ-042: az első 429 után egyszerre legfeljebb egy kérés megy (ahogy a kliens leírása ígéri)', async () => {
     let calls = 0
     let inFlight = 0
     let limited = false

@@ -273,6 +273,10 @@ export class FlightLoggerClient {
           throw new FlightLoggerRateLimitError(query.name)
         }
         this.#pauseFor(waitSeconds * 1000)
+        // Az újrapróbálás is beáll a sorba: a 429 után a már futó kérések sem egyszerre
+        // próbálkoznak újra, hanem egyesével (HJ-042). A hely a `query()`-ben szabadul fel.
+        this.#release()
+        await this.#acquire()
         continue
       }
 
