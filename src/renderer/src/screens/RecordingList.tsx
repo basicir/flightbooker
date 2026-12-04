@@ -44,6 +44,12 @@ const LAPSED_NOTE =
 const GONE_NOTE =
   'A legutóbbi frissítés szerint ez a foglalás nincs meg a FlightLoggerben, ezért a program nem veszi fel újra magától. Fent, a „Javasolt változtatások” között döntsd el: újratervezés, halasztás, vagy megvan és marad.'
 
+/**
+ * Importálás előtt friss adat kell (ADT-08, HJ-050): ennél régebbi adatnál a „Mind a FlightLoggerbe”
+ * előbb frissít, hogy a csomagba csak az kerüljön, ami a FlightLoggerben még nincs meg.
+ */
+const IMPORT_FRESH_MS = 15 * 60_000
+
 /** A (még) hatás nélküli köztes állapotok jelzése (a párosítás az M5-ben jön). */
 const OTHER_STATUS: Partial<Record<RecordingStatus, string>> = { checked: 'ellenőrzött', different: 'eltérő' }
 
@@ -80,7 +86,7 @@ export function RecordingList() {
   /** A kinyitott FlightLogger-tételek (részletek) foglalás-azonosító szerint. */
   const [openBooked, setOpenBooked] = useState<ReadonlySet<string>>(new Set())
   /** Az importcsomag másolásának visszajelzése (a következő lépésekkel). */
-  const [importNotice, setImportNotice] = useState<{ readonly ok: boolean; readonly text: string } | null>(null)
+  const [importNotice, setImportNotice] = useState<{ readonly kind: 'copied' | 'refreshing' | 'error'; readonly text: string } | null>(null)
   if (!result || !weekPlan || !bundle) return null
   /** Kézi mód (FLI-17): másolómezők és kézi jelölés; különben minden az importtal megy. */
   const manual = settings !== null && flBookingMode(settings) === 'manual'
@@ -90,12 +96,25 @@ export function RecordingList() {
   const hasEntry = (requestId: string, kind: ImportEntry['kind']): boolean =>
     importEntries.some((e) => e.kind === kind && (e.kind === 'single' ? [e.proposal.requestId] : e.kind === 'unit' ? e.unit.requestIds : e.requestIds).includes(requestId))
 
+  const dataAgeMs = (): number => Date.now() - Date.parse(bundle.fetchedAt)
+  const staleForImport = dataAgeMs() > IMPORT_FRESH_MS
+  const ageText = (): string => `${Math.max(1, Math.round(dataAgeMs() / 60_000))} perce`
+  /** Régi adatnál előbb frissítés; a másolás a frissítés után egy újabb kattintással (ADT-08). */
+  const importClicked = (): void => {
+    if (dataAgeMs() > IMPORT_FRESH_MS) {
+      setImportNotice({ kind: 'refreshing', text: `Az adat ${ageText()} frissült: előbb frissítek, hogy csak az kerüljön a csomagba, ami a FlightLoggerben még nincs meg. Utána nyomd meg újra.` })
+      void app.refresh()
+      return
+    }
+    void copyForImport()
+  }
+
   /** Importcsomag a vágólapra (FLI-03): a FlightLogger oldalán az Import panelbe illeszthető. */
   const copyForImport = async (): Promise<void> => {
     const bookings = importEntries.flatMap((e) => importBookingsFor(flContext, e))
     if (bookings.length === 0) return
     if (!(await copy('fli:all', importPackageText(bookings, timezone, new Date().toISOString(), weekPlan.weekStart)))) {
-      setImportNotice({ ok: false, text: 'A vágólapra másolás nem sikerült. Próbáld újra; ha továbbra sem megy, indítsd újra az alkalmazást.' })
+      setImportNotice({ kind: 'error', text: 'A vágólapra másolás nem sikerült. Próbáld újra; ha továbbra sem megy, indítsd újra az alkalmazást.' })
       return
     }
     // A visszatéréskori frissítés (FLI-08) ezen a helyen keresi az új foglalásokat.
@@ -111,7 +130,7 @@ export function RecordingList() {
     const updates = bookings.filter((b) => b.update).length
     const cancels = bookings.filter((b) => b.cancel).length
     const extra = [updates > 0 ? `${updates} átírás` : '', cancels > 0 ? `${cancels} lemondás` : ''].filter(Boolean).join(', ')
-    setImportNotice({ ok: true, text: `${bookings.length} tétel a vágólapon${extra ? ` (ebből ${extra})` : ''}.` })
+    setImportNotice({ kind: 'copied', text: `${bookings.length} tétel a vágólapon${extra ? ` (ebből ${extra})` : ''}.` })
   }
 
   const instructor = personName(bundle, bundle.snapshot.instructorId)
@@ -815,12 +834,35 @@ export function RecordingList() {
                   <Button
                     variant="primary"
                     disabled={app.dataLoading}
-                    onClick={() => void copyForImport()}
-                    title={app.dataLoading ? 'Frissítés folyamatban: utána látszik, mi került már fel' : 'Az összes elvégzendő tétel a FlightLogger-import szkriptjének (FLI-03)'}
+                    onClick={importClicked}
+                    title={
+                      app.dataLoading
+                        ? 'Frissítés folyamatban: utána látszik, mi került már fel'
+                        : staleForImport
+                          ? `Az adat ${ageText()} frissült: importálás előtt friss adattal vetem össze a tervet (ADT-08)`
+                          : 'Az összes elvégzendő tétel a FlightLogger-import szkriptjének (FLI-03)'
+                    }
                   >
-                    {app.dataLoading ? 'Frissítés…' : copied?.key === 'fli:all' ? (copied.ok ? '✓ Vágólapon' : 'Nem sikerült') : `Mind a FlightLoggerbe (${importCount})`}
+                    {app.dataLoading
+                      ? 'Frissítés…'
+                      : copied?.key === 'fli:all'
+                        ? copied.ok
+                          ? '✓ Vágólapon'
+                          : 'Nem sikerült'
+                        : staleForImport
+                          ? 'Frissítés, utána import'
+                          : `Mind a FlightLoggerbe (${importCount})`}
                   </Button>
-                  <span className="small muted">Utána a FlightLoggerben: Import → beillesztés (⌘V / Ctrl+V) → Foglalás megkezdése.</span>
+                  {staleForImport && !app.dataLoading ? (
+                    <span className="small muted">
+                      Az adat {ageText()} frissült.{' '}
+                      <button type="button" className="link" onClick={() => void copyForImport()}>
+                        Import a mostani adattal ({importCount})
+                      </button>
+                    </span>
+                  ) : (
+                    <span className="small muted">Utána a FlightLoggerben: Import → beillesztés (⌘V / Ctrl+V) → Foglalás megkezdése.</span>
+                  )}
                 </>
               )}
               {manual && openTotal > 0 && (
@@ -834,10 +876,10 @@ export function RecordingList() {
             </div>
           </div>
           {importNotice && (
-            <div className={`rec-hero-notice ${importNotice.ok ? 'ok' : 'error'}`} role="status">
+            <div className={`rec-hero-notice ${importNotice.kind === 'error' ? 'error' : 'ok'}`} role="status">
               <span>
                 {importNotice.text}
-                {importNotice.ok && ' A FlightLoggerben nyisd meg az Import panelt, és illeszd be. Ide visszatérve az adatok azonnal frissülnek, és a felvitt tételek készre váltanak.'}
+                {importNotice.kind === 'copied' && ' A FlightLoggerben nyisd meg az Import panelt, és illeszd be. Ide visszatérve az adatok azonnal frissülnek, és a felvitt tételek készre váltanak.'}
               </span>
               <Button small variant="ghost" onClick={() => setImportNotice(null)}>
                 Bezárás
