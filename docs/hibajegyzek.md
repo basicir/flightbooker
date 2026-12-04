@@ -46,7 +46,7 @@ közül a `richWorld(5)` is ezt mutatta (a javítással visszakerült a determin
 **Érintett követelmény:** 9.6, FLI-08, FLI-18
 **Javaslat:** az átfedő jelöltek közül az azonos kezdésű, utána a legnagyobb átfedésű, végül az azonosító szerint
 első nyerjen (mint a `nearest` rendezésnél). Javítás után a `richWorld(5)` visszakerül a determinizmus-próbába.
-**Döntés / állapot:** javítva (HASH, 2026-12-04), a HJ-015-tel együtt. A helyen lévő jelöltek közül a
+**Döntés / állapot:** javítva (8f158b8, 2026-12-04), a HJ-015-tel együtt. A helyen lévő jelöltek közül a
 `bestAt` választ: egyező feladatú, azonos kezdésű, legnagyobb átfedésű, végül az azonosító szerint első. Ugyanez a
 kiküldött hely (importált áthelyezés, `created`; közvetlenül felvitt igény, `atSent`) keresésénél.
 
@@ -350,7 +350,7 @@ hely szerinti keresés a feladatot sem nézi. A HJ-001 rokona.
 **Érintett követelmény:** 9.6, FLI-18
 **Javaslat:** két menet: előbb minden rögzített igény az azonosítója szerint, utána a hely szerinti keresés; eltérő
 feladatú repülési foglalás ne kapjon igényt. A HJ-001-gyel együtt javítandó.
-**Döntés / állapot:** javítva (HASH, 2026-12-04). A `linkBookings` 1. lépése menetekben fut, minden menet minden rögzített
+**Döntés / állapot:** javítva (8f158b8, 2026-12-04). A `linkBookings` 1. lépése menetekben fut, minden menet minden rögzített
 igényre: azonosító szerint, a rögzített helyen (más feladatú repülési foglalás nem), máshová téve (feladat vagy
 résztvevők szerint), végül a helyén maradt, de más feladatúra írt foglalás (ha a feladata szerint máshol sincs; így
 a FlightLoggerben átírt feladat nem lesz eltérés). A párok kimeneti sorrendje nem változott. Új tesztek: helyet
