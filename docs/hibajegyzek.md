@@ -601,7 +601,7 @@ töltődnek be.
 állítja a tervet és az adatot (sorszám csak a `loadData`-ban van, `:233`); `weekTag.tsx:18–27`.
 **Érintett követelmény:** U7, H24
 **Javaslat:** a `loadWeek` saját sorszámmal, minden `await` után leáll, ha közben újabb hétváltás indult.
-**Döntés / állapot:** javítva (HASH, 2026-12-05). A `loadWeek` saját sorszámot kap (`weekToken`); a három tervezet-
+**Döntés / állapot:** javítva (36af8fe, 2026-12-05). A `loadWeek` saját sorszámot kap (`weekToken`); a három tervezet-
 betöltés és a gyorsítótárazott adat betöltése után leáll, ha közben újabb hétváltás indult, így a korábbi hét később
 érkező tervezete, zárolásai és adata nem írja felül az újabbat (az adat letöltését a `loadData` sorszáma már védte).
 Bizonyíték továbbra is levezetés (a felület időzítése node-ban nem tesztelhető); a böngészős előnézetben a gyors
