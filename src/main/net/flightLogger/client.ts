@@ -350,7 +350,17 @@ export class FlightLoggerClient {
     options: PageOptions = {},
   ): Promise<TNode[]> {
     const result: TNode[] = []
-    for await (const node of this.paginate(query, variables, select, options)) result.push(node)
+    // Ha lapozás közben új elem kerül a lista elejére, a lapok eltolódnak, és ugyanaz az elem két lapon is megjöhet
+    // (HJ-027): azonosító szerint egyszer.
+    const seen = new Set<string>()
+    for await (const node of this.paginate(query, variables, select, options)) {
+      const id = typeof node === 'object' && node !== null && 'id' in node && typeof node.id === 'string' ? node.id : undefined
+      if (id !== undefined) {
+        if (seen.has(id)) continue
+        seen.add(id)
+      }
+      result.push(node)
+    }
     return result
   }
 

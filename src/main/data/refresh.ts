@@ -81,8 +81,10 @@ export interface HistoryCache {
    * A `to` a teljesen letöltött ablak vége: az utána következő szakasz (ami a korábbi letöltéskor
    * még jövő volt) mindig teljesen jön le, mert a változatlan foglalás a változás szerinti
    * lekérdezésben nem jelenne meg. Régebbi gyorsítótárban hiányzik (akkor teljes letöltés).
+   * A `userIds` a szűrés felhasználói (HJ-026): új növendéknél (vagy más kulcsnál) a változatlan
+   * foglalásai sem lennének benne, ezért akkor is teljes letöltés; régebbi gyorsítótárban hiányzik.
    */
-  readonly pastBookings?: HistoryEntry<Booking> & { readonly from: string; readonly to?: string }
+  readonly pastBookings?: HistoryEntry<Booking> & { readonly from: string; readonly to?: string; readonly userIds?: readonly string[] }
 }
 
 /** A gördülő limitek (7, 14, 28 nap) miatt ennyi nappal a hét előttről kellenek a foglalások. */
@@ -184,6 +186,30 @@ function uniqueById<T extends { readonly id: string }>(lists: ReadonlyArray<read
   return result
 }
 
+/**
+ * A kulcs tulajdonosának FlightLogger-beli foglalási időzónája eltér-e a repülőtérétől (HJ-028): az importcsomag és a
+ * szkript a repülőtér ideje szerint tölti ki a FlightLogger foglalási ablakát. A hét néhány pillanatában (téli és
+ * nyári idő) összeveti a helyi időt; a fel nem ismert időzóna-nevet nem jelzi (a városnév egyezése elég).
+ */
+export function bookingTimeZoneWarning(flZone: string | null | undefined, airportZone: string, fromMs: number, toMs: number): string | undefined {
+  if (!flZone || flZone === airportZone) return undefined
+  const city = (zone: string): string => (zone.split('/').pop() ?? zone).replace(/_/g, ' ').toLowerCase()
+  if (city(flZone) === city(airportZone)) return undefined
+  const instants = [fromMs, Math.round((fromMs + toMs) / 2), toMs - 1]
+  let same: boolean
+  try {
+    same = instants.every((ms) => {
+      const a = localParts(ms, flZone)
+      const b = localParts(ms, airportZone)
+      return a.date === b.date && a.minutes === b.minutes
+    })
+  } catch {
+    return undefined
+  }
+  if (same) return undefined
+  return `A FlightLogger-profilod foglalási időzónája (${flZone}) eltér a repülőtérétől (${airportZone}). Az import a repülőtér ideje szerint tölti ki a FlightLogger foglalási ablakát, így a felvitt foglalások eltolódhatnak: ellenőrizd az első importált foglalás idejét, vagy állítsd át a profilod időzónáját.`
+}
+
 export async function refreshLive(deps: RefreshDeps, settings: Settings, weekStart: string): Promise<DataBundle> {
   const { client, now } = deps
   const nowMs = now.getTime()
@@ -197,6 +223,8 @@ export async function refreshLive(deps: RefreshDeps, settings: Settings, weekSta
   report('Kapcsolódás a FlightLoggerhez', 0, 0)
   const viewer = (await client.query(ViewerQuery, {})).user
   if (!viewer) throw new Error('A kulcshoz nem tartozik felhasználó.')
+  const zoneWarning = bookingTimeZoneWarning(viewer.bookingTimeZone, tz, weekStartMs, weekEndMs)
+  if (zoneWarning) errors.push(zoneWarning)
 
   // A részek egymástól függetlenek: párhuzamosan futnak, a kliens korlátozza az egyidejű kéréseket.
   const part = partRunner(report)
@@ -242,11 +270,13 @@ export async function refreshLive(deps: RefreshDeps, settings: Settings, weekSta
     full && pastFromMs < pastToMs
       ? part('Korábbi foglalások (limitek)', 'Korábbi foglalások', async () => {
           const cached = (await history)?.pastBookings
-          const usable = cached?.to && isFresh(cached, nowMs) && Date.parse(cached.from) <= pastFromMs ? { ...cached, to: cached.to } : undefined
+          const covers = (ids: readonly string[] | undefined): boolean => ids !== undefined && [...relevant].every((id) => ids.includes(id))
+          const usable = cached?.to && isFresh(cached, nowMs) && Date.parse(cached.from) <= pastFromMs && covers(cached.userIds) ? { ...cached, to: cached.to } : undefined
+          const userIds = [...relevant].sort()
           const fetchRange = (fromMs: number, toMs: number, changedAfter?: string) =>
             client.fetchAll(BookingsQuery, { from: iso(fromMs), to: iso(toMs), all: true, overlap: true, ...(changedAfter ? { changedAfter } : {}) }, (d) => d.bookings)
           const now = iso(nowMs)
-          if (!usable) return { fullAt: now, fetchedAt: now, from: iso(pastFromMs), to: iso(pastToMs), items: (await fetchRange(pastFromMs, pastToMs)).filter(isRelevant) }
+          if (!usable) return { fullAt: now, fetchedAt: now, from: iso(pastFromMs), to: iso(pastToMs), userIds, items: (await fetchRange(pastFromMs, pastToMs)).filter(isRelevant) }
           // A már letöltött ablakban a változások, a korábban még jövőbeli szakaszon minden foglalás.
           const cachedTo = Date.parse(usable.to)
           const since = Math.min(Date.parse(usable.fetchedAt), nowMs) - CATALOG_OVERLAP_MS
@@ -259,6 +289,7 @@ export async function refreshLive(deps: RefreshDeps, settings: Settings, weekSta
             fetchedAt: now,
             from: usable.from,
             to: iso(Math.max(cachedTo, pastToMs)),
+            userIds,
             items: uniqueById([changed, extension, usable.items]).filter(isRelevant),
           }
         })

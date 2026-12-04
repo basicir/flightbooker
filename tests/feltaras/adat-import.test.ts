@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultSettings } from '../../src/core/config/defaults'
 import { linkBookings } from '../../src/core/engine/bookingLink'
-import { refreshLive, type HistoryCache } from '../../src/main/data/refresh'
+import { bookingTimeZoneWarning, refreshLive, type HistoryCache } from '../../src/main/data/refresh'
 import { assertRequestAllowed, createAllowedFetch } from '../../src/main/net/allowedFetch'
 import { FlightLoggerClient } from '../../src/main/net/flightLogger/client'
 import { ViewerQuery } from '../../src/main/net/flightLogger/queries'
@@ -136,7 +136,7 @@ describe('HJ-026: a korábbi foglalások gyorsítótára nem tudja, kikre szűrt
     expect(bundle.snapshot.bookings.map((b) => b.id)).toContain('b-past-2')
   })
 
-  it.fails('HJ-026: új növendék hozzárendelése után a korábbi (változatlan) foglalása is bekerül a limitekhez', async () => {
+  it('HJ-026: új növendék hozzárendelése után a korábbi (változatlan) foglalása is bekerül a limitekhez', async () => {
     const historyCache = store()
     await refreshLive({ client: windowedServer([pastOfNewStudent]), fetchForecast: forecast, now: new Date(NOW), historyCache }, settings, '2026-11-09')
     const second = await refreshLive({ client: windowedServer([pastOfNewStudent]), fetchForecast: forecast, now: new Date(NOW + 60_000), historyCache }, both, '2026-11-09')
@@ -145,7 +145,7 @@ describe('HJ-026: a korábbi foglalások gyorsítótára nem tudja, kikre szűrt
 })
 
 describe('HJ-027: a lapozás ismétlődő elemét a heti foglaláslista nem szűri ki', () => {
-  it.fails('HJ-027: ugyanaz a foglalás két lapon (eltolódó lapozás) csak egyszer kerül a pillanatképbe', async () => {
+  it('HJ-027: ugyanaz a foglalás két lapon (eltolódó lapozás) csak egyszer kerül a pillanatképbe', async () => {
     const weekMs = Date.parse('2026-11-16T07:00:00Z')
     const [x1, x2, x3] = [mk('x1', weekMs, SYNTHETIC.viewerId, 'u-novendek-1'), mk('x2', weekMs + 3 * HOUR, SYNTHETIC.viewerId, 'u-novendek-1'), mk('x3', weekMs + 6 * HOUR, SYNTHETIC.viewerId, 'u-novendek-1')]
     const client = new FlightLoggerClient({
@@ -194,7 +194,7 @@ describe('HJ-042: 429 után a már futó kérések egyszerre próbálkoznak újr
 })
 
 describe('HJ-028: a FlightLogger foglalási időzónáját a program nem veti össze a sajátjával', () => {
-  it.fails('HJ-028: ha a kulcs tulajdonosának foglalási időzónája más, mint a repülőtéré, a frissítés jelez', async () => {
+  it('HJ-028: ha a kulcs tulajdonosának foglalási időzónája más, mint a repülőtéré, a frissítés jelez', async () => {
     const client = new FlightLoggerClient({
       apiKey: SYNTHETIC.apiKey,
       fetch: createAllowedFetch(async (_url, init) => {
@@ -206,6 +206,19 @@ describe('HJ-028: a FlightLogger foglalási időzónáját a program nem veti ö
     const bundle = await refreshLive({ client, fetchForecast: forecast, now: syntheticNow() }, settings, '2026-11-16')
     // Az importcsomag (és a szkript) Europe/Budapest szerinti időt ír a FlightLogger UTC-s ablakába.
     expect(bundle.errors.some((e) => /időzón/i.test(e))).toBe(true)
+  })
+
+  it('azonos, ugyanúgy eltolt vagy fel nem ismert időzónánál nincs jelzés', () => {
+    const from = Date.parse('2026-03-23T00:00:00Z')
+    const to = Date.parse('2026-03-30T00:00:00Z')
+    expect(bookingTimeZoneWarning('Europe/Budapest', 'Europe/Budapest', from, to)).toBeUndefined()
+    expect(bookingTimeZoneWarning(null, 'Europe/Budapest', from, to)).toBeUndefined()
+    // Városnév (Rails-stílus), és egy másik, ugyanúgy eltolt zóna (a nyári időszámítás kezdetét is átfogó héten).
+    expect(bookingTimeZoneWarning('Budapest', 'Europe/Budapest', from, to)).toBeUndefined()
+    expect(bookingTimeZoneWarning('Europe/Vienna', 'Europe/Budapest', from, to)).toBeUndefined()
+    expect(bookingTimeZoneWarning('Közép-európai idő', 'Europe/Budapest', from, to)).toBeUndefined()
+    // Eltérő zóna: London egy órával korábban jár.
+    expect(bookingTimeZoneWarning('Europe/London', 'Europe/Budapest', from, to)).toMatch(/Europe\/London.*Europe\/Budapest/)
   })
 })
 

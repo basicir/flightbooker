@@ -102,9 +102,9 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 023 | S2 | helyek | Halasztott elmélet minden résztvevőjét kizárja a „van még hely” jelzésből | teszt | 3+ |
 | 024 | S2 | időjárás | Modellkeverésnél a zivatarkódok átlaga nem zivatarkód: elmarad a zivatarveszély | teszt | 2 – **javítva** |
 | 025 | S2 | limitek | A növendék más oktatóval repült ideje kimarad a növendéki limitekből | teszt | 2 – **javítva** |
-| 026 | S2 | adatfrissítés | Új növendék korábbi foglalásai 7 napig hiányoznak a limitekhez | teszt | 2 |
-| 027 | S2 | adatfrissítés | Lapozás közbeni változásnál ugyanaz a foglalás kétszer kerül a pillanatképbe | teszt | 2 |
-| 028 | S2 | import | Eltérő FlightLogger-időzónánál a felvitt foglalások eltolódnak, jelzés nélkül | teszt (a jelzés hiánya) | 2 |
+| 026 | S2 | adatfrissítés | Új növendék korábbi foglalásai 7 napig hiányoznak a limitekhez | teszt | 2 – **javítva** |
+| 027 | S2 | adatfrissítés | Lapozás közbeni változásnál ugyanaz a foglalás kétszer kerül a pillanatképbe | teszt | 2 – **javítva** |
+| 028 | S2 | import | Eltérő FlightLogger-időzónánál a felvitt foglalások eltolódnak, jelzés nélkül | teszt (a jelzés hiánya) | 2 – **javítva** (jelzés; élő ellenőrzés hátra) |
 | 029 | S2 | felület/mentés | Bezáráskor az utolsó módosítás (és a fókuszban lévő megjegyzés) elveszhet | levezetés | 2 – **javítva** |
 | 030 | S2 | felület/döntések | Dupla kattintásra a visszavonás a következő döntést is törli | levezetés | 2 – **javítva** |
 | 031 | S2 | felület/autoResolve | Kétszeri gombnyomásra dupla automatikus döntés; hétváltás közben rossz hétre kerül | levezetés | 2 – **javítva** |
@@ -501,38 +501,46 @@ a repülések listájában (`studentFlights`) van vele időben átfedő repülé
 könyvelt repülés a foglalásból számít. Új teszt: az elkönyvelt saját repülés egyszer számít. Aranyminta: csak a
 HJ-025 tesztje (f1 a 4,5 / 4 órás növendéki napi limit miatt jóváhagyandó dilemma lett).
 
-### HJ-026 · S2 · adatfrissítés (korábbi foglalások gyorsítótára) · megerősítve
+### HJ-026 · S2 · adatfrissítés (korábbi foglalások gyorsítótára) · javítva
 **Mi a hiba:** új növendék hozzárendelése után legfeljebb 7 napig hiányoznak a növendék 28 napos visszatekintésbe eső,
 azóta nem módosított foglalásai, így a pihenő- és szolgálatiidő-limit kevesebbet számol, és a motor limitet sértő helyet
 javasolhat.
 **Mikor jön elő:** friss előzmény-gyorsítótár, és bővül a növendékek köre (vagy kulcscsere miatt más a nézőfelhasználó).
-**Bizonyíték:** `tests/feltaras/adat-import.test.ts` – `it.fails('HJ-026: …')`.
+**Bizonyíték:** `tests/feltaras/adat-import.test.ts` – `it('HJ-026: …')` (javításig `it.fails`).
 **Gyökérok:** `src/main/data/refresh.ts:235–248` (a gyorsítótár a mentéskori körre szűrt), `:244`, `:253`.
 **Érintett követelmény:** H09, LIM-03, LIM-06
 **Javaslat:** a gyorsítótár tárolja a szűrés azonosítóit; új azonosítónál teljes letöltés (mint a `trainings`-nél).
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (HASH, 2026-12-05). A korábbi foglalások gyorsítótára a szűrés felhasználóit is tárolja
+(`pastBookings.userIds`: az oktató és a hozzárendelt növendékek); ha a mostani körben új azonosító van (új növendék,
+más kulcs), vagy a régebbi gyorsítótárból hiányzik a lista, teljes letöltés jön.
 
-### HJ-027 · S2 · adatfrissítés (lapozás) · megerősítve
+### HJ-027 · S2 · adatfrissítés (lapozás) · javítva
 **Mi a hiba:** ha lapozás közben a FlightLoggerben új foglalás kerül a lista elejére, ugyanaz a foglalás két lapon is
 megjöhet, és kétszer kerül a pillanatképbe: kétszeres szolgálati idő, hamis limittúllépés, dupla fizetett idő.
 **Mikor jön elő:** 100-nál több foglalás a heti ablakban, és változás lapozás közben.
-**Bizonyíték:** `tests/feltaras/adat-import.test.ts` – `it.fails('HJ-027: …')`.
+**Bizonyíték:** `tests/feltaras/adat-import.test.ts` – `it('HJ-027: …')` (javításig `it.fails`).
 **Gyökérok:** `src/main/net/flightLogger/client.ts:346–355` (`fetchAll` nem egyedít), `refresh.ts:380–381`, `:248`.
 **Érintett követelmény:** ADT-01, ADT-02, LIM-01..03
 **Javaslat:** azonosító szerinti egyedítés; a lapozás közbeni törlés ellen kisebb időablakok vagy elemszám-ellenőrzés.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (HASH, 2026-12-05). A `FlightLoggerClient.fetchAll` a lapozott elemeket azonosító szerint
+egyedíti (minden lekérdezésnél, nem csak a foglalásoknál). A lapozás közbeni törlés miatt kimaradó elem ellen nincs
+külön védelem: azt a következő frissítés hozza.
 
-### HJ-028 · S2 · import (időzóna) · gyanú (a jelzés hiánya megerősítve)
+### HJ-028 · S2 · import (időzóna) · javítva (jelzés), élő ellenőrzés hátra
 **Mi a hiba:** az importcsomag és a szkript a repülőtér időzónájában írja az időt a FlightLogger ablakába, a FlightLogger
 viszont a kulcs tulajdonosának foglalási időzónája (`bookingTimeZone`) szerint értelmezheti. A program ezt le is kéri, de
 nem veti össze; eltérésnél minden felvitt foglalás 1–2 órával eltolódhat, jelzés nélkül.
 **Mikor jön elő:** a FlightLogger-profil időzónája eltér a repülőtérétől. Gyanú: hogy a webes ablak ezt használja-e, élőben
 nincs ellenőrizve.
-**Bizonyíték:** `tests/feltaras/adat-import.test.ts` – `it.fails('HJ-028: …')` (a jelzés hiánya).
+**Bizonyíték:** `tests/feltaras/adat-import.test.ts` – `it('HJ-028: …')` (javításig `it.fails`) (a jelzés hiánya).
 **Gyökérok:** `refresh.ts:189`, `:197` (csak a `viewer.id` kerül felhasználásra), `importBookings.ts:200–204`.
 **Érintett követelmény:** FLI-02, FLI-06, ALP-04
 **Javaslat:** eltérésnél figyelmeztetés a frissítéskor (és a felhasználó egyszeri élő ellenőrzése a FlightLoggerben).
-**Döntés / állapot:** gyanú; élő ellenőrzés kell.
+**Döntés / állapot:** javítva a jelzés (HASH, 2026-12-05); élő ellenőrzés hátra. A frissítés figyelmeztet, ha a kulcs
+tulajdonosának foglalási időzónája a hét valamely pillanatában más helyi időt ad, mint a repülőtéré
+(`bookingTimeZoneWarning`; a fel nem ismert, nem IANA-név és a városnév-egyezés nem jelez). Koncepció FLI-06 kiegészítve.
+A felhasználó egyszeri élő ellenőrzése még kell: ha a FlightLogger webes ablaka a böngésző vagy a repülőtér idejét
+használja, a jelzés felesleges, és kivehető.
 
 ### HJ-029 · S2 · felület/mentés (state.tsx) · javítva
 **Mi a hiba:** ha az oktató megjegyzést ír egy foglaláshoz a Tervezeten, és a mezőből kilépés nélkül bezárja az
