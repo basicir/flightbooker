@@ -181,7 +181,7 @@ A csapat 29 pontja és kilenc későbbi kérése 62 követelménnyé bomlott, az
 | ADT-05 | Az oktató logbookjának beolvasása a limitekhez. | Csapat | MVP |
 | ADT-06 | Figyelmeztet, ha változik az elérhető gépek vagy termek listája. | Csapat | MVP |
 | ADT-07 | Az időjárás beolvasása az Open-Meteóból, a repülőtérre, útvonalas feladatnál az érintett repülőterekre is (SZB-19). | Csapat | MVP |
-| ADT-08 | Rögzítés előtt összeveti a tervet a FlightLogger friss állapotával. | Új | MVP |
+| ADT-08 | Rögzítés előtt összeveti a tervet a FlightLogger friss állapotával: az importcsomag másolása előtt 15 percnél régebbi adatnál előbb frissít (a régi adattal is másolható, ha a frissítés nem lehetséges). | Új | MVP |
 | ADT-09 | Felismeri a kézzel rögzített foglalásokat, és késznek jelöli őket. | Új | Később |
 
 ### 5.3 Erőforrások
@@ -191,7 +191,7 @@ A csapat 29 pontja és kilenc későbbi kérése 62 követelménnyé bomlott, az
 | ERF-01 | A gépek kategóriákba sorolhatók, például Piper vagy Cessna. | Csapat | MVP |
 | ERF-02 | A felhasználó kezdetben megjelöli a szimulátorokat, a többi erőforrás repülőgép. A rendszer a FlightLogger gépadataiból előtölti. | Csapat | MVP |
 | ERF-03 | Új erőforrás megjelenésekor rákérdez a besorolásra. | Új | MVP |
-| ERF-04 | Gépenként megadható a kirepülhető idő az alkalmazás megnyitásakor, a maintenance crew reggeli dokumentuma alapján. A dokumentum fotója az Indítópulton egyszerű beillesztéssel (⌘V / Ctrl+V) is beolvasható; a biztos sorokat (az értékek egyeznek, és a lajstromjel is biztosan olvasható, nem csak egy hasonló betűben tér el) a program 5 másodperc után magától menti, ha az oktató addig nem kéri az átnézést (megállítható, visszavonható), az ellenőrizendőket és az olvashatatlan dátumú fotót nem. A felhasználó döntése: 2026. november 30. | Csapat | MVP |
+| ERF-04 | Gépenként megadható a kirepülhető idő az alkalmazás megnyitásakor, a maintenance crew reggeli dokumentuma alapján. A dokumentum fotója az Indítópulton egyszerű beillesztéssel (⌘V / Ctrl+V) is beolvasható; a biztos sorokat (az értékek egyeznek, és a lajstromjel is biztosan olvasható, nem csak egy hasonló betűben tér el) a program 5 másodperc után magától menti, ha az oktató addig nem kéri az átnézést (megállítható, visszavonható; a kártyán közben kézzel módosított sor kimarad belőle), az ellenőrizendőket és az olvashatatlan dátumú fotót nem. A felhasználó döntése: 2026. november 30. | Csapat | MVP |
 | ERF-05 | Ha aznap még nem volt megadva, a rendszer megnyitáskor bekéri az adatot. | Csapat | MVP |
 | ERF-06 | A bekéréskor előtölti az előző értéket, a közben repült idővel csökkentve. | Új | 2. kör |
 | ERF-07 | A termek, férőhelyük és preferenciájuk leírhatók. | Csapat | MVP |
@@ -319,7 +319,7 @@ Az oktató a heti idő kihasználtságát plusz igényekkel növelheti: a kész 
 | KIT-04 | Kiválasztáskor próbaszámolás mutatja, hová kerülne az igény, és ki mozdulna vagy szorulna ki. Amit csak dilemmával vagy kiszorítással lehetne felvenni, azt a rendszer nem ajánlja. | Új | MVP |
 | KIT-05 | A felvett igény rendes igény időpont nélkül, a kitöltő elsőbbséggel, ugyanazzal a felvétellel, mint a Heti igényeken. A felvétel visszavonható. | Csapat | MVP |
 | KIT-06 | Nyitott dilemmák mellett (a standby-ajánlást nem számítva) a keresés előbb a dilemmákhoz küld, mert a szabad hely a döntéseken múlik. | Új | MVP |
-| KIT-07 | A hét közbeni figyelés a visszahozható halasztott igényeket visszahozottnak véve a következő 2 napra is keres, és egyetlen összefoglaló tétellel jelez a rögzítési listán és az indítópulton. A megadott ráérés nélküli növendék nem ad jelzést. A jelzés napra szólóan elutasítható. | Csapat | MVP |
+| KIT-07 | A hét közbeni figyelés a visszahozható halasztott igényeket visszahozottnak véve ma és a következő 2 naptári napra is keres (ugyanaz az időtáv, mint a visszahozásnál), és egyetlen összefoglaló tétellel jelez a rögzítési listán és az indítópulton. A megadott ráérés nélküli növendék nem ad jelzést. A jelzés napra szólóan elutasítható. | Csapat | MVP |
 | KIT-08 | A halasztott igény visszahozása és a plusz igény ugyanazzal a próbaszámolással dönt. | Új | MVP |
 
 **Miért szabály, és nem súly.** A motor elsőbbségenként, rétegekben helyez el: előbb az összes 1-es igényt, utána a 2-eseket, és így tovább. Súllyal ez nem garantálható, mert a mohó elhelyezés a szűkösség szerint halad, és egy súly csak a rangsort tolja el. A növendék foglalási prioritása (NOV-12, ott az 5 a legfontosabb) súly marad, és azonos elsőbbségen belül hat. Ha minden igény 1-es, a terv ugyanaz, mint az elsőbbség bevezetése előtt.
@@ -433,7 +433,7 @@ A súlyok a fő beállításokban állíthatók. A 0% azt jelenti, hogy a felté
 | Szűkösség | Hány elfogadható hely marad az igénynek a héten | 70% |
 | Rossz idő illesztése | Mennyire rossz repülésre az óra, elméletnél és szimulátornál | 70% |
 | Foglalási prioritás | A növendék 1–5-ös prioritása, ha két növendék verseng | 65% |
-| Terv stabilitása | Újratervezéskor mennyire tér el a korábbi tervtől | 50% |
+| Terv stabilitása | Újratervezéskor mennyire tér el a korábbi tervtől (repülésnél a repülés kezdete és a gép, elméletnél a kezdés és a terem számít) | 50% |
 | Gépóra-tartalék | Mennyi idő marad a gépben a heti foglalások után | 50% |
 | Preferált gép | A preferált gép vagy kategória jut-e a növendéknek | 35% |
 | Kevesebb motorpróba | A foglalás olyan gépre kerül-e, amely aznap már repül; a napi első repülés motorpróbája sok idő (SZB-05, SZB-18) | 40% |
@@ -557,7 +557,7 @@ Dilemma akkor keletkezik, ha a rendszer nem tud felelősen választani. Ilyenkor
 | Verseny | Két azonos elsőbbségű igény ugyanazt a helyet akarja, a súlyozott előny a küszöb alatt van (javaslat: 10 egység, repülésnél kb. 2,2 pont) | Melyik kapja a helyet? |
 | Figyelmeztetéses hely | Az igény csak limit-túllépéssel, kettős foglalással vagy ráérésen kívül fér be | Vállalod a figyelmeztetést? |
 | Nincs hely | Az igény a héten nem helyezhető el | Mi történjen vele? |
-| Fix ütközés | Két fix időpont vagy elmélet ütközik | Melyik mozduljon? |
+| Fix ütközés | Két fix időpont vagy elmélet ütközik; a döntésig az ajánlott igény áll a helyén | Melyik mozduljon? |
 | Alacsony részvétel | Osztályfoglalásnál a részvétel 90% alá esik | Vállalod a kisebb részvételt? |
 
 Különböző elsőbbségű igények között nincs verseny: a fontosabb kapja a helyet (ELS-02, ELS-03). A „nincs hely” dilemma cserét csak azonos vagy kevésbé fontos igény helyére ajánl. A kiszorult plusz igény rendes „nincs hely” dilemma, ajánlásként halasztással.
@@ -630,9 +630,9 @@ A rendszer a terv mellett a FlightLoggerben lévő és a halasztott igényeket i
 | Áthelyezés javasolt | Repülésnél a foglalás idejére bizonytalan vagy rossz idő várható, máshol repülhető, és az időjárási részpont a távolság szerinti megbízhatósággal legalább 0,3-del jobb. Jó helyen lévő foglalást nem mozdít. | Mint fent. |
 | Kockázatos | Új akadály van, de a héten nincs tiszta hely. | Halasztás a foglalási tervbe, vagy „Marad így”. |
 | Módosított hossz (TRV-22) | Az oktató a FlightLoggerben lévő igény hosszát módosította, a foglalás még a régi hosszal van ott. Előbb a mostani hely az új hosszal (a repülés, elméletnél az óra kezdete marad; csapatnál a csapat a mostani kezdéssel); ha ott nem fér el (új akadály, jóváhagyandó figyelmeztetés, vagy a régi hosszal még nem érintett feltétel, például munkaidő), a legjobb tiszta hely, mint az áthelyezésnél; ha az sincs, kockázatos. | Foglalási tervbe teszi, vagy „Marad így”: a foglalás a régi hosszal marad, amíg a hosszt ismét nem módosítja (a hely más gondjáról sem szól, ha volt). |
-| Visszahozható | A halasztott igényt a motor a halasztás nélkül a következő 2 napban tiszta, repülésnél repülhető helyre tenné. Akit ez a tervben máshová tenne vagy kiszorítana, azt megnevezi; a döntés ugyanazzal a próbaszámolással születik, mint a plusz igénynél (KIT-08). | Foglalási tervbe teszi (rendes tervezett tétel lesz), vagy „Marad halasztva”. |
+| Visszahozható | A halasztott igényt a motor a halasztás nélkül ma vagy a következő 2 naptári napban tiszta, repülésnél repülhető helyre tenné. Akit ez a tervben máshová tenne vagy kiszorítana, azt megnevezi; a döntés ugyanazzal a próbaszámolással születik, mint a plusz igénynél (KIT-08). | Foglalási tervbe teszi (rendes tervezett tétel lesz), vagy „Marad halasztva”. |
 | Eltérés | Rögzített, de nincs a FlightLoggerben; halasztott, de még foglalt. | Újratervezés vagy megtartás; lemondás a FlightLoggerben. |
-| Van még hely | A visszahozható halasztott igényeket visszahozottnak véve a következő 2 napban még befér plusz igény tiszta helyre (KIT-07). Egyetlen összefoglaló tétel, nem igényenkénti javaslat. | „Megnézem”: a „Van még hely?” ablak a 2 napra szűkítve; vagy „Most nem”, amely aznapra elhallgattatja. |
+| Van még hely | A visszahozható halasztott igényeket visszahozottnak véve ma vagy a következő 2 naptári napban még befér plusz igény tiszta, repülésnél repülhető helyre (KIT-07). Egyetlen összefoglaló tétel, nem igényenkénti javaslat. | „Megnézem”: a „Van még hely?” ablak a 2 napra szűkítve; vagy „Most nem”, amely aznapra elhallgattatja. |
 
 A javaslat legalább 2 óra múlva kezdődő helyre szól, és csak a még el nem kezdődött foglalást mozdítja. A javaslatok a mostani állapothoz képest önállóak; egy elfogadása után a többi újraszámolódik. A „marad így” a foglalás helyéhez kötődik: ha a foglalás mozdul, újra mérlegel; a javasolt (nem sürgős) áthelyezés elutasítása után egy új akadályról is szól. A FlightLogger-jelölt igényt a figyelés nem nézi külön: rendes tervezett tételként a motor tervezi. Az „Áthelyeztem” jelzése után a frissítésig az új hely le van zárva, a régi nem foglal.
 
