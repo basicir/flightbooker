@@ -187,7 +187,7 @@ describe('fix időpontok ütközése (9.1, ELS-02)', () => {
 })
 
 describe('fix ütközés: ajánlás és ideiglenes elhelyezés (9.1, 9.3)', () => {
-  it.fails('HJ-034: a fix ütközésnél a tervezetben az ajánlott (megtartandó) igény áll, nem a másik', () => {
+  it('HJ-034: a fix ütközésnél a tervezetben az ajánlott (megtartandó) igény áll, nem a másik', () => {
     // Két fix repülés szerdán 09:00-kor; n2 régóta nem repült, ezért b helye a jobb, az ajánlás b-t tartja.
     const wednesday = DAYS[2]!
     const snapshot = baseSnapshot({ lastFlightAt: { ...baseSnapshot().lastFlightAt, n2: '2026-09-01T10:00:00.000Z' } })

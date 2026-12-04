@@ -500,8 +500,6 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
       const [bs, be] = fixedSpan(b)
       if (!overlaps(as, ae, bs, be)) continue
       const id = `fix:${a.id}:${b.id}`
-      blockedFromLoop.add(b.id)
-      unplaced.push({ requestId: b.id, reason: 'Fix időpontja ütközik egy másik fix időponttal.' })
       // Érvek a két igény saját fix helyén (9.2): melyik a jobb hely, és miért.
       const atFixed = (r: BookingRequest): Evaluation | undefined => {
         const resource = ctx.resourcesFor(r)[0]
@@ -511,6 +509,10 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
       const ea = atFixed(a)
       const eb = atFixed(b)
       const keepB = ea && eb && a.kind === b.kind ? eb.weighted.weightedSum > ea.weighted.weightedSum : false
+      // A döntésig az ajánlott igény áll a helyén, a másik foglalatlan (HJ-034).
+      const moved = keepB ? a : b
+      blockedFromLoop.add(moved.id)
+      unplaced.push({ requestId: moved.id, reason: 'Fix időpontja ütközik egy másik fix időponttal.' })
       const prosA = ea && eb && a.kind === b.kind ? differences(ea, eb, criteriaFor(a.kind, ctx.replanning), input.settings.weights) : { pros: [], cons: [] }
       const prosB = ea && eb && a.kind === b.kind ? differences(eb, ea, criteriaFor(b.kind, ctx.replanning), input.settings.weights) : { pros: [], cons: [] }
       dilemmas.push({
