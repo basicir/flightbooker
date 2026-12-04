@@ -1715,7 +1715,7 @@
     "baa3864185b70b10": "a6edc342f704d070"
    },
    "engine/openings.watchWithCapacity": {
-    "1308c0ef6e028dfe": "051233e3723349e9",
+    "1308c0ef6e028dfe": "fda20597e310a6b8",
     "6c8f42efbd71c03d": "3aad666ffaa815d3"
    },
    "engine/plan.plan": {
@@ -1727,12 +1727,22 @@
     "e770f394a99a41a5": "a931385b5ca61ab3",
     "ee552c7a0ef3d6cc": "39901574478aa3b9"
    },
+   "engine/trial.trialPlan": {
+    "0998455da9de7851": "f532c1c1a2b99e39"
+   },
    "engine/trial.withRequests": {
     "093204188f46db05": "9d02fa39adbc92aa",
     "0a5da65fb1673c76": "03d808927980f105",
+    "4392eed3dff42027": "0246fef885058bac",
     "8642f4fc414bad00": "f23d63960440ca94",
+    "a9f5e0c5f9fe132f": "7e5c2a8fcdf6a572",
+    "b14e1a3380e6b328": "05ff5577e8f1913a",
+    "c35257bbd705fe52": "0875aa5eaa4dc385",
     "d1ca95e45a6a7918": "0353a92170e6c7f7",
     "fa36fd7c61d7701f": "b825c18fe28a773b"
+   },
+   "engine/trial.withoutDeferral": {
+    "070f05ad555f1a5b": "ea9465593aaa912b"
    },
    "engine/weekWatch.watchWeek": {
     "3778f21f37c0118a": "fda20597e310a6b8",

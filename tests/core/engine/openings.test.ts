@@ -7,7 +7,8 @@ import type { BookingRequest, Decision, ExistingBooking, PlanResult } from '../.
 import type { Snapshot } from '../../../src/core/model/snapshot'
 import { assignAutomaticLectures, lectureSequences } from '../../../src/core/progress/autoAssign'
 import { computeProgress, type LectureInfo, type TrainingRecord } from '../../../src/core/progress/lectures'
-import { at, badHour, baseSettings, baseSnapshot, DAYS, existing, flight, PLANNED_AT, rng, weekWeather } from '../../fixtures/syntheticWeek'
+import { addDays, localParts, localToMs } from '../../../src/core/time/zoned'
+import { at, badHour, baseSettings, baseSnapshot, DAYS, existing, flight, PLANNED_AT, rng, TZ, weekWeather } from '../../fixtures/syntheticWeek'
 
 /**
  * Helykeresés és próbaszámolás (KIT-01–04, KIT-08): ki fér még be a héten, és a felvétel mit
@@ -71,9 +72,11 @@ describe('helykeresés: van hely (KIT-01)', () => {
     expect(list.find((s) => s.studentId === 'n3')!.missingAvailability).toBe(true)
   })
 
-  it('a hét közbeni figyelés időtávja: csak a következő napokra', () => {
+  it('a hét közbeni figyelés időtávja: ma és a következő 2 naptári nap, mint a visszahozásnál (HJ-038)', () => {
     const list = openings(base, { days: 2 })
-    const until = Date.parse(PLANNED_AT) + 2 * 24 * 3_600_000
+    const today = localParts(Date.parse(PLANNED_AT), TZ).date
+    const until = localToMs(addDays(today, 3), 0, TZ)
+    expect(list.length).toBeGreaterThan(0)
     for (const s of list) for (const o of s.options) expect(Date.parse(o.best.start)).toBeLessThan(until)
   })
 })

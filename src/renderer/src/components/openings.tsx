@@ -84,7 +84,7 @@ function OpeningsDialog(props: { readonly days?: number; readonly added: Added |
 
   // KIT-06: nyitott dilemmánál a szabad hely a döntéseken múlik (a standby-ajánlás elhagyható).
   const days = props.days
-  const span = days !== undefined ? `a következő ${days} napban` : 'a héten'
+  const span = days !== undefined ? `ma és a következő ${days} napban` : 'a héten'
   const openDilemmas = result?.dilemmas.filter((d) => d.type !== 'standby').length ?? 0
 
   // Keresés a kész tervhez; új terv (például felvétel után) új keresést indít.
@@ -345,7 +345,7 @@ export function CapacityNotice(props: { readonly capacity: WatchCapacity }) {
   return (
     <div className="banner info row wrap capacity-notice" role="status">
       <span>
-        <strong>Van még hely:</strong> a következő {capacity.days} napban még {capacity.students.length} növendékednek férne be repülés vagy szimulátor ({listed}).
+        <strong>Van még hely:</strong> ma és a következő {capacity.days} napban még {capacity.students.length} növendékednek férne be repülés vagy szimulátor ({listed}).
       </span>
       <span className="row">
         <OpeningsButton small variant="primary" days={capacity.days} label="Megnézem" />

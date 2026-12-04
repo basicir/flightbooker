@@ -67,7 +67,10 @@ export interface OpeningsInput {
   readonly result: PlanResult
   readonly catalog: Readonly<Record<string, LectureInfo>>
   readonly progressFor: (studentId: string) => StudentProgress | undefined
-  /** Hány napra előre (a hét közbeni figyelésben 2); alapból a hét végéig. */
+  /**
+   * Hány naptári napra előre a mai nap után (a hét közbeni figyelésben 2, mint a visszahozásnál: ma és a
+   * következő 2 nap, HJ-038); alapból a hét végéig.
+   */
   readonly days?: number
   /** Kimaradó növendékek (például akinek a visszahozását elutasították). */
   readonly excludeStudents?: ReadonlySet<string>
@@ -78,9 +81,6 @@ export interface OpeningsInput {
   /** Az új igény azonosítója; a felvétel ugyanezzel történik, így a próba és a terv egyezik. */
   readonly newId?: (studentId: string, key: string) => string
 }
-
-/** Időjárás rangsora a legjobb hely választásához: a repülhető előbb. */
-const WEATHER_RANK: Readonly<Record<WatchWeather, number>> = { flyable: 0, marginal: 1, unknown: 1, unflyable: 9 }
 
 /** Az igény alakja: az azonos alakú (és a sorrendhez egyformán tartozó) igényeknek ugyanott van helyük. */
 const shapeOf = (r: BookingRequest, inSequence: boolean): string =>
@@ -165,9 +165,12 @@ export function findOpenings(o: OpeningsInput): StudentOpenings[] {
 
   const fromMs = ctx.nowMs + WATCH_NOTICE_MINUTES * MINUTE_MS
   const weekEndMs = localToMs(addDays(input.snapshot.weekStart, 7), 0, ctx.tz)
-  const untilMs = o.days !== undefined ? Math.min(weekEndMs, ctx.nowMs + o.days * 24 * 60 * MINUTE_MS) : weekEndMs
+  // Az időtáv naptári napokban, mint a visszahozásnál (`leadDays`, HJ-038): ma és a következő `days` nap.
+  const untilMs = o.days !== undefined ? Math.min(weekEndMs, localToMs(addDays(ctx.today, o.days + 1), 0, ctx.tz)) : weekEndMs
+  /** Repülésnél csak a repülhető idejű hely számít (KIT-01, HJ-037), mint a visszahozásnál. */
+  const weatherFits = (request: BookingRequest, weather: WatchWeather | undefined): boolean => request.kind !== 'flight' || weather === 'flyable'
 
-  /** Az igény legjobb tiszta helye az időtávon belül (repülésnél a repülhető idő előbb). */
+  /** Az igény legjobb tiszta helye az időtávon belül. */
   const cache = new Map<string, { evaluation: Evaluation; weather?: WatchWeather } | null>()
   const bestOf = (request: BookingRequest): { evaluation: Evaluation; weather?: WatchWeather } | undefined => {
     const key = shapeOf(request, inSequence.has(request.id))
@@ -183,10 +186,8 @@ export function findOpenings(o: OpeningsInput): StudentOpenings[] {
         const e = ctx.evaluateCandidate(request, times)
         if (!e || e.needsApproval) continue
         const weather = weatherOf(e)
-        if (weather === 'unflyable') continue
-        const rank = WEATHER_RANK[weather ?? 'flyable']
-        const bestRank = best ? WEATHER_RANK[best.weather ?? 'flyable'] : Number.POSITIVE_INFINITY
-        if (!best || rank < bestRank || (rank === bestRank && (e.weighted.score > best.evaluation.weighted.score || (e.weighted.score === best.evaluation.weighted.score && e.times.startMs < best.evaluation.times.startMs)))) {
+        if (!weatherFits(request, weather)) continue
+        if (!best || e.weighted.score > best.evaluation.weighted.score || (e.weighted.score === best.evaluation.weighted.score && e.times.startMs < best.evaluation.times.startMs)) {
           best = { evaluation: e, ...(weather ? { weather } : {}) }
         }
       }
@@ -208,7 +209,7 @@ export function findOpenings(o: OpeningsInput): StudentOpenings[] {
       if (!placed || toMs(placed.slot.start) < fromMs || toMs(placed.slot.start) >= untilMs) continue
       const e = ctx.evaluate(option.request, ctx.timesOfSlot(placed.slot), 'forced')
       const weather = e ? weatherOf(e) : undefined
-      if (weather === 'unflyable') continue
+      if (!weatherFits(option.request, weather)) continue
       push(studentId, { ...option, best: placed.slot, trial, ...(weather ? { weather } : {}) })
       continue
     }

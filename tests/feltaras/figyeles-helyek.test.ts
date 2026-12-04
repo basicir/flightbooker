@@ -176,7 +176,7 @@ describe('HJ-037: „van még hely” bizonytalan időre, miközben a visszahoz�
     expect(watchWeek(input, base).items).toEqual([])
   })
 
-  it.fails('HJ-037: repülésre csak repülhető idejű helyet kínál (KIT-01), így a jelzés sem szól', () => {
+  it('HJ-037: repülésre csak repülhető idejű helyet kínál (KIT-01), így a jelzés sem szól', () => {
     const w = watchWithCapacity(input, base, { capacity })
     expect(w.capacity).toBeUndefined()
     const list = findOpenings({ input, result: base, catalog: {}, progressFor: () => undefined, days: 2 })
