@@ -371,7 +371,7 @@ szándékos törlést.
 **Érintett követelmény:** TRV-17, TRV-20, H07
 **Javaslat:** a törölt átvett másolat megjegyzése (azonosítólista), amelyet a `syncDeferred` nem hoz vissza; vagy a törlés
 az előző hét halasztását is lezárja.
-**Döntés / állapot:** javítva (HASH, 2026-12-05). A tervezet a már átvett halasztott másolatokat a `carriedDeferred`
+**Döntés / állapot:** javítva (e53209d, 2026-12-05). A tervezet a már átvett halasztott másolatokat a `carriedDeferred`
 listában tartja (a `createWeekPlan` és a `syncDeferred` írja); a szinkron csak a listában nem szereplőt hozza, így a
 törlés módjától függetlenül (Heti igények, növendék levétele, Elméletek) nem jön vissza. A korábbi héten visszavont
 halasztás kikerül a listából, újra halasztva ismét átjön. Régebbi tervezetben a lista hiányzik: az első szinkron a
@@ -399,7 +399,7 @@ következő hétre, a régi foglalás csendben megmarad: dupla foglalás.
 csak a 2. lépés nézi, az pedig a halasztottat kihagyja (`:392`).
 **Érintett követelmény:** 9.6, FLI-08, TRV-17
 **Javaslat:** a 3. lépés a kiküldött helyen is keressen, a jövőbeli foglalásokra szűkítve.
-**Döntés / állapot:** javítva (HASH, 2026-12-05). A 3. lépés előbb a kiküldött helyen keres (a még el nem kezdődött,
+**Döntés / állapot:** javítva (e53209d, 2026-12-05). A 3. lépés előbb a kiküldött helyen keres (a még el nem kezdődött,
 a HJ-019 szerint illeszkedő foglalások közül, a HJ-001 rangsorával), utána a feladat szerint. Aranyminta: nem változott.
 
 ### HJ-019 · S2 · párosítás (bookingLink, kiküldött elmélet) · javítva
@@ -413,7 +413,7 @@ másik saját foglalás.
 **Érintett követelmény:** FLI-08, FLI-18, 9.6
 **Javaslat:** a kiküldött helyen az elméletnél kötelező legyen a résztvevő- vagy osztályegyezés; kézi mozgatásnál vagy
 újratervezésnél a kiküldött hely törlődjön.
-**Döntés / állapot:** javítva (HASH, 2026-12-05). A kiküldött helyen (importált új foglalás, közvetlenül felvitt igény,
+**Döntés / állapot:** javítva (e53209d, 2026-12-05). A kiküldött helyen (importált új foglalás, közvetlenül felvitt igény,
 halasztott igény) az elméletnél a növendékek egyike vagy az osztály is egyezik; növendék és osztály nélküli elméletnél
 nincs mit összevetni. A rögzített helyre ez nem vonatkozik (ott az oktató jelezte, hogy a foglalás megvan). A kiküldött
 hely törlése kézi mozgatáskor nem került bele: a résztvevő-egyezés mellett a maradék kockázat kicsi. Új teszt: a saját
