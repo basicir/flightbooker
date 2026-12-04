@@ -4,7 +4,7 @@ import { flyingParticipantIds } from '@core/model/bookingStudents'
 import { CRITERION_LABELS } from '@core/model/criteria'
 import type { BookedInFlightLogger, BookingRequest, ExistingBooking, Proposal, Slot } from '@core/model/planning'
 import { civilTwilight } from '@core/time/solar'
-import { addDays, localParts, localToMs, toMs } from '@core/time/zoned'
+import { addDays, daysBetween, localParts, localToMs, toMs } from '@core/time/zoned'
 import { assessHour, hourCloudBase, hourValues, NO_CEILING_FT } from '@core/weather/rating'
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { Badge, Button, Card, Empty, PageHeader } from '../components/ui'
@@ -112,7 +112,16 @@ export function DraftView() {
   const watchCount = app.watch?.items.length ?? 0
 
   const dayStartMs = localToMs(activeDay, 0, timezone)
-  const pos = (iso: string): number => ((toMs(iso) - dayStartMs) / 60_000 - DAY_START) / RANGE
+  const dayEndMs = localToMs(addDays(activeDay, 1), 0, timezone)
+  /**
+   * Helyi perc az aktív nap éjfélétől. Az óraskála és az időjárássáv helyi órákat mutat, ezért a
+   * hely is a helyi óra szerint számol, nem az éjfél óta eltelt valós időből (óraátállítás, HJ-045).
+   */
+  const localMinute = (ms: number): number => {
+    const p = localParts(ms, timezone)
+    return p.minutes + 1440 * daysBetween(activeDay, p.date)
+  }
+  const pos = (iso: string): number => (localMinute(toMs(iso)) - DAY_START) / RANGE
   const onDay = (iso: string): boolean => localParts(toMs(iso), timezone).date === activeDay
 
   const proposals = result.proposals.filter((p) => onDay(p.slot.start))
@@ -123,7 +132,7 @@ export function DraftView() {
   // foglalástervezővel került fel; a terv igényeihez kötötteket a sáv külön, a nevükkel mutatja.
   const instructorExisting = instructorOwnBookings(bundle.snapshot.bookings, me, new Set(bookedById.keys()), superseded)
   const existing = bundle.snapshot.bookings.filter(
-    (b) => b.status !== 'CANCELLED' && !superseded.has(b.id) && (onDay(b.start) || onDay(b.end) || (toMs(b.start) < dayStartMs && toMs(b.end) > dayStartMs + 86_400_000)),
+    (b) => b.status !== 'CANCELLED' && !superseded.has(b.id) && (onDay(b.start) || onDay(b.end) || (toMs(b.start) < dayStartMs && toMs(b.end) > dayEndMs)),
   )
   /**
    * A nap foglalásainak száma a fülön: a tervezettek, a terv FlightLoggerben lévő igényei és a
@@ -148,7 +157,7 @@ export function DraftView() {
   // Polgári szürkület a bázisrepülőtéren: napnyugta és a szürkület vége között halványabb,
   // utána (éjszaka) sötétebb sáv.
   const twilight = settings.airport ? civilTwilight(activeDay, settings.airport.latitude, settings.airport.longitude) : {}
-  const frac = (ms: number): number => Math.min(1, Math.max(0, ((ms - dayStartMs) / 60_000 - DAY_START) / RANGE))
+  const frac = (ms: number): number => Math.min(1, Math.max(0, (localMinute(ms) - DAY_START) / RANGE))
 
   const shifted = (slot: Slot, deltaMin: number, rowId: string, group: Row['group']): Slot => {
     const move = (iso: string | undefined): string | undefined => (iso ? new Date(toMs(iso) + deltaMin * 60_000).toISOString() : undefined)
