@@ -83,7 +83,7 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 006 | S1 | karbantartási fotó | Flottán kívüli gép óráit egy betűben eltérő flottabeli géphez rendeli, és magától elmenti (kimaradt betű) | teszt (OCR) || 2 – **javítva** |
 | 007 | S1 | karbantartási fotó | Ugyanez „hasonló jel” cserével (Q–O, O–D, I–J, I–L) | teszt (OCR) || 2 – **javítva** |
 | 008 | S2 | motor/döntések | Az ajánlott „vállalom” válasz visszajátszva megdől, a dilemma visszajön: a munkafolyamat elakad | teszt | 2 – **javítva** |
-| 009 | S2 | motor/autoResolve | „Döntse el a rendszer” ugyanazt a megdőlő döntést ismétli 25-ször | teszt | 2 |
+| 009 | S2 | motor/autoResolve | „Döntse el a rendszer” ugyanazt a megdőlő döntést ismétli 25-ször | teszt | 2 – **javítva** |
 | 010 | S2 | motor/standby | Standby után halasztott elmélet standbyként a tervben és a rögzítési listán marad | teszt | 3+ |
 | 011 | S2 | motor/fix ütközés | Be nem férő fix igény kiszorítja a másikat; az ajánlásokat követve mindkettő elvész | teszt | 3+ |
 | 012 | S2 | motor/limitek | A vállalt foglalás nem számít a limitekbe: a dilemma elhallgatja a valós túllépést | teszt | 2 – **javítva** |
@@ -249,7 +249,7 @@ megmarad (a gépre aznap mégsem kerül korábbi repülés), és emiatt a hely n
 dilemma eltűnik, a nap többi tételének terhelési pontszáma változik, a contrarian-kör eggyel kevesebb tervet hív); a
 `motor-plan.test.ts`-ben az f3 a helyére kerül, és a `randomWorld(29)` „döntse el” 24 ismételt döntése eltűnt.
 
-### HJ-009 · S2 · motor/autoResolve · megerősítve
+### HJ-009 · S2 · motor/autoResolve · javítva
 **Mi a hiba:** a „többit döntse el a rendszer” gomb ugyanazt a megdőlő döntést ismétli a 25 körös korlátig: 25 egyforma
 automatikus döntés, mind megdől, és utána is marad automatikusan eldönthető dilemma.
 **Mikor jön elő:** amikor a verseny ajánlott helye a HJ-008 szerint visszajátszva megdől (a `randomWorld(29)` ilyen).
@@ -258,7 +258,11 @@ automatikus döntés, mind megdől, és utána is marad automatikusan eldönthet
 **Érintett követelmény:** 9.3, H13, TRV-08
 **Javaslat:** HJ-008 javítása; az `autoResolve` ne fűzzön újra már szereplő vagy az előző körben megdőlt döntést, és ilyenkor
 álljon le.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (2026-12-04, „Viselkedés: HJ-009”). A `randomWorld(29)` ismétlését a HJ-008 javítása
+megszüntette; más okból megdőlő ajánlásnál (HJ-055, `randomWorld(74)`) az `autoResolveDecisions` a már szereplő döntést
+(a bemenetieket is, az automatikus jelölés nélkül összevetve) nem fűzi újra, és ha egy kör nem hoz új döntést, leáll.
+A megdőlt döntés egyszer, üzenettel marad (a Dilemmák képernyő „Megdőlt döntések törlése” gombja törli). Aranyminta:
+meglévő kimenet nem változott (a meglévő tesztekben nem volt ismétlés), csak az új teszt hívásai kerültek be.
 
 ### HJ-010 · S2 · motor/standby és halasztás (plan) · megerősítve
 **Mi a hiba:** ha az oktató standby elméletet tesz egy repülés mellé, majd az elméletet halasztja, az elmélet a halasztottak

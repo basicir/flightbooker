@@ -247,6 +247,17 @@ describe('„a többit döntse el a rendszer” (9.3, H13)', () => {
     expect(after.decisionIssues).toEqual([])
     expect(after.dilemmas.filter((d) => AUTO_RESOLVABLE.has(d.type))).toEqual([])
   })
+
+  it('HJ-009: ha az ajánlott döntés más okból dől meg (HJ-055), a gomb egyszer próbálja, és leáll', () => {
+    // randomWorld(74): f3 versenyének ajánlott helye visszajátszva a gépóra-keret miatt megdől (HJ-055). A gomb
+    // ugyanazt a döntést nem fűzi újra; a megdőlt döntés egyszer, üzenettel marad (a felület törölheti).
+    const input74: PlanInput = { ...randomWorld(74), decisions: [] }
+    const auto = autoResolveDecisions(input74)
+    const keys = auto.map((d) => JSON.stringify(d))
+    expect(new Set(keys).size).toBe(keys.length)
+    expect(auto.filter((d) => d.requestId === 'f3').length).toBeLessThanOrEqual(1)
+    expect(plan({ ...input74, decisions: auto }).decisionIssues.length).toBeLessThanOrEqual(1)
+  })
 })
 
 describe('HJ-008: ha a döntés saját motorpróbája a végleges tervben is megmarad', () => {

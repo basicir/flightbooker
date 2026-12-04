@@ -1746,6 +1746,7 @@
   },
   "tests/feltaras/motor-plan.test.ts": {
    "engine/autoResolve.autoResolveDecisions": {
+    "48863ca8bae65357": "2a271f6f25a507a9",
     "4999f9fc37eda0ee": "70e4ed49efb1fe2a"
    },
    "engine/plan.plan": {
@@ -1753,6 +1754,7 @@
     "1300c0005641e386": "c7ddab22e9d2bdc0",
     "15bd5d97d1ccd8bc": "f83fbac17bcb6c7b",
     "1b151ded06467e20": "bc98b6fe0b937df1",
+    "3222643e64b3811e": "e2c573a5aac3410d",
     "3b7328e327332894": "ee6da94c8a5f2a20",
     "45da2dcbacb888dc": "8da4985531e46d25",
     "473d29ca26b216cc": "e9de26953dbfdc7b",
