@@ -239,7 +239,7 @@ motorpróbát kap; a `provisionalRunUp` (`context.ts:1264`) csak a többi elhely
 **Érintett követelmény:** TRV-06, TRV-08, 9.3, H08, H12
 **Javaslat:** a döntés saját motorpróbája is ideiglenes legyen az ellenőrzésben (a repülés kezdete és a mag-idő számít);
 a végleges idő a motorpróba-igazítással dőljön el.
-**Döntés / állapot:** javítva (2026-12-04, „Viselkedés: HJ-008”). Az 1. lépésben a döntés saját motorpróbája is
+**Döntés / állapot:** javítva (440686a, 2026-12-04). Az 1. lépésben a döntés saját motorpróbája is
 ideiglenes (`provisionalOwnRunUp`): az oktató, a növendék, a ráérés, a tiltott időszak és az időablak a mag-időtől (a
 repülés előtti briefingtől) számít; a végleges időt a motorpróba-igazítás adja. Ha a motorpróba a végleges tervben is
 megmarad (a gépre aznap mégsem kerül korábbi repülés), és emiatt a hely nem tiszta (vállalt döntésnél: tervbeli
@@ -258,7 +258,7 @@ automatikus döntés, mind megdől, és utána is marad automatikusan eldönthet
 **Érintett követelmény:** 9.3, H13, TRV-08
 **Javaslat:** HJ-008 javítása; az `autoResolve` ne fűzzön újra már szereplő vagy az előző körben megdőlt döntést, és ilyenkor
 álljon le.
-**Döntés / állapot:** javítva (2026-12-04, „Viselkedés: HJ-009”). A `randomWorld(29)` ismétlését a HJ-008 javítása
+**Döntés / állapot:** javítva (2179c56, 2026-12-04). A `randomWorld(29)` ismétlését a HJ-008 javítása
 megszüntette; más okból megdőlő ajánlásnál (HJ-055, `randomWorld(74)`) az `autoResolveDecisions` a már szereplő döntést
 (a bemenetieket is, az automatikus jelölés nélkül összevetve) nem fűzi újra, és ha egy kör nem hoz új döntést, leáll.
 A megdőlt döntés egyszer, üzenettel marad (a Dilemmák képernyő „Megdőlt döntések törlése” gombja törli). Aranyminta:
@@ -302,7 +302,7 @@ túllépést; a vállalt limit a vállaláskori tervvel értendő, és mentésen
 kihagyja a limitnaplókból). Közös gyökér a HJ-005-tel.
 **Érintett követelmény:** LIM-02, 7.2, 8.4, TRV-05
 **Javaslat:** a lefoglalt foglalás a limitekben és a keretben is számítson (HJ-005-tel együtt javítandó).
-**Döntés / állapot:** javítva (2026-12-04, „Viselkedés: HJ-012”). A felhasználó döntése (2026-12-04): a vállalás csak
+**Döntés / állapot:** javítva (d456e1d, 2026-12-04). A felhasználó döntése (2026-12-04): a vállalás csak
 a vállaláskor kimondott limitekre szól. A „vállalom” döntés viszi ezek szabályait (`Decision.acceptedLimits`; a dilemma
 figyelmeztetéses és csapat-opciója, a térképes választás; a kényszerítés limitet nem vállal). Ezekben a szabályokban
 a vállalt repülés a tervezés közben nem számít (a vállaláskori tervvel együtt értendő, a LIM-02 forgatókönyv
@@ -514,7 +514,7 @@ kiürítés (ellenőrizve).
 **Érintett követelmény:** 4. fejezet (helyben tárolt tervezet), TRV-07, TRV-09
 **Javaslat:** hetenkénti függő mentés, amely hétváltáskor és bezáráskor azonnal kiíródik; a megjegyzés gépelés közben is
 (késleltetve) frissüljön.
-**Döntés / állapot:** javítva (2026-12-04, „Viselkedés: HJ-029”). A függő mentés hetenként külön van
+**Döntés / állapot:** javítva (2d6bfac, 2026-12-04). A függő mentés hetenként külön van
 (`src/renderer/src/pendingSaves.ts`): más hét módosítása nem veti el, hétváltáskor azonnal kiíródik. Bezáráskor (ablak
 bezárása, ⌘Q) a főfolyamat megkéri a felületet a kiürítésre (`src/main/closeGuard.ts`, `onCloseRequest`), és legfeljebb
 3 mp-et vár; a felület előbb kilép a fókuszban lévő mezőből (így a megjegyzés `onBlur`-je a tervbe írja), aztán kiírja a
@@ -532,7 +532,7 @@ megváltozott listából (ellenőrizve); `:180–183` – a `dropBroken` a megje
 **Érintett követelmény:** TRV-12, 9.3
 **Javaslat:** a törlés a döntés értékére hivatkozzon, ne indexre; futás alatt a link tiltva; a `dropBroken` csak friss
 eredményre fusson.
-**Döntés / állapot:** javítva (2026-12-04, „Viselkedés: HJ-030, HJ-031”). A visszavonás és a „Megdőlt döntések törlése”
+**Döntés / állapot:** javítva (3bddbe6, 2026-12-04). A visszavonás és a „Megdőlt döntések törlése”
 a döntést a tartalma szerint törli (`src/core/draft/decisionList.ts`, `withoutDecisions`): a már nem szereplő döntés
 mást nem töröl. A visszavonás próbaszámolása alatt a többi visszavonás és a törlés tiltva. A megdőlt döntések címkéje és
 törlése a megjelenített terv saját döntéslistájából (`resultDecisions`) számol, így elavult eredménynél sem mutat
@@ -549,7 +549,7 @@ közben.
 **Érintett követelmény:** H13, 9.3, TRV-12
 **Javaslat:** futásjelző (a gomb tiltva), és hozzáfűzés csak akkor, ha a hét és a döntéslista azonos azzal, amire a
 számolás készült.
-**Döntés / állapot:** javítva (2026-12-04, „Viselkedés: HJ-030, HJ-031”). Futás közben a gomb tiltva („A rendszer
+**Döntés / állapot:** javítva (3bddbe6, 2026-12-04). Futás közben a gomb tiltva („A rendszer
 dönt…”), és újabb hívás nem indul; az eredmény csak akkor kerül a tervezetbe, ha a hét és a döntéslista (tartalom
 szerint, `sameDecisions`) a számolás óta nem változott – különben elmarad, és a gomb újra megnyomható.
 
@@ -575,7 +575,7 @@ pótló frissítés nincs (`:709–719` csak 60 perc után és csak figyelendő 
 **Érintett követelmény:** FLI-08, FLI-17
 **Javaslat:** az elnyelt eseményből késleltetett frissítés a korlát lejártakor, és a futó frissítés után még egy, amíg van
 nyitott importtétel.
-**Döntés / állapot:** javítva (2026-12-04, „Viselkedés: HJ-033”). A döntés a `src/renderer/src/importRefresh.ts`-be került:
+**Döntés / állapot:** javítva (502dbd8, 2026-12-04). A döntés a `src/renderer/src/importRefresh.ts`-be került:
 a korláton (30 mp) belüli visszatérés a korlát lejártakor pótlódik; a futó letöltés alatti visszatérés után a letöltés
 végén (a korlátot tartva) még egyszer frissít; ha közben nem marad nyitott importtétel, a pótlás elmarad. Teszt:
 `tests/renderer/importRefresh.test.ts`.
