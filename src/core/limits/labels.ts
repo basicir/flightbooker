@@ -31,6 +31,15 @@ export function ruleLabel(rule: Pick<LimitRule, 'subject' | 'metric' | 'window'>
 
 const num = (v: number): string => String(Math.round(v * 10) / 10).replace('.', ',')
 
+/** Óra és perc: „100 óra 2 perc”. `direction`: a perc kerekítésének iránya (a lebegőpontos zaj nélkül). */
+function hoursMinutes(v: number, direction: 'up' | 'down' | 'nearest'): string {
+  const x = v * 60
+  const total = direction === 'up' ? Math.ceil(x - 1e-6) : direction === 'down' ? Math.floor(x + 1e-6) : Math.round(x)
+  const h = Math.floor(total / 60)
+  const m = total % 60
+  return m === 0 ? `${h} óra` : `${h} óra ${m} perc`
+}
+
 /** Az érték mértékegységgel: idő-mérőszámoknál óra, feladatszámnál darab. */
 export function limitValueText(metric: LimitRule['metric'], value: number): string {
   return metric === 'taskCount' ? `${num(value)} db` : `${num(value)} óra`
@@ -49,9 +58,15 @@ export function limitMessage(
 ): string {
   const name = rule ? ruleLabel(rule) : ruleId
   const metric = rule?.metric ?? 'flightTime'
-  if (metric === 'restTime') {
-    return `Limit túllépés – ${name}: ${limitValueText(metric, value)} pihenő, legalább ${limitValueText(metric, limit)} kell`
+  let valueText = limitValueText(metric, value)
+  let limitText = limitValueText(metric, limit)
+  // Ha a tizedórára kerekítés eltüntetné a különbséget, percre pontosan, a túllépés (pihenőnél a
+  // hiány) irányába kerekítve írjuk ki (HJ-041).
+  if (metric !== 'taskCount' && valueText === limitText && value !== limit) {
+    valueText = hoursMinutes(value, value > limit ? 'up' : 'down')
+    limitText = hoursMinutes(limit, 'nearest')
   }
+  if (metric === 'restTime') return `Limit túllépés – ${name}: ${valueText} pihenő, legalább ${limitText} kell`
   const verb = status === 'exceeded' ? 'Limit túllépés' : 'Limit közelében'
-  return `${verb} – ${name}: ${limitValueText(metric, value)} / ${limitValueText(metric, limit)}`
+  return `${verb} – ${name}: ${valueText} / ${limitText}`
 }

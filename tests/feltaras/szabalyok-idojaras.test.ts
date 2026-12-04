@@ -131,7 +131,7 @@ describe('HJ-040: az oktatói feladatszám a mai, már lerepült feladatokkal (c
     ],
   })
 
-  it.fails('HJ-040: 2 lerepült + 1 tervezett feladat a 3-as napi limiten belül van, nem túllépés', () => {
+  it('HJ-040: 2 lerepült + 1 tervezett feladat a 3-as napi limiten belül van, nem túllépés', () => {
     const settings = wednesdayOnly()
     const result = plan({ snapshot, settings: { ...settings, limits: { ...settings.limits, rules: [...settings.limits.rules, taskRule] } }, requests: [flight('f1', 'n1')], decisions: [] })
     const r = limitIdsOf(result, 'f1')
@@ -147,10 +147,26 @@ describe('HJ-041: a limitüzenet kerekítése (labels.ts, H23)', () => {
   const rule28: Pick<LimitRule, 'subject' | 'metric' | 'window'> = { subject: 'instructor', metric: 'flightTime', window: { kind: 'rollingDays', days: 28 } }
   const rest: Pick<LimitRule, 'subject' | 'metric' | 'window'> = { subject: 'instructor', metric: 'restTime', window: { kind: 'betweenDuties' } }
 
-  it.fails('HJ-041: a túllépésnél a kiírt érték nem lehet azonos a limittel', () => {
+  it('HJ-041: a túllépésnél a kiírt érték nem lehet azonos a limittel', () => {
     // 100 óra 2 perc a 100 órás limit mellett (a múltbeli block time perces pontosságú).
     expect(limitMessage(rule28, 'oktato-repult-28nap', 100 + 2 / 60, 100, 'exceeded')).not.toContain('100 óra / 100 óra')
     // 11 óra 58 perc pihenő a 12 órás minimum mellett.
     expect(limitMessage(rest, 'oktato-piheno', 12 - 2 / 60, 12, 'exceeded')).not.toMatch(/: 12 óra pihenő, legalább 12 óra/)
+  })
+})
+
+describe('HJ-041: a percre pontos kiírás', () => {
+  const rule28: Pick<LimitRule, 'subject' | 'metric' | 'window'> = { subject: 'instructor', metric: 'flightTime', window: { kind: 'rollingDays', days: 28 } }
+  const rest: Pick<LimitRule, 'subject' | 'metric' | 'window'> = { subject: 'instructor', metric: 'restTime', window: { kind: 'betweenDuties' } }
+
+  it('kis túllépésnél óra és perc, a túllépés irányába kerekítve', () => {
+    expect(limitMessage(rule28, 'x', 100 + 2 / 60, 100, 'exceeded')).toContain(': 100 óra 2 perc / 100 óra')
+    expect(limitMessage(rule28, 'x', 100 + 0.5 / 60, 100, 'exceeded')).toContain(': 100 óra 1 perc / 100 óra')
+    expect(limitMessage(rest, 'x', 12 - 2 / 60, 12, 'exceeded')).toContain(': 11 óra 58 perc pihenő, legalább 12 óra kell')
+  })
+
+  it('ha a tizedóra is mutatja a különbséget, marad a megszokott alak', () => {
+    expect(limitMessage(rule28, 'x', 101.5, 100, 'exceeded')).toContain(': 101,5 óra / 100 óra')
+    expect(limitMessage(rule28, 'x', 100, 100, 'approach')).toContain(': 100 óra / 100 óra')
   })
 })

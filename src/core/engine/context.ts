@@ -549,10 +549,17 @@ export class PlanningContext {
       list.push({ date: m.date, startMs: s, endMs: s, flightMinutes: m.minutes, simulator: m.simulator, task: false, duty: false })
     }
     // Foglalások: szolgálati idő mindig; repült idő csak a jövőbelieknél (a múlt a repülésekből jön).
+    // A múltbeli foglalás feladatként sem számít, ha a repülése már a repülések között van (HJ-040).
+    const logged = this.snapshot.instructorFlights.map((f) => [toMs(f.start), toMs(f.end)] as const)
     for (const b of this.bookings) {
       if (b.instructorId !== me && !b.participantIds.includes(me)) continue
       const a = this.#activityOfBooking(b, true)
-      list.push(a.startMs >= this.nowMs ? a : { ...a, flightMinutes: 0 })
+      if (a.startMs >= this.nowMs) {
+        list.push(a)
+        continue
+      }
+      const counted = a.task && logged.some(([s, e]) => e > s && overlaps(s, e, a.startMs, a.endMs))
+      list.push({ ...a, flightMinutes: 0, ...(counted ? { task: false } : {}) })
     }
     return list
   }
