@@ -1030,7 +1030,7 @@ kézi rögzítés, foglalásszínek, a szkript telepítése”. (2) A mondat leg
 FlightLoggerbe« gomb az összes még fel nem vitt tételt másolja.” (3) „Alaphelyzetbe állítás”.
 **Döntés / állapot:** javítva (22aeccb, 2026-12-05). A súgó „A tizenkét fül áttekintése”, új sor a FlightLogger-import fülnek; az útmutató csak a „Mind a FlightLoggerbe” gombot írja; „Alaphelyzetbe állítás”.
 
-### HJ-070 · S3 · felület/Rögzítési lista (nyitott dilemma ideiglenes helye az importban) · megerősítve
+### HJ-070 · S3 · felület/Rögzítési lista (nyitott dilemma ideiglenes helye az importban) · javítva
 **Mi a hiba:** a verseny-dilemma ajánlott nyertese ideiglenesen a helyén van, a vesztes a következő legjobb helyén; mindkettő
 a rögzítési listán „felviendő” tétel, és a „Mind a FlightLoggerbe” is felviszi, amíg a dilemma nyitott. Ha az oktató
 utána másképp dönt, a FlightLoggerben már felvitt foglalást át kell írni vagy le kell mondani. A Tervezet az ideiglenes
@@ -1042,7 +1042,7 @@ helyet halványan jelöli (`tentative`), a rögzítési lista nem.
 **Javaslat:** a nyitott dilemmához tartozó igények (a nyertes és a vesztes is) ne kerüljenek az importba; a tételük
 „dilemmára vár” állapotú legyen, a Dilemmákra mutató gombbal. Másik lehetőség: maradjanak benne, de a „Mind a
 FlightLoggerbe” előtt kérdezzen rá („2 tétel helye még dilemmától függ – kihagyjam?”). Döntés kell.
-**Döntés / állapot:** megerősítve; döntésre vár.
+**Döntés / állapot:** javítva (fd3eeba, 2026-12-05). A felhasználó döntése (2026-12-05): kimaradnak az importból. `awaitingDecision` (core/flImport): a nem standby dilemmák igényei, az ideiglenes (`dilemmaId`) helyűek és a csapatuk; az `openImportEntries` kihagyja őket, a régi foglalásukat nem írja át és nem mondja le. A Rögzítési listán „dilemmára vár” tételek, Dilemmák gombbal. Koncepció: új FLI-19. Ellenőrizve a böngészős előnézetben.
 
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
