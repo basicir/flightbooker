@@ -81,6 +81,11 @@ export interface Snapshot {
   readonly bookings: readonly ExistingBooking[]
   /** Ráérések felhasználónként (SZB-03). Hiányzó kulcs = nincs adat. */
   readonly availabilities: Readonly<Record<string, readonly AvailabilityEvent[]>>
+  /**
+   * Akiknek a ráérése nem jött le (HJ-076): nincs a `availabilities` között, a motor szabadnak veszi őket, de a
+   * figyelmeztetés nem „nincs megadva”, hanem a letöltés hibája. Hiányában minden ráérés lejött.
+   */
+  readonly availabilityFailed?: readonly string[]
   /** A növendék utolsó repülésének vége (NOV-08); `null`, ha még nem repült. */
   readonly lastFlightAt: Readonly<Record<string, IsoDateTime | null>>
   /** Az oktató múltbeli repülései a limitekhez (LIM-01). */

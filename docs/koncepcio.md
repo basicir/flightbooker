@@ -222,7 +222,7 @@ A csapat 29 pontja és kilenc későbbi kérése 62 követelménnyé bomlott, az
 | --- | --- | --- | --- |
 | SZB-01 | A repülések elhelyezése figyelembe veszi az időjárást. | Csapat | MVP |
 | SZB-02 | Beállítható, hogy a rendszer válasszon-e feladatot, és foglalásonként felülírható. | Csapat | MVP |
-| SZB-03 | Figyelembe veszi a növendék és az oktató ráérését és foglalásait. | Csapat | MVP |
+| SZB-03 | Figyelembe veszi a növendék és az oktató ráérését és foglalásait. Ha valakinek a ráérése nem jött le a FlightLoggerből, a motor szabadnak veszi, de ezt név szerint jelzi a hibák között, és a figyelmeztetése (az oktatóra is) nem „nincs megadva”, hanem a letöltés hibája, újbóli frissítéssel (HJ-076, 2026-12-05). | Csapat | MVP |
 | SZB-04 | Kettős foglalást (a gép, az oktató vagy a növendék ütközése) csak végső esetben javasol, figyelmeztetéssel. Kivétel a standby elmélet (SZB-15). | Csapat | MVP |
 | SZB-05 | A gép napi első repülésénél a motorpróba idejével nő a briefing-szakasz. | Csapat | MVP |
 | SZB-06 | Úgy választ gépet, hogy a kirepülhető időből tartalék maradjon. A tartalék mennyisége beállítható, alapból 2 óra, és negatív is lehet. | Csapat | MVP |

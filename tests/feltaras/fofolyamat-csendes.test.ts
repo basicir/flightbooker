@@ -113,7 +113,7 @@ describe('6.1: a frissítés részhibái (HJ-074 – HJ-076)', () => {
     expect(ok!.directory.people[STUDENT]?.name).toBe('Kitalált Kornélia')
   })
 
-  it.fails('HJ-076: a ráérések hibája személyenként, névvel jelzett (a motor a hiányzót szabadnak veszi)', async () => {
+  it('HJ-076: a ráérések hibája személyenként, névvel jelzett (a motor a hiányzót szabadnak veszi)', async () => {
     const bundle = await refresh({ fail: (op) => op === 'UserAvailabilities' })
     const text = bundle?.errors.join('\n') ?? ''
     // Javítás után: vagy a frissítés hiúsul meg, vagy minden érintett név szerint szerepel (most csak az első hiba, név nélkül).

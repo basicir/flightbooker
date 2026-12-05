@@ -953,9 +953,9 @@ csomag: live, letöltve 2026-11-10T12:00:00.000Z
   feladatsorok: 0 #4f53cda18c2baa0c
   feladatsor-hibák: 0 #4f53cda18c2baa0c
   elkönyvelések: 1 #5c69d44beaf21caa
-  teljes csomag #371c6c52894ebff0
+  teljes csomag #681cff99df796e60
 hibák:
-  - Ráérések: A FlightLogger hibát adott a(z) UserAvailabilities lekérdezésre: szintetikus hiba
+  - Ráérések – Kitalált Kornélia: A FlightLogger hibát adott a(z) UserAvailabilities lekérdezésre: szintetikus hiba – a ráérése nem jött le, a motor szabadnak veszi.
 előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
 kérések (16):
   Aircraft {"after":null,"first":25}
@@ -1055,7 +1055,7 @@ gyorsítótár:
 "
 `;
 
-exports[`a frissítés hálója (refaktor-terv 6.0) > hibás rész: két ráérés (a csomagban az első hibája) 1`] = `
+exports[`a frissítés hálója (refaktor-terv 6.0) > hibás rész: két ráérés (mindkettő névvel, HJ-076) 1`] = `
 "
 csomag: live, letöltve 2026-11-10T12:00:00.000Z
   pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-10T12:00:00.000Z
@@ -1077,9 +1077,10 @@ csomag: live, letöltve 2026-11-10T12:00:00.000Z
   feladatsorok: 0 #4f53cda18c2baa0c
   feladatsor-hibák: 0 #4f53cda18c2baa0c
   elkönyvelések: 1 #5c69d44beaf21caa
-  teljes csomag #328be0df753e58c1
+  teljes csomag #fc5b8f7e1ad0fa14
 hibák:
-  - Ráérések: A FlightLogger hibát adott a(z) UserAvailabilities lekérdezésre: szintetikus hiba (u-oktato-szint)
+  - Ráérések – Szintetikus Szilárd: A FlightLogger hibát adott a(z) UserAvailabilities lekérdezésre: szintetikus hiba (u-oktato-szint) – a ráérése nem jött le, a motor szabadnak veszi.
+  - Ráérések – Kitalált Kornélia: A FlightLogger hibát adott a(z) UserAvailabilities lekérdezésre: szintetikus hiba (u-novendek-1) – a ráérése nem jött le, a motor szabadnak veszi.
 előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
 kérések (16):
   Aircraft {"after":null,"first":25}

@@ -110,7 +110,7 @@ export async function refreshLive(deps: RefreshDeps, settings: Settings, weekSta
   }
 
   // A többi rész bevárása a régi sorrendben; a hibák ebben a sorrendben kerülnek a listába.
-  const availabilities = collectAvailabilities(await Promise.all(parts.availability), errors)
+  const { availabilities, failed: availabilityFailed } = collectAvailabilities(await Promise.all(parts.availability), parts.availabilityIds, directory, viewer.id, errors)
   const catalogOutcome = await parts.catalog!
   const catalogSources = catalogSourcesFrom(rawBookings, catalogOutcome, errors)
   const progressOutcome = parts.progress ? await parts.progress : undefined
@@ -138,5 +138,5 @@ export async function refreshLive(deps: RefreshDeps, settings: Settings, weekSta
 
   const weatherOutcome = parts.weather ? await parts.weather : undefined
   const weather = weatherFrom(weatherOutcome, errors)
-  return weekBundle(ctx, viewer.id, directory, { bookings, availabilities, students, instructorFlights, weather, syllabusLoad })
+  return weekBundle(ctx, viewer.id, directory, { bookings, availabilities, availabilityFailed, students, instructorFlights, weather, syllabusLoad })
 }

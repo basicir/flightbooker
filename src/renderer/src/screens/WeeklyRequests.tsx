@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createTeam, editRequest, newRequestId, removeFromTeam, requestTotals, setBriefingSource, setRequestTask, teamsOf, type RequestTotals, type WeekPlan } from '@core/draft/weekPlan'
+import { missingAvailabilityNote } from '@core/model/availability'
 import type { DataBundle } from '@core/model/dataBundle'
 import type { BookingRequest, BriefingSource, Decision } from '@core/model/planning'
 import { bookedLectureIds, newFlightRequest, takenLectureIds } from '@core/progress/autoAssign'
@@ -70,9 +71,8 @@ export function WeeklyRequests() {
     if (!hasActiveAircraft(st)) {
       out.push('Nincs engedélyezett aktív repülőgép: a repülései nem tervezhetők (Beállítások → Növendékek).')
     }
-    if (bundle && bundle.source === 'live' && (bundle.snapshot.availabilities[st.userId] ?? []).length === 0) {
-      out.push('Nincs megadva ráérés a hétre: a motor szabadnak veszi.')
-    }
+    const availabilityNote = bundle && bundle.source === 'live' ? missingAvailabilityNote(bundle.snapshot, st.userId) : undefined
+    if (availabilityNote) out.push(availabilityNote)
     return out
   }
   // A héten szereplő növendékek: a kijelöltek és akiknek igényük van, a beállítások sorrendjében.

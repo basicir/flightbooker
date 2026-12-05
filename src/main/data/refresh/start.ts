@@ -89,8 +89,9 @@ export function startParts(ctx: RefreshContext, viewerId: string) {
         })
       : undefined
 
+  const availabilityIds = full ? [viewerId, ...assigned] : []
   const availabilityParts = full
-    ? [viewerId, ...assigned].map((id) =>
+    ? availabilityIds.map((id) =>
         part('Ráérések', 'Ráérések', async () => {
           const events = await client.fetchAll(UserAvailabilitiesQuery, { id, from: iso(weekStartMs), to: iso(weekEndMs) }, (d) => d.user?.availabilities)
           return [id, events.map((e) => ({ start: e.startsAt, end: e.endsAt, unavailable: e.unavailable }))] as const
@@ -151,6 +152,8 @@ export function startParts(ctx: RefreshContext, viewerId: string) {
     history,
     past: pastPart,
     availability: availabilityParts,
+    /** Kinek a ráérése az `availability` azonos sorszámú része. */
+    availabilityIds,
     catalog: catalogPart,
     progress: progressPart,
     flights: flightsPart,

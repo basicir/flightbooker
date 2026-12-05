@@ -1,3 +1,4 @@
+import { missingAvailabilityNote } from '../../../model/availability'
 import type { PlanWarning, Proposal } from '../../../model/planning'
 import { addDays, localToMs, toMs } from '../../../time/zoned'
 import { hoursText } from '../../context'
@@ -25,11 +26,16 @@ export function planWarnings(env: PlanEnv, proposals: readonly Proposal[]): Plan
       warnings.push({ kind: 'longNoFly', message: `Régen repült növendék: ${Number.isFinite(days) ? `${Math.floor(days)} napja` : 'még nem'} repült, és a héten nincs repülése.`, requestId: s.userId })
     }
   }
+  // A le nem jött ráérés (HJ-076) az oktatónál is számít: a motor őt is szabadnak veszi. (Meg nem adott ráérés az
+  // oktatónál nem figyelmeztetés: ő maga tervez.)
+  const { instructorId } = input.snapshot
+  if (requests.length > 0 && input.snapshot.availabilityFailed?.includes(instructorId)) {
+    warnings.push({ kind: 'missingData', message: missingAvailabilityNote(input.snapshot, instructorId)!, requestId: instructorId })
+  }
   const plannedStudents = [...new Set(requests.flatMap((r) => r.studentIds))].sort()
   for (const id of plannedStudents) {
-    if ((input.snapshot.availabilities[id] ?? []).length === 0) {
-      warnings.push({ kind: 'missingData', message: 'Nincs megadva ráérés a hétre: a motor szabadnak veszi.', requestId: id })
-    }
+    const note = missingAvailabilityNote(input.snapshot, id)
+    if (note) warnings.push({ kind: 'missingData', message: note, requestId: id })
   }
   for (const r of requests) {
     if (r.kind !== 'flight' || ctx.catalog.resourcesFor(r).length > 0) continue

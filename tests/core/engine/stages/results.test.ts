@@ -267,6 +267,21 @@ describe('általános figyelmeztetések (planWarnings)', () => {
     expect(planWarnings(env, []).filter((w) => w.kind === 'missingData').map((w) => w.requestId)).toEqual(['n1', 'n3'])
   })
 
+  it('a le nem jött ráérés külön szöveggel, az oktatóra is; a meg nem adottól megkülönböztetve (HJ-076)', () => {
+    const availabilities = { n2: [{ start: at(TUE, '08:00'), end: at(TUE, '16:00'), unavailable: false }] }
+    const snapshot = baseSnapshot({ availabilities, availabilityFailed: [INSTRUCTOR, 'n3'] })
+    const { env } = setup({ snapshot, requests: [flight('a', 'n3'), flight('b', 'n1'), flight('c', 'n2')] })
+    const failed = 'A ráérése nem jött le a FlightLoggerből, ezért a motor szabadnak veszi: frissítsd újra az adatokat.'
+    const missing = planWarnings(env, []).filter((w) => w.kind === 'missingData').map((w) => [w.requestId, w.message])
+    expect(missing).toEqual([
+      [INSTRUCTOR, failed],
+      ['n1', 'Nincs megadva ráérés a hétre: a motor szabadnak veszi.'],
+      ['n3', failed],
+    ])
+    // Igény nélkül az oktató ráérésének hibája nem figyelmeztetés: nincs mit tervezni.
+    expect(planWarnings(setup({ snapshot, requests: [] }).env, []).filter((w) => w.kind === 'missingData')).toEqual([])
+  })
+
   it('az engedélyezett gép nélküli növendék egyszer (A10), a mai óraszám nélküli gépek (ERF-05)', () => {
     const s = baseSettings()
     const settings = { ...s, students: s.students.map((st) => (st.userId === 'n1' ? { ...st, allowedResources: [] } : st)) }

@@ -1,3 +1,4 @@
+export * from './availability'
 export * from './bookingStudents'
 export * from './criteria'
 export * from './dataBundle'

@@ -21,16 +21,30 @@ type ProgressOutcome = Awaited<NonNullable<RefreshParts['progress']>>
 type FlightsOutcome = Awaited<NonNullable<RefreshParts['flights']>>
 type WeatherOutcome = Awaited<NonNullable<RefreshParts['weather']>>
 
-/** A ráérések személyenként; a hibákból csak az első kerül a listába. */
-export function collectAvailabilities(outcomes: readonly AvailabilityOutcome[], errors: string[]): Record<string, Snapshot['availabilities'][string]> {
+export interface CollectedAvailabilities {
+  readonly availabilities: Record<string, Snapshot['availabilities'][string]>
+  /** Akiknek a ráérése nem jött le (HJ-076), a lekérés sorrendjében. */
+  readonly failed: string[]
+}
+
+/**
+ * A ráérések személyenként (`ids`: a részek sorrendjében). Minden hibás ráérés külön sort kap a hibalistában, a személy
+ * nevével (HJ-076), és a pillanatkép is jelöli: a motor szabadnak veszi, de nem „nincs megadva”-ként figyelmeztet.
+ */
+export function collectAvailabilities(outcomes: readonly AvailabilityOutcome[], ids: readonly string[], directory: Directory, instructorId: string, errors: string[]): CollectedAvailabilities {
   const availabilities: Record<string, Snapshot['availabilities'][string]> = {}
-  let availabilityError: string | undefined
-  for (const outcome of outcomes) {
-    if (outcome.ok) availabilities[outcome.value[0]] = outcome.value[1]
-    else availabilityError ??= outcome.error
-  }
-  if (availabilityError) errors.push(availabilityError)
-  return availabilities
+  const failed: string[] = []
+  outcomes.forEach((outcome, i) => {
+    if (outcome.ok) {
+      availabilities[outcome.value[0]] = outcome.value[1]
+      return
+    }
+    const id = ids[i]!
+    failed.push(id)
+    const who = directory.people[id]?.name ?? (id === instructorId ? 'oktató' : 'növendék')
+    errors.push(`Ráérések – ${who}: ${outcome.reason} – a ráérése nem jött le, a motor szabadnak veszi.`)
+  })
+  return { availabilities, failed }
 }
 
 /** A feladatkatalógus forrásai: a foglalások tervezett feladatai és a letöltött katalógus. */
@@ -182,6 +196,7 @@ export function directoryBundle(ctx: RefreshContext, instructorId: string, direc
 export interface WeekData {
   readonly bookings: Snapshot['bookings']
   readonly availabilities: Snapshot['availabilities']
+  readonly availabilityFailed: readonly string[]
   readonly students: StudentData
   readonly instructorFlights: FlownActivity[]
   readonly weather: WeekWeather
@@ -192,7 +207,7 @@ export function weekBundle(ctx: RefreshContext, instructorId: string, directory:
   const { weekStart, tz, errors } = ctx
   const { now } = ctx.deps
   const { fleet, classroomIds, classroomNames, people, classes } = directory
-  const { bookings, availabilities, instructorFlights, syllabusLoad } = week
+  const { bookings, availabilities, availabilityFailed, instructorFlights, syllabusLoad } = week
   const { lectures, progress, records, lastFlightAt, studentFlights } = week.students
   const { weather, daylight, weatherSource } = week.weather
   const syllabi = syllabusLoad.syllabi
@@ -208,6 +223,7 @@ export function weekBundle(ctx: RefreshContext, instructorId: string, directory:
       classroomIds,
       bookings,
       availabilities,
+      ...(availabilityFailed.length > 0 ? { availabilityFailed } : {}),
       lastFlightAt,
       instructorFlights,
       ...(studentFlights ? { studentFlights } : {}),

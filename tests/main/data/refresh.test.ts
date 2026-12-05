@@ -45,6 +45,22 @@ describe('élő adatfrissítés szintetikus szerverrel (ADT-01–07)', () => {
     expect(bundle.snapshot.fleet).toHaveLength(3)
   })
 
+  it('a ráérések hibája személyenként, névvel; a pillanatkép jelöli a le nem jötteket (HJ-076)', async () => {
+    const fetch = createAllowedFetch(async (_url, init) => {
+      const body = JSON.parse(init.body as string) as { operationName: string; variables: Record<string, unknown> }
+      if (body.operationName === 'UserAvailabilities' && body.variables['id'] === 'u-novendek-1') return new Response(JSON.stringify({ errors: [{ message: 'szintetikus hiba' }] }))
+      return new Response(JSON.stringify({ data: respond(body.operationName, body.variables ?? {}) }))
+    })
+    const client = new FlightLoggerClient({ apiKey: SYNTHETIC.apiKey, fetch })
+    const bundle = await refreshLive({ client, fetchForecast: forecast, now: syntheticNow() }, settings, '2026-11-16')
+    expect(bundle.errors).toEqual(['Ráérések – Kitalált Kornélia: A FlightLogger hibát adott a(z) UserAvailabilities lekérdezésre: szintetikus hiba – a ráérése nem jött le, a motor szabadnak veszi.'])
+    expect(bundle.snapshot.availabilityFailed).toEqual(['u-novendek-1'])
+    expect(Object.keys(bundle.snapshot.availabilities)).toEqual([SYNTHETIC.viewerId])
+    // Hiba nélkül a jelölés nincs a csomagban.
+    const ok = await refreshLive({ client: new FlightLoggerClient({ apiKey: SYNTHETIC.apiKey, fetch: server() }), fetchForecast: forecast, now: syntheticNow() }, settings, '2026-11-16')
+    expect(Object.hasOwn(ok.snapshot, 'availabilityFailed')).toBe(false)
+  })
+
   it('a gépek és a foglalások hibája az egész frissítést meghiúsítja: a hiányos adat nem üres FlightLogger (HJ-003)', async () => {
     for (const [failing, label] of [
       ['Aircraft', 'Gépek'],

@@ -5,9 +5,10 @@ import { DAY_MS } from '../../../core/time/zoned'
  * felosztása és az azonosító szerinti egyedítés.
  */
 
-const fail = (part: string, error: unknown): string => `${part}: ${error instanceof Error ? error.message : String(error)}`
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
-export type Outcome<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string }
+/** Egy rész eredménye; hibánál az `error` a rész nevével kezdődik, a `reason` a hiba szövege a rész neve nélkül. */
+export type Outcome<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string; readonly reason: string }
 
 /**
  * A párhuzamosan futó részek követése: az előrehaladás a még futó részeket és a készek számát
@@ -26,7 +27,7 @@ export function partRunner(report: (stage: string, done: number, total: number) 
     try {
       return { ok: true, value: await fn() }
     } catch (error) {
-      return { ok: false, error: fail(errorLabel, error) }
+      return { ok: false, error: `${errorLabel}: ${messageOf(error)}`, reason: messageOf(error) }
     } finally {
       running.splice(running.indexOf(label), 1)
       done++

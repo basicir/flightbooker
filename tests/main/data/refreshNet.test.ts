@@ -308,7 +308,7 @@ const SCENARIOS: ReadonlyArray<readonly [string, () => Promise<string>]> = [
   ['hibás rész: oktatók', () => scenario([{ fail: usersOf('FLIGHT_INSTRUCTOR') }], caches())],
   ['hibás rész: osztályok', () => scenario([{ fail: (op) => op === 'Classes' }])],
   ['hibás rész: egy növendék ráérése', () => scenario([{ fail: (op, v) => op === 'UserAvailabilities' && v['id'] === 'u-novendek-1' }])],
-  ['hibás rész: két ráérés (a csomagban az első hibája)', () => scenario([{ fail: (op, v) => op === 'UserAvailabilities' && `szintetikus hiba (${String(v['id'])})` }])],
+  ['hibás rész: két ráérés (mindkettő névvel, HJ-076)', () => scenario([{ fail: (op, v) => op === 'UserAvailabilities' && `szintetikus hiba (${String(v['id'])})` }])],
   ['hibás rész: feladatlista', () => scenario([{ fail: (op) => op === 'TrainingLectures' }], caches())],
   ['hibás rész: haladás', () => scenario([{ fail: (op) => op === 'Trainings' }], caches())],
   ['hibás rész: saját repülések', () => scenario([{ fail: (op) => op === 'Flights' }], caches())],
