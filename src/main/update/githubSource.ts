@@ -1,4 +1,5 @@
 import { RELEASES_API_PATH, GITHUB_API_HOST, type AllowedDownload, type AllowedFetch } from '../net/allowedFetch'
+import { ignored } from '../ignoredErrors'
 import { UpdateError, type DownloadOptions, type ReleaseSource } from './updaterCore'
 
 /**
@@ -29,7 +30,7 @@ export function createGithubReleaseSource(fetch: AllowedFetch, download: Allowed
       if (!response.ok || !response.body) throw new UpdateError(`A letöltés nem sikerült (HTTP ${response.status}).`)
       const declared = Number(response.headers.get('content-length') ?? NaN)
       if (Number.isFinite(declared) && declared > options.maxBytes) {
-        await response.body.cancel().catch(() => undefined)
+        await response.body.cancel().catch(ignored('cleanup'))
         throw new UpdateError('A letöltendő fájl nagyobb a vártnál, ezért nem töltöm le.')
       }
       const reader = response.body.getReader()
@@ -40,7 +41,7 @@ export function createGithubReleaseSource(fetch: AllowedFetch, download: Allowed
         if (done) break
         received += value.byteLength
         if (received > options.maxBytes) {
-          await reader.cancel().catch(() => undefined)
+          await reader.cancel().catch(ignored('cleanup'))
           throw new UpdateError('A letöltött fájl nagyobb a vártnál, ezért nem telepítem.')
         }
         chunks.push(value)

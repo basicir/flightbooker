@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { z } from 'zod'
 import type { LectureCatalogCache, LectureCatalogCacheStore } from './data/refresh'
+import { ignoreError } from './ignoredErrors'
 
 /**
  * A feladatkatalógus gyorsítótára a felhasználói adatmappában (SZB-02). Csak feladatnevek,
@@ -34,13 +35,15 @@ export function createCatalogCacheStore(path: string): LectureCatalogCacheStore 
       let text: string
       try {
         text = await readFile(path, 'utf8')
-      } catch {
+      } catch (error) {
+        ignoreError('cache', error)
         return undefined
       }
       try {
         const parsed = cacheSchema.safeParse(JSON.parse(text))
         return parsed.success ? { fetchedAt: parsed.data.fetchedAt, lectures: parsed.data.lectures } : undefined
-      } catch {
+      } catch (error) {
+        ignoreError('cache', error)
         return undefined
       }
     },

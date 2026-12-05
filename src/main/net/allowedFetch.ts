@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ignored } from '../ignoredErrors'
 import { assertReadOnlyRequestBody } from './readOnlyGuard'
 import { RELEASE_REPO } from './releaseRepo'
 
@@ -190,7 +191,7 @@ export function createAllowedDownload(fetchImpl: FetchImpl): AllowedDownload {
     const first = await fetchImpl(url.toString(), { ...base, redirect: 'manual' })
     if (first.status < 300 || first.status >= 400) return first
     const target = assertRedirectTargetAllowed(first.headers.get('location'))
-    await first.body?.cancel().catch(() => undefined)
+    await first.body?.cancel().catch(ignored('cleanup'))
     return fetchImpl(target.toString(), { ...base, redirect: 'error' })
   }
 }

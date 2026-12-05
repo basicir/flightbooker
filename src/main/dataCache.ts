@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { z } from 'zod'
 import type { DataBundle } from '../core/model/dataBundle'
 import type { HistoryCache, HistoryCacheStore } from './data/refresh'
+import { ignoreError, ignored, ignoredAs } from './ignoredErrors'
 
 /** A törölhető gyorsítótár mappája a felhasználói adatmappában. */
 export const CACHE_DIR_NAME = 'gyorsitotar'
@@ -37,7 +38,8 @@ async function readJson(path: string, cipher?: CacheCipher): Promise<unknown> {
   try {
     const raw = await readFile(path)
     return JSON.parse(cipher ? cipher.decrypt(raw) : raw.toString('utf8')) as unknown
-  } catch {
+  } catch (error) {
+    ignoreError('cache', error)
     return undefined
   }
 }
@@ -131,12 +133,12 @@ export function createBundleCacheStore(dir: string, cipher?: CacheCipher): Bundl
 }
 
 async function prune(dir: string): Promise<void> {
-  const all = await readdir(dir).catch(() => [] as string[])
+  const all = await readdir(dir).catch(ignoredAs('cache', () => [] as string[]))
   // A korábbi, titkosítatlan formátum fájljai (B1) azonnal törlődnek.
   await Promise.all(all.filter((n) => /^het-\d{4}-\d{2}-\d{2}\.json$/.test(n)).map((n) => rm(join(dir, n), { force: true })))
   const names = all.filter((n) => /^het-\d{4}-\d{2}-\d{2}\.bin$/.test(n))
   if (names.length <= KEEP_WEEKS) return
-  const withTime = await Promise.all(names.map(async (n) => ({ n, t: (await stat(join(dir, n)).catch(() => undefined))?.mtimeMs ?? 0 })))
+  const withTime = await Promise.all(names.map(async (n) => ({ n, t: (await stat(join(dir, n)).catch(ignored('cache')))?.mtimeMs ?? 0 })))
   withTime.sort((a, b) => b.t - a.t)
   await Promise.all(withTime.slice(KEEP_WEEKS).map(({ n }) => rm(join(dir, n), { force: true })))
 }

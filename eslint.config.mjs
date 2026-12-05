@@ -73,6 +73,19 @@ export default defineConfig(
     languageOptions: { globals: { ...globals.browser }, sourceType: 'script' },
   },
   {
+    // Refaktor-terv 6.4: a szándékosan elnyelt hiba megnevezett okkal, a segéden át, hogy kereshető legyen.
+    files: ['src/main/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name='catch'] > ArrowFunctionExpression[params.length=0]",
+          message: 'Szándékosan elnyelt hiba csak megnevezett okkal: .catch(ignored(…)) vagy .catch(ignoredAs(…)) (src/main/ignoredErrors.ts).',
+        },
+      ],
+    },
+  },
+  {
     // Az egyetlen kivétel: itt hívható a fetch.
     files: ['src/main/net/allowedFetch.ts'],
     rules: { 'no-restricted-globals': 'off', 'no-restricted-properties': 'off' },

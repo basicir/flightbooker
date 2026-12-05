@@ -4,6 +4,7 @@ import type { Settings } from '../../core/config/schema'
 import { parseSettingsJson, SETTINGS_FILE_NAME } from '../../core/config/settings'
 import type { StableImportSummary } from '../../shared/api'
 import { CACHE_DIR_NAME } from '../dataCache'
+import { ignoredAs } from '../ignoredErrors'
 import { SKILL_FILE_NAME } from '../skillStore'
 
 /**
@@ -43,7 +44,7 @@ const exists = async (path: string): Promise<boolean> =>
   )
 
 async function countJsonFiles(dir: string): Promise<number> {
-  const entries = await readdir(dir, { recursive: true }).catch(() => [] as string[])
+  const entries = await readdir(dir, { recursive: true }).catch(ignoredAs('fallback', () => [] as string[]))
   return entries.filter((name) => name.endsWith('.json')).length
 }
 
@@ -70,7 +71,7 @@ export async function importFromStable(stableDir: string, devDir: string, target
  */
 export async function importFromStableIfEmpty(stableDir: string, devDir: string, target: SettingsTarget): Promise<StableImportSummary | null> {
   if ((await target.load()).status !== 'missing') return null
-  const settings = await readStableSettings(stableDir).catch(() => null)
+  const settings = await readStableSettings(stableDir).catch(ignoredAs('fallback', () => null))
   return settings ? apply(settings, stableDir, devDir, target) : null
 }
 

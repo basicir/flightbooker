@@ -9,6 +9,7 @@ import {
   UserAvailabilitiesQuery,
 } from '../../net/flightLogger/queries'
 import type { Booking } from '../../net/flightLogger/types'
+import { ignored } from '../../ignoredErrors'
 import { fetchPlanningWeather } from '../blendedWeather'
 import { mapBooking } from '../mapping'
 import { CATALOG_OVERLAP_MS, loadCatalog } from './catalog'
@@ -47,7 +48,7 @@ export function startParts(ctx: RefreshContext, viewerId: string) {
       ? part('Foglalások', 'Foglalások', () => client.fetchAll(BookingsQuery, { from: iso(bookingsFromMs), to: iso(bookingsToMs), all: true, overlap: true }, (d) => d.bookings))
       : undefined
 
-  const history = full && deps.historyCache ? deps.historyCache.load().catch(() => undefined) : Promise.resolve(undefined)
+  const history = full && deps.historyCache ? deps.historyCache.load().catch(ignored('cache')) : Promise.resolve(undefined)
 
   // Korábbi foglalások (H09): a gördülő szolgálati- és pihenőidő-limitek 28 napot néznek
   // vissza. Csak az oktatót és a hozzárendelt növendékeket érintők maradnak meg; a következő

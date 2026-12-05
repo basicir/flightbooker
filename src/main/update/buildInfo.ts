@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { app } from 'electron'
 import type { UpdateChannel } from '../../core/update/version'
+import { ignoreError } from '../ignoredErrors'
 
 /**
  * A csomagolt program frissítési csatornája (FRS-05). A kiadási folyamat írja a csomagba
@@ -27,7 +28,8 @@ function packagedField(name: string): unknown {
   try {
     const pkg = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')) as Record<string, unknown>
     return pkg[name]
-  } catch {
+  } catch (error) {
+    ignoreError('fallback', error)
     return undefined
   }
 }

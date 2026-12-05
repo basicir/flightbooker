@@ -1,6 +1,7 @@
 import { mkdir, readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseSyllabusFile, type Syllabus } from '../core/progress/syllabus'
+import { ignoreError, ignored } from './ignoredErrors'
 
 /**
  * Feladatsorok betöltése (SZB-02). Két mappából olvas:
@@ -20,7 +21,9 @@ async function readDir(dir: string, label: string): Promise<SyllabusLoad> {
   let names: string[]
   try {
     names = (await readdir(dir)).filter((n) => n.toLowerCase().endsWith('.json')).sort()
-  } catch {
+  } catch (error) {
+    // Nincs (vagy nem olvasható) mappa: nincs feladatsor belőle.
+    ignoreError('fallback', error)
     return { syllabi: [], errors: [] }
   }
   const syllabi: Syllabus[] = []
@@ -38,7 +41,7 @@ async function readDir(dir: string, label: string): Promise<SyllabusLoad> {
 }
 
 export async function loadSyllabi(bundledDir: string, userDir: string): Promise<SyllabusLoad> {
-  await mkdir(userDir, { recursive: true }).catch(() => undefined)
+  await mkdir(userDir, { recursive: true }).catch(ignored('fallback'))
   const bundled = await readDir(bundledDir, 'beépített')
   const user = await readDir(userDir, 'saját')
   const byId = new Map<string, Syllabus>()

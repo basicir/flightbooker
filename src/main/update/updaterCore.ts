@@ -2,6 +2,7 @@ import { MAX_MANIFEST_BYTES, manifestProblems, selectInstallAsset, type Manifest
 import { pickLatestRelease, ReleaseListSchema } from '../../core/update/releases'
 import type { UpdateChannel } from '../../core/update/version'
 import type { UpdateState } from '../../shared/api'
+import { ignoredAs } from '../ignoredErrors'
 
 /**
  * A frissítő vezérlése (FRS-01–FRS-08), Electron nélkül, hogy tesztelhető legyen.
@@ -214,7 +215,7 @@ export function createUpdater(deps: UpdaterDeps): Updater {
 
     async runStartupCheck() {
       if (!channel) return
-      const prefs = await deps.prefs.load().catch((): UpdatePrefs => ({ autoUpdate: true }))
+      const prefs = await deps.prefs.load().catch(ignoredAs('fallback', (): UpdatePrefs => ({ autoUpdate: true })))
       set({ autoUpdate: prefs.autoUpdate })
       const update = await check()
       if (update && !skipped && state.autoUpdate && state.canInstall) await downloadAndInstall(update)

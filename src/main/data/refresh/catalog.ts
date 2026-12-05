@@ -1,6 +1,7 @@
 import { mergeCatalog, type LectureInfo } from '../../../core/progress/lectures'
 import { DAY_MS, toIso } from '../../../core/time/zoned'
 import { FlightLoggerPageLimitError, type FlightLoggerClient } from '../../net/flightLogger/client'
+import { ignored } from '../../ignoredErrors'
 import { TrainingLecturesQuery } from '../../net/flightLogger/queries'
 import type { Training } from '../../net/flightLogger/types'
 import { lecturesFromTrainings } from '../mapping'
@@ -35,7 +36,7 @@ export const CATALOG_OVERLAP_MS = 60 * 60 * 1000
  */
 export async function loadCatalog(deps: { readonly client: FlightLoggerClient; readonly catalogCache?: LectureCatalogCacheStore }, nowMs: number): Promise<readonly LectureInfo[]> {
   const { client } = deps
-  const cached = deps.catalogCache ? await deps.catalogCache.load().catch(() => undefined) : undefined
+  const cached = deps.catalogCache ? await deps.catalogCache.load().catch(ignored('cache')) : undefined
   const cachedAt = cached ? Date.parse(cached.fetchedAt) : Number.NaN
   const fresh = cached !== undefined && Number.isFinite(cachedAt) && cachedAt <= nowMs && nowMs - cachedAt < CATALOG_FULL_REFRESH_DAYS * DAY_MS
   let lectures: LectureInfo[]
@@ -59,6 +60,6 @@ export async function loadCatalog(deps: { readonly client: FlightLoggerClient; r
     lectures = Object.values(mergeCatalog(lecturesFromTrainings(uniqueById(lists))))
   }
   // A gyorsítótár hibája nem rontja el a betöltést.
-  await deps.catalogCache?.save({ fetchedAt: toIso(fresh ? Math.max(cachedAt, nowMs) : nowMs), lectures }).catch(() => undefined)
+  await deps.catalogCache?.save({ fetchedAt: toIso(fresh ? Math.max(cachedAt, nowMs) : nowMs), lectures }).catch(ignored('cache'))
   return lectures
 }

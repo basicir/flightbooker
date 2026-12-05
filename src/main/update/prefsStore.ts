@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { z } from 'zod'
+import { ignoreError } from '../ignoredErrors'
 import type { UpdatePrefs, UpdatePrefsStore } from './updaterCore'
 
 /**
@@ -14,7 +15,8 @@ export function createPrefsStore(file: string): UpdatePrefsStore {
       try {
         const parsed = PrefsSchema.safeParse(JSON.parse(await readFile(file, 'utf8')))
         return parsed.success ? parsed.data : { autoUpdate: true }
-      } catch {
+      } catch (error) {
+        ignoreError('fallback', error)
         return { autoUpdate: true }
       }
     },

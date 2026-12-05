@@ -13,6 +13,7 @@ import {
 } from '../../core/weather/skill'
 import type { WeatherHour } from '../../core/model/snapshot'
 import { DAY_MS, HOUR_MS } from '../../core/time/zoned'
+import { ignored } from '../ignoredErrors'
 import { MAX_METAR_HOURS, type MetarRequest } from '../net/metar'
 
 export type { ModelSkillSummary }
@@ -50,7 +51,7 @@ const locks = new WeakMap<SkillStore, Promise<unknown>>()
 /** Egyszerre egy frissítés fut tárolónként (a tervezés és az összevetés párhuzamosan is kérhet). */
 function serialized<T>(store: SkillStore, task: () => Promise<T>): Promise<T> {
   const previous = locks.get(store) ?? Promise.resolve()
-  const next = previous.catch(() => undefined).then(task)
+  const next = previous.catch(ignored('notBlocking')).then(task)
   locks.set(store, next)
   return next
 }
@@ -89,6 +90,8 @@ export function updateModelSkill(
     const nowMs = deps.now.getTime()
     const issuedAt = deps.now.toISOString()
     let error: string | undefined
+    // Nem a segéden át: csendes hiba (HJ-077), a javításáig jelölten marad.
+    // eslint-disable-next-line no-restricted-syntax -- HJ-077
     const state = (await deps.store.load().catch(() => undefined)) ?? { archive: [], stats: [] }
     let archive = addToArchive(
       state.archive,

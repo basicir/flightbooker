@@ -65,6 +65,7 @@ export function createSkillStore(path: string): SkillStore {
       try {
         raw = await readFile(path, 'utf8')
       } catch {
+        // Nem a segéden át: csendes hiba (HJ-077), a javításáig jelölten marad.
         return undefined
       }
       try {

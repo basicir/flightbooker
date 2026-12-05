@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { z } from 'zod'
 import { programLabel, type TheoryCatalog, type TheoryProgramOption, type TheorySubjectOption } from '../../core/model/theoryCatalog'
+import { ignoreError, ignored } from '../ignoredErrors'
 import type { FlightLoggerClient } from '../net/flightLogger/client'
 import { SubjectCategoriesQuery, TheoryProgramsQuery } from '../net/flightLogger/queries'
 
@@ -44,7 +45,8 @@ export function createTheoryCatalogCacheStore(path: string): TheoryCatalogCacheS
       try {
         const parsed = cacheSchema.safeParse(JSON.parse(await readFile(path, 'utf8')))
         return parsed.success ? { fetchedAt: parsed.data.fetchedAt, programs: parsed.data.programs, subjects: parsed.data.subjects } : undefined
-      } catch {
+      } catch (error) {
+        ignoreError('cache', error)
         return undefined
       }
     },
@@ -106,7 +108,7 @@ export async function loadTheoryCatalog(deps: {
   if (failed > 0) errors.push(`${failed} programrevízió tárgylistája nem jött le; ott a tárgy szabad szöveggel adható meg.`)
 
   const fresh = { fetchedAt: deps.now.toISOString(), programs, subjects }
-  if (programs.length > 0) await deps.cache?.save(fresh).catch(() => undefined)
+  if (programs.length > 0) await deps.cache?.save(fresh).catch(ignored('cache'))
   // Ha most nem jött semmi, de van korábbi lista, az jobb, mint az üres.
   if (programs.length === 0 && cached) return { ...cached, source: 'cache', errors }
   return { ...fresh, source: 'live', errors }

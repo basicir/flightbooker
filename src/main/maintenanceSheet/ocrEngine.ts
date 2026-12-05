@@ -4,6 +4,7 @@ import { createWorker, OEM, PSM } from 'tesseract.js'
 import { encodePgm } from '../../core/maintenanceSheet/image'
 import type { OcrLine } from '../../core/maintenanceSheet/mosaic'
 import type { OcrEngine } from '../../core/maintenanceSheet/read'
+import { ignored } from '../ignoredErrors'
 
 /**
  * Helyben futó OCR (ERF-04, ALP-02): a Tesseract WebAssembly-változata (tesseract.js) egy
@@ -63,7 +64,7 @@ export async function withOcrEngine<T>(paths: TesseractPaths, run: (engine: OcrE
   const worker = await Promise.race([starting, timeout])
     .catch((error: unknown) => {
       // A később mégis elinduló worker se maradjon a háttérben.
-      void starting.then((w) => w.terminate()).catch(() => undefined)
+      void starting.then((w) => w.terminate()).catch(ignored('cleanup'))
       throw error
     })
     .finally(() => clearTimeout(timer))

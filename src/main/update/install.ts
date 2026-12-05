@@ -6,6 +6,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { app } from 'electron'
 import type { ManifestAsset } from '../../core/update/manifest'
+import { ignored } from '../ignoredErrors'
 import { UpdateError, type Installer } from './updaterCore'
 
 /**
@@ -94,20 +95,20 @@ async function replaceMacBundle(bundle: string, data: Uint8Array): Promise<void>
     const apps = (await readdir(extracted)).filter((name) => name.endsWith('.app'))
     if (apps.length !== 1 || apps[0] !== basename(bundle)) throw new UpdateError('A frissítés csomagja nem ezt az alkalmazást tartalmazza.')
     const fresh = join(extracted, apps[0])
-    await execFileAsync('/usr/bin/xattr', ['-dr', 'com.apple.quarantine', fresh]).catch(() => undefined)
+    await execFileAsync('/usr/bin/xattr', ['-dr', 'com.apple.quarantine', fresh]).catch(ignored('cleanup'))
     const backup = join(dirname(bundle), `.${basename(bundle)}.regi`)
     await rm(backup, { recursive: true, force: true })
     await rename(bundle, backup)
     try {
       await moveInto(fresh, bundle)
     } catch (error) {
-      await rm(bundle, { recursive: true, force: true }).catch(() => undefined)
+      await rm(bundle, { recursive: true, force: true }).catch(ignored('cleanup'))
       await rename(backup, bundle)
       throw error
     }
-    await rm(backup, { recursive: true, force: true }).catch(() => undefined)
+    await rm(backup, { recursive: true, force: true }).catch(ignored('cleanup'))
   } finally {
-    await rm(work, { recursive: true, force: true }).catch(() => undefined)
+    await rm(work, { recursive: true, force: true }).catch(ignored('cleanup'))
   }
 }
 

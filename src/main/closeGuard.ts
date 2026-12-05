@@ -3,6 +3,7 @@
  * kilépést) addig visszatartjuk, amíg a felület jelez, de legfeljebb `timeoutMs`-ig: egy elakadt felület nem
  * akadályozhatja meg a bezárást. A frissítő és a DEV újraindítás `app.exit`-tel lép ki, arra ez nem vonatkozik.
  */
+import { ignored } from './ignoredErrors'
 
 export interface ClosableWindow {
   on(event: 'close', listener: (event: { preventDefault(): void }) => void): void
@@ -31,7 +32,7 @@ export function guardWindowClose(win: ClosableWindow, deps: CloseGuardDeps): voi
     const deadline = new Promise<void>((resolve) => {
       timer = setTimeout(resolve, deps.timeoutMs ?? 3000)
     })
-    void Promise.race([deps.requestFlush().catch(() => undefined), deadline]).then(() => {
+    void Promise.race([deps.requestFlush().catch(ignored('notBlocking')), deadline]).then(() => {
       clearTimeout(timer)
       released = true
       if (win.isDestroyed()) return

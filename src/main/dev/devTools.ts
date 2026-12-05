@@ -3,6 +3,7 @@ import { app, type IpcMainInvokeEvent } from 'electron'
 import { APP_DISPLAY_NAME } from '../../core/update/appNames'
 import { IPC, type ConnectionTest, type PromotionState, type StableImportSummary } from '../../shared/api'
 import type { ConfigStore } from '../configStoreCore'
+import { ignoredAs } from '../ignoredErrors'
 import { createDevPromoteFetch } from '../net/allowedFetch'
 import { createElectronSecretStore } from '../secrets'
 import type { SecretStore } from '../secretStore'
@@ -48,7 +49,7 @@ export function createDevTools(channel: string | null): DevTools {
  * hogy a DEV ne az első beállítással induljon. Hiba esetén az első beállítás jön, a gombbal pótolható.
  */
 export async function importOnFirstStart(dev: DevTools, configStore: ConfigStore): Promise<void> {
-  dev.startupImport = await importFromStableIfEmpty(dev.stableDir, app.getPath('userData'), configStore).catch(() => null)
+  dev.startupImport = await importFromStableIfEmpty(dev.stableDir, app.getPath('userData'), configStore).catch(ignoredAs('fallback', () => null))
 }
 
 type Handle = (channel: string, fn: (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown) => void

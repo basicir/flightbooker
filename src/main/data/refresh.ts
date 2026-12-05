@@ -4,6 +4,7 @@ import type { Snapshot } from '../../core/model/snapshot'
 import { localParts } from '../../core/time/zoned'
 import { ViewerQuery } from '../net/flightLogger/queries'
 import type { Booking } from '../net/flightLogger/types'
+import { ignoreError, ignored } from '../ignoredErrors'
 import { mapBooking } from './mapping'
 import { refreshContext, type RefreshDeps } from './refresh/context'
 import { assembleDirectory } from './refresh/directory'
@@ -35,7 +36,9 @@ export function bookingTimeZoneWarning(flZone: string | null | undefined, airpor
       const b = localParts(ms, airportZone)
       return a.date === b.date && a.minutes === b.minutes
     })
-  } catch {
+  } catch (error) {
+    // Ismeretlen időzóna: nincs figyelmeztetés.
+    ignoreError('fallback', error)
     return undefined
   }
   if (same) return undefined
@@ -126,7 +129,7 @@ export async function refreshLive(deps: RefreshDeps, settings: Settings, weekSta
     const trainings = nextHistory.trainings ?? previous?.trainings
     const flights = nextHistory.flights ?? previous?.flights
     const pastBookings = nextHistory.pastBookings ?? previous?.pastBookings
-    await deps.historyCache.save({ ...(trainings ? { trainings } : {}), ...(flights ? { flights } : {}), ...(pastBookings ? { pastBookings } : {}) }).catch(() => undefined)
+    await deps.historyCache.save({ ...(trainings ? { trainings } : {}), ...(flights ? { flights } : {}), ...(pastBookings ? { pastBookings } : {}) }).catch(ignored('cache'))
   }
 
   const weatherOutcome = parts.weather ? await parts.weather : undefined

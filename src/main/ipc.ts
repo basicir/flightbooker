@@ -14,6 +14,7 @@ import type { ConfigStore } from './configStoreCore'
 import { createCatalogCacheStore } from './catalogCache'
 import { CACHE_DIR_NAME, createBundleCacheStore, createHistoryCacheStore, type CacheCipher } from './dataCache'
 import { refreshLive, type UserDirectoryCache } from './data/refresh'
+import { ignored } from './ignoredErrors'
 import { createTheoryCatalogCacheStore, loadTheoryCatalog } from './data/theoryCatalog'
 import { fetchRouteWeather, MAX_ROUTE_AIRPORTS } from './data/routeWeather'
 import { fetchWeatherCheck } from './data/weatherCheck'
@@ -209,7 +210,7 @@ export function registerIpc(deps: IpcDeps): void {
       if (scope === 'full') {
         await createBundleCacheStore(join(cacheDir(), 'hetek'), cipher)
           .saveNarrowed(bundle, settings.students.map((s) => s.userId))
-          .catch(() => undefined)
+          .catch(ignored('cache'))
       }
       return bundle
     } finally {
@@ -219,7 +220,7 @@ export function registerIpc(deps: IpcDeps): void {
 
   handle(IPC.loadCachedData, async (_e, week: unknown): Promise<DataBundle | null> => {
     const weekStart = weekStartSchema.parse(week)
-    return (await createBundleCacheStore(join(cacheDir(), 'hetek'), cacheCipher()).load(weekStart).catch(() => undefined)) ?? null
+    return (await createBundleCacheStore(join(cacheDir(), 'hetek'), cacheCipher()).load(weekStart).catch(ignored('cache'))) ?? null
   })
 
   handle(IPC.fetchRouteWeather, async (_e, week: unknown, codes: unknown, value: unknown): Promise<RouteWeatherResult> => {
