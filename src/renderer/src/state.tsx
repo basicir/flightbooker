@@ -1,20 +1,16 @@
-import { createDefaultSettings } from '@core/config/defaults'
-import { pruneBlockedPeriods } from '@core/config/blockedPeriods'
 import type { PlanInput } from '@core/engine/plan'
-import { flBookingMode, type Settings } from '@core/config/schema'
+import { flBookingMode } from '@core/config/schema'
 import { openImportEntries } from '@core/flImport/importBookings'
 import { sameDecisions } from '@core/draft/decisionList'
-import { changesInput, createWeekPlan, defaultWeekStart, exportedInput, lockedCarriedIds, mondayOf, normalizeChanges, recordedInput, syncDeferred, type WeekPlan } from '@core/draft/weekPlan'
+import { changesInput, exportedInput, lockedCarriedIds, mondayOf, normalizeChanges, recordedInput, syncDeferred, type WeekPlan } from '@core/draft/weekPlan'
 import type { WeekWatch } from '@core/engine/weekWatch'
-import type { DataBundle } from '@core/model/dataBundle'
 import type { Decision, DecisionIssue, PlanResult } from '@core/model/planning'
 import { routeAirports } from '@core/route/timing'
 import { addDays, toIso } from '@core/time/zoned'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { RefreshProgress } from '../../shared/api'
 import { api } from './bridge'
 import { buildPlanInput, hasWatchable, prepareRequests } from './planInput'
-import { createImportRefresher, type ImportRefresher } from './importRefresh'
+import { createImportRefresher } from './importRefresh'
 import { createPlanner, type Planner } from './planner'
 import type { OpeningsList } from './openingsSession'
 import { progressMap } from './progress'
@@ -24,11 +20,7 @@ import {
   EMPTY_ROUTE_WEATHER,
   EMPTY_WATCH,
   IMPORT_REFRESH_MIN_MS,
-  SIDE_BUNDLE_FRESH_MS,
   WATCH_REFRESH_MS,
-  dataAffecting,
-  inventoryDiff,
-  lastSeenOf,
   missingRouteAirports,
   pickSideWatch,
   restoreDismissedStudents,
@@ -40,6 +32,7 @@ import {
 import type { AppContextValue, Planned, RouteWeatherState, SideWatch, ScreenId } from './state/types'
 import { useWeekPlanStore } from './state/useWeekPlanStore'
 import { useWeekPlanSync } from './state/useWeekPlanSync'
+import { useDataLoader } from './state/useDataLoader'
 import { useSettingsStore } from './state/useSettingsStore'
 
 export { useApp } from './state/context'
@@ -53,21 +46,6 @@ export type { RouteWeatherState, ScreenId, SideWatch } from './state/types'
 
 export function AppProvider(props: { children: ReactNode }) {
   const { phase, setPhase, settings, setSettings, settingsRef, timezone } = useSettingsStore()
-  const [bundle, setBundle] = useState<DataBundle | null>(null)
-  const [dataLoading, setDataLoading] = useState(false)
-  const [dataBackground, setDataBackground] = useState(false)
-  /** A legutóbb indított frissítés sorszáma: a korábbi (például másik hétre szóló) eredmény elvész. */
-  const refreshToken = useRef(0)
-  /** A legutóbb indított hétváltás sorszáma (HJ-032): a korábbi hét később érkező tervezete és adata nem írja felül. */
-  const weekToken = useRef(0)
-  /** Importcsomag utáni frissítés (FLI-08, HJ-033): minden letöltés végén jelzünk neki. */
-  const importRefresher = useRef<ImportRefresher | null>(null)
-  /** A megjelenített adat hete (a háttérfrissítés eldöntéséhez). */
-  const bundleWeek = useRef<string | null>(null)
-  /** Fut-e a nyitott hét letöltése (a háttérfigyelés ilyenkor nem indul, hogy ne szakítsa meg). */
-  const loadingRef = useRef(false)
-  const [dataProgress, setDataProgress] = useState<RefreshProgress | null>(null)
-  const [dataError, setDataError] = useState<string | null>(null)
   const [screen, setScreen] = useState<ScreenId>('dashboard')
   const [settingsTab, setSettingsTab] = useState<string | null>(null)
   const { weekStart, setWeekStart, weekPlan, setWeekPlan, nextLocks, setNextLocks, sideWatches, setSideWatches, saveError, savesRef, persist, updatePlan } = useWeekPlanStore()
@@ -90,164 +68,26 @@ export function AppProvider(props: { children: ReactNode }) {
   // A tervezés pillanata a tényleges idő (H20), ötpercenként frissítve.
   const now = useNow(5 * 60_000)
 
-  const showBundle = useCallback((b: DataBundle) => {
-    bundleWeek.current = b.snapshot.weekStart
-    setBundle(b)
-  }, [])
+  const {
+    bundle,
+    dataLoading,
+    dataBackground,
+    dataProgress,
+    dataError,
+    bundleWeekRef,
+    loadingRef,
+    importRefresherRef,
+    loadData,
+    loadWeek,
+    saveSettings,
+    finishSetup,
+    refresh,
+    setWeek,
+    resetApp,
+    inventoryChange,
+    acknowledgeInventory,
+  } = useDataLoader({ setPhase, settings, setSettings, settingsRef, weekStart, setWeekStart, setWeekPlan, setNextLocks, setSideWatches, savesRef, persist, setScreen })
 
-  /**
-   * Friss adat letöltése. Ha a hétre már van megjelenített adat (például a gyorsítótárból),
-   * a letöltés a háttérben fut, és a felület közben használható; egyébként blokkol.
-   */
-  const loadData = useCallback(
-    async (ws: string, s: Settings) => {
-      const token = ++refreshToken.current
-      loadingRef.current = true
-      setDataLoading(true)
-      setDataBackground(bundleWeek.current === ws)
-      setDataError(null)
-      setDataProgress(null)
-      const unsubscribe = api.onRefreshProgress((p) => {
-        if (token === refreshToken.current) setDataProgress(p)
-      })
-      try {
-        const fresh = await api.refreshData(ws, s)
-        if (token === refreshToken.current) showBundle(fresh)
-        // Az első élő letöltés után a gépek és termek listája lesz a viszonyítási alap (ADT-06).
-        const latest = settingsRef.current ?? s
-        if (fresh.source === 'live' && latest.lastSeen === null && fresh.snapshot.fleet.length > 0) {
-          const next: Settings = { ...latest, lastSeen: lastSeenOf(fresh, new Date().toISOString()) }
-          await api.saveSettings(next)
-          setSettings(next)
-        }
-      } catch (error) {
-        if (token === refreshToken.current) setDataError(error instanceof Error ? error.message : String(error))
-      } finally {
-        unsubscribe()
-        if (token === refreshToken.current) {
-          loadingRef.current = false
-          setDataLoading(false)
-          setDataBackground(false)
-          setDataProgress(null)
-          importRefresher.current?.refreshEnded()
-        }
-      }
-    },
-    [showBundle, setSettings, settingsRef],
-  )
-
-  const loadWeek = useCallback(
-    async (ws: string, s: Settings, prefetched?: DataBundle) => {
-      const token = ++weekToken.current
-      /** Közben újabb hétváltás indult: ennek a betöltésnek az eredménye már nem kell (HJ-032). */
-      const superseded = (): boolean => token !== weekToken.current
-      // Az előző hét függő mentése most íródik ki (HJ-029).
-      void savesRef.current?.flush()
-      setWeekStart(ws)
-      // A nyitott hét figyelése élőben megy; a háttéreredménye elavulna.
-      setSideWatches((all) => {
-        if (!(ws in all)) return all
-        const { [ws]: _drop, ...rest } = all
-        return rest
-      })
-      const existing = await api.loadWeekPlan(ws)
-      const previous = (await api.loadWeekPlan(addDays(ws, -7))) ?? undefined
-      const following = await api.loadWeekPlan(addDays(ws, 7)).catch(() => null)
-      if (superseded()) return
-      // A következő héten már eldöntött halasztott másolat nem hozható vissza (H07).
-      setNextLocks(lockedCarriedIds(following, ws))
-      // A halasztások a hét minden megnyitásakor szinkronizálódnak az előző héttel (H07); a FlightLogger-
-      // jelölések a döntésekhez igazodnak (9.7; például a régebbi tervezet közös foglalásának társa, KBR-13).
-      const next = existing ? normalizeChanges(syncDeferred(existing, previous)) : createWeekPlan(ws, new Date().toISOString(), previous)
-      setWeekPlan(next)
-      if (next !== existing) persist(next)
-      // A háttérben épp letöltött adat újratöltés nélkül használható.
-      if (prefetched && prefetched.snapshot.weekStart === ws && Date.now() - Date.parse(prefetched.fetchedAt) < SIDE_BUNDLE_FRESH_MS) {
-        // A még futó (másik heti) letöltés eredménye már nem kell: leáll, és a betöltés állapota is.
-        if (loadingRef.current) void api.cancelRefresh()
-        refreshToken.current++
-        loadingRef.current = false
-        setDataLoading(false)
-        setDataBackground(false)
-        setDataProgress(null)
-        setDataError(null)
-        showBundle(prefetched)
-        return
-      }
-      // Az utoljára letöltött adat azonnal megjelenik; a friss a háttérben jön.
-      const cached = await api.loadCachedData(ws).catch(() => null)
-      if (superseded()) return
-      if (cached) showBundle(cached)
-      await loadData(ws, s)
-    },
-    [loadData, showBundle, persist, savesRef, setNextLocks, setSideWatches, setWeekPlan, setWeekStart],
-  )
-
-  useEffect(() => {
-    void (async () => {
-      const loaded = await api.loadSettings()
-      if (loaded.status === 'invalid') {
-        setPhase({ kind: 'error', errors: [`A beállítási fájl hibás, a másolata: ${loaded.backupPath}`, ...loaded.errors] })
-        return
-      }
-      if (loaded.status === 'missing') {
-        setPhase({ kind: 'setup', draft: loaded.settings })
-        return
-      }
-      // Az elmúlt tiltott időszakok nem foglalnak helyet: betöltéskor törlődnek (SZB-14).
-      const settings = pruneBlockedPeriods(loaded.settings, Date.now())
-      if (settings !== loaded.settings) await api.saveSettings(settings).catch(() => undefined)
-      setSettings(settings)
-      setPhase({ kind: 'ready' })
-      const tz = settings.airport?.timezone ?? DEFAULT_TZ
-      await loadWeek(defaultWeekStart(todayIn(tz)), settings)
-    })()
-  }, [loadWeek, setPhase, setSettings])
-
-  const saveSettings = useCallback(
-    async (s: Settings) => {
-      await api.saveSettings(s)
-      const before = settings
-      setSettings(s)
-      // Adatot érintő változásnál (növendékek, adatforrás, repülőtér, feladatsorok) a hét
-      // adata újratöltődik (H16); a motor különben a hiányzó ráérést szabadnak venné.
-      if (before && dataAffecting(before) !== dataAffecting(s)) await loadData(weekStart, s)
-    },
-    [settings, loadData, weekStart, setSettings],
-  )
-
-  const finishSetup = useCallback(
-    async (s: Settings) => {
-      await api.saveSettings(s)
-      setSettings(s)
-      setPhase({ kind: 'ready' })
-      await loadWeek(defaultWeekStart(todayIn(s.airport?.timezone ?? DEFAULT_TZ)), s)
-    },
-    [loadWeek, setPhase, setSettings],
-  )
-
-  const refresh = useCallback(async () => {
-    if (settings) await loadData(weekStart, settings)
-  }, [loadData, settings, weekStart])
-
-  const setWeek = useCallback(
-    async (ws: string) => {
-      if (settings) await loadWeek(ws, settings)
-    },
-    [loadWeek, settings],
-  )
-
-  const resetApp = useCallback(async (options?: { clearApiKey?: boolean }) => {
-    savesRef.current?.cancelAll()
-    await api.resetAll(options)
-    setSettings(null)
-    bundleWeek.current = null
-    setBundle(null)
-    setWeekPlan(null)
-    setScreen('dashboard')
-    const fresh = createDefaultSettings()
-    setPhase({ kind: 'setup', draft: fresh })
-  }, [setPhase, setSettings, savesRef, setWeekPlan])
 
   // Útvonal-időjárás (K27, SZB-19): az útvonalas igények repülőtereire külön kérés megy, a
   // bázisé a hét adatában van. Új adatletöltés (más `fetchedAt`) vagy hét után minden újra jön.
@@ -397,20 +237,6 @@ export function AppProvider(props: { children: ReactNode }) {
   )
   const trialOpening = useCallback((token: number, studentId: string, key: string) => planner().trial(token, studentId, key), [planner])
 
-  // A gépek és termek listájának változása (ADT-06): az eltűnt vagy új gép jelzést kap.
-  const inventoryChange = useMemo(() => inventoryDiff(bundle, settings), [bundle, settings])
-
-  const rememberInventory = useCallback(
-    async (b: DataBundle, s: Settings) => {
-      const next: Settings = { ...s, lastSeen: lastSeenOf(b, new Date().toISOString()) }
-      await api.saveSettings(next)
-      setSettings(next)
-    },
-    [setSettings],
-  )
-  const acknowledgeInventory = useCallback(async () => {
-    if (bundle && settings) await rememberInventory(bundle, settings)
-  }, [bundle, settings, rememberInventory])
 
   const navigate = useCallback((next: ScreenId, options?: { readonly settingsTab?: string }) => {
     if (leaveGuard.current && !leaveGuard.current()) return
@@ -482,7 +308,7 @@ export function AppProvider(props: { children: ReactNode }) {
         sideRunning.current = false
       }
     },
-    [planner, settingsRef, setSideWatches],
+    [planner, settingsRef, setSideWatches, loadingRef],
   )
 
   // A nyitott hét betöltése után a többi figyelt hét is sorra kerül.
@@ -510,10 +336,10 @@ export function AppProvider(props: { children: ReactNode }) {
     loadDataRef.current = loadData
   }, [loadData])
   // A korláton belül elnyelt visszatérés a korlát lejártakor, a futó letöltés alatti a letöltés végén pótlódik (HJ-033).
-  importRefresher.current ??= createImportRefresher({
+  importRefresherRef.current ??= createImportRefresher({
     minIntervalMs: IMPORT_REFRESH_MIN_MS,
     state: () => {
-      const fetched = bundleWeek.current === weekStartRef.current ? bundleFetchedAtRef.current : undefined
+      const fetched = bundleWeekRef.current === weekStartRef.current ? bundleFetchedAtRef.current : undefined
       if (!settingsRef.current || !fetched || !importSentRef.current || !importOpenRef.current) return 'off'
       return loadingRef.current ? 'busy' : 'ready'
     },
@@ -524,7 +350,7 @@ export function AppProvider(props: { children: ReactNode }) {
   })
   useEffect(() => {
     if (phase.kind !== 'ready') return
-    const importTick = (): void => importRefresher.current?.tick()
+    const importTick = (): void => importRefresherRef.current?.tick()
     const onVisible = (): void => {
       if (document.visibilityState === 'visible') importTick()
     }
@@ -533,14 +359,14 @@ export function AppProvider(props: { children: ReactNode }) {
     return () => {
       window.removeEventListener('focus', importTick)
       document.removeEventListener('visibilitychange', onVisible)
-      importRefresher.current?.dispose()
+      importRefresherRef.current?.dispose()
     }
-  }, [phase.kind])
+  }, [phase.kind, importRefresherRef])
 
   // Óránkénti frissítés, ha az oktató épp nem szerkeszt; az ablak előtérbe kerülésekor is.
   const watchTick = useCallback(() => {
     const s = settingsRef.current
-    const fetched = bundleWeek.current === weekStartRef.current ? bundleFetchedAtRef.current : undefined
+    const fetched = bundleWeekRef.current === weekStartRef.current ? bundleFetchedAtRef.current : undefined
     if (!s || loadingRef.current || !fetched) return
     const idle = document.hidden || screenRef.current === 'dashboard' || screenRef.current === 'recording'
     if (idle && Date.now() - Date.parse(fetched) >= WATCH_REFRESH_MS && weekPlanRef.current && hasWatchable(weekPlanRef.current)) {
@@ -548,7 +374,7 @@ export function AppProvider(props: { children: ReactNode }) {
       return
     }
     void checkOtherWeeks(weekStartRef.current)
-  }, [loadData, checkOtherWeeks, settingsRef])
+  }, [loadData, checkOtherWeeks, settingsRef, bundleWeekRef, loadingRef])
   useEffect(() => {
     if (phase.kind !== 'ready') return
     const id = setInterval(watchTick, 5 * 60_000)
