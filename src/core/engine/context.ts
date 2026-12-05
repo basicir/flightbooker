@@ -597,6 +597,13 @@ export class PlanningContext {
     return `${WEEKDAY_LABELS[p.weekday]} ${String(Math.floor(p.minutes / 60)).padStart(2, '0')}:${String(p.minutes % 60).padStart(2, '0')}`
   }
 
+  /** Két igény sorrendje a feladatsorban (ELS-05): negatív, ha `a` a korábbi; `undefined`, ha nem egy sorban vannak. */
+  sequenceOrder(a: string, b: string): number | undefined {
+    const x = this.#sequenceOf.get(a)
+    const y = this.#sequenceOf.get(b)
+    return x && y && x.members === y.members ? x.index - y.index : undefined
+  }
+
   /** A sorbeli társ ideje: a terv elhelyezése vagy lefoglalt ideje, különben a FlightLogger-foglalása. */
   #sequenceTimes(requestId: string): { readonly startMs: number; readonly endMs: number } | undefined {
     return this.timesOf(requestId) ?? this.#reserved.find((p) => p.request.id === requestId)?.times ?? this.#sequenceBooked.get(requestId)

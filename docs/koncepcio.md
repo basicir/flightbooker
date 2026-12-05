@@ -560,7 +560,7 @@ Dilemma akkor keletkezik, ha a rendszer nem tud felelősen választani. Ilyenkor
 | Fix ütközés | Két fix időpont vagy elmélet ütközik; a döntésig az ajánlott igény áll a helyén | Melyik mozduljon? |
 | Alacsony részvétel | Osztályfoglalásnál a részvétel 90% alá esik | Vállalod a kisebb részvételt? |
 
-Különböző elsőbbségű igények között nincs verseny: a fontosabb kapja a helyet (ELS-02, ELS-03). A „nincs hely” dilemma cserét csak azonos vagy kevésbé fontos igény helyére ajánl. A kiszorult plusz igény rendes „nincs hely” dilemma, ajánlásként halasztással.
+Különböző elsőbbségű igények között nincs verseny: a fontosabb kapja a helyet (ELS-02, ELS-03). Ugyanannak a növendéknek két igénye között sincs verseny-dilemma: a növendékhez kötött szempontok egyformák, ezért küszöb alatti előnynél a feladatsorban korábbi igény kapja a helyet, sor nélkül a nagyobb pontú (ELS-05; a felhasználó döntése: 2026-12-05). A „nincs hely” dilemma cserét csak azonos vagy kevésbé fontos igény helyére ajánl. A kiszorult plusz igény rendes „nincs hely” dilemma, ajánlásként halasztással.
 
 ### 9.2 Egy dilemma felépítése
 

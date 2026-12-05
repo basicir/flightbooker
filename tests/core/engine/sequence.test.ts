@@ -3,7 +3,7 @@ import type { Settings } from '../../../src/core/config/schema'
 import { createSlotExplorer } from '../../../src/core/engine/explore'
 import { plan, type PlanInput } from '../../../src/core/engine/plan'
 import type { BookingRequest, PlanResult } from '../../../src/core/model/planning'
-import { at, baseSettings, baseSnapshot, DAYS, existing, flight, INSTRUCTOR } from '../../fixtures/syntheticWeek'
+import { at, baseSettings, baseSnapshot, DAYS, existing, flight, INSTRUCTOR, weekWeather } from '../../fixtures/syntheticWeek'
 
 /**
  * Feladatsorrend (ELS-05): ugyanannak a növendéknek az automatikus feladatú igényei időben is
@@ -68,5 +68,31 @@ describe('feladatsorrend a motorban (ELS-05)', () => {
     const plusz = auto('plusz', 'L2', { priority: 3 })
     const r = run([kezi, plusz], { sequences: [['kezi', 'plusz']] })
     expect(Date.parse(slotOf(r, 'plusz')!.start)).toBeGreaterThanOrEqual(Date.parse(slotOf(r, 'kezi')!.end))
+  })
+})
+
+describe('verseny ugyanannak a növendéknek két igénye között (HJ-061)', () => {
+  // Csak csütörtök 9–11 repülhető: mindkét igény ugyanarra a helyre pályázna, és máshol sokat veszítene.
+  const narrow = baseSnapshot({ weather: weekWeather((d, h) => !(d === DAYS[3] && h >= 9 && h < 11)) })
+  const competitions = (r: PlanResult) => r.dilemmas.filter((d) => d.type === 'competition')
+
+  it('nincs verseny-dilemma: a motor dönt, a feladatsor sorrendje szerint (ELS-05)', () => {
+    for (const order of [['a', 'b'], ['b', 'a']]) {
+      const r = plan({ snapshot: narrow, settings, requests: [auto('a', 'L1'), auto('b', 'L2')], decisions: [], sequences: [order] })
+      expect(competitions(r)).toEqual([])
+      expect(Date.parse(slotOf(r, order[0]!)!.end)).toBeLessThanOrEqual(Date.parse(slotOf(r, order[1]!)!.start))
+    }
+  })
+
+  it('feladatsor nélkül sincs verseny-dilemma a növendék két igénye között', () => {
+    const r = plan({ snapshot: narrow, settings, requests: [flight('a', 'n1'), flight('b', 'n1')], decisions: [] })
+    expect(competitions(r)).toEqual([])
+  })
+
+  it('két növendék között marad a verseny; pontra egyforma helyzetben ezt mondja, nem „előny 0.0 pont”-ot', () => {
+    const r = plan({ snapshot: narrow, settings, requests: [flight('a', 'n1'), flight('b', 'n2')], decisions: [] })
+    const [d] = competitions(r)
+    expect(d?.summary).toContain('a két lehetőség pontra egyforma')
+    expect(d?.summary).not.toContain('0.0 pont')
   })
 })

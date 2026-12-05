@@ -292,22 +292,26 @@ describe('HJ-008: ha a döntés saját motorpróbája a végleges tervben is meg
 })
 
 describe('a verseny ajánlott helye visszajátszva (TRV-06, 9.3)', () => {
-  /** A verseny ajánlott döntése, és a terv, amelyben ez az egyetlen döntés. */
-  const replayCompetition = (seed: number, requestId: string) => {
-    const input: PlanInput = { ...randomWorld(seed), decisions: [] }
-    const first = plan(input)
-    const d = first.dilemmas.find((x) => x.type === 'competition' && x.requestIds.includes(requestId))
-    const decision = d?.options.find((o) => o.id === d.recommendedOptionId)?.decision
-    const assigned = decision?.kind === 'assign' && decision.requestId === requestId ? decision : undefined
-    return { assigned, replayed: plan({ ...input, decisions: decision ? [decision] : [] }) }
-  }
+  /**
+   * A terv, amelyben egy (a motor saját tervében tiszta) helyre szóló döntés az egyetlen döntés. A helyek a két világ egykori
+   * verseny-dilemmájának ajánlásai; a verseny ugyanannak a növendéknek két igénye között volt, és a HJ-061 óta nem keletkezik,
+   * ezért a döntés rögzített (a visszajátszott terv bemenete ugyanaz, mint a javítás előtt).
+   */
+  const replayAssign = (seed: number, decision: Extract<Decision, { kind: 'assign' }>) => ({
+    assigned: decision,
+    replayed: plan({ ...randomWorld(seed), decisions: [decision] }),
+  })
 
   it('HJ-008: a tiltott időszak utáni hely sem dől meg a saját motorpróba miatt', () => {
     // randomWorld(61): hétfőn 12:00–13:30 tiltott időszak. f12 versenyének ajánlott helye 13:30-kor kezdődik
     // (14:00-s repülés), motorpróba nélkül, mert a gépen reggel a motor f9-e repül. Visszajátszva f9 még nincs a
     // terven, f12 megkapta a motorpróbát, 13:10-kor kezdődött volna, és a tiltott időszak miatt megdőlt.
-    const { assigned, replayed } = replayCompetition(61, 'f12')
-    expect(assigned).toBeDefined()
+    const { assigned, replayed } = replayAssign(61, {
+      kind: 'assign',
+      requestId: 'f12',
+      slot: { start: '2026-11-16T12:30:00.000Z', end: '2026-11-16T14:15:00.000Z', flightStart: '2026-11-16T13:00:00.000Z', flightEnd: '2026-11-16T14:00:00.000Z', resourceId: 'p1' },
+      acceptWarnings: false,
+    })
     expect(replayed.decisionIssues).toEqual([])
     expect(main(replayed.proposals).find((p) => p.requestId === 'f12')?.slot.flightStart).toBe(assigned!.slot.flightStart)
   })
@@ -316,8 +320,12 @@ describe('a verseny ajánlott helye visszajátszva (TRV-06, 9.3)', () => {
     // randomWorld(74): f3 versenyének ajánlott helye péntek reggel (p2). A motor által szerdára tett f1 után a gép
     // kerete szerda délután elfogy, a várható karbantartás csütörtökre kerül, és pénteken a keret újraindul: a hely
     // tiszta. Visszajátszva (1. lépés) f1 még nincs a terven, így maga f3 lépné át a határt.
-    const { assigned, replayed } = replayCompetition(74, 'f3')
-    expect(assigned).toBeDefined()
+    const { replayed } = replayAssign(74, {
+      kind: 'assign',
+      requestId: 'f3',
+      slot: { start: '2026-11-20T07:10:00.000Z', end: '2026-11-20T09:15:00.000Z', flightStart: '2026-11-20T08:00:00.000Z', flightEnd: '2026-11-20T09:00:00.000Z', resourceId: 'p2' },
+      acceptWarnings: false,
+    })
     // Hibásan: „a választott hely már nem szabad (a gépben 1 óra maradna a karbantartásig …). A döntés megdőlt.”
     expect(replayed.decisionIssues).toEqual([])
   })

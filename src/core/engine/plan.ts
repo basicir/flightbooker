@@ -660,6 +660,14 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   }
 
   const sameGroup = (a: BookingRequest, b: BookingRequest): boolean => a.kind === b.kind
+  /** Ugyanaz az egy növendék (repülés, szimulátor): köztük nincs verseny (HJ-061). */
+  const sameStudent = (a: BookingRequest, b: BookingRequest): boolean =>
+    a.kind !== 'theory' && b.kind !== 'theory' && a.studentIds.length === 1 && b.studentIds.length === 1 && a.studentIds[0] === b.studentIds[0]
+  /** A verseny ajánlásának indoka: az előny pontban, vagy ha kerekítve nincs, ezt mondja ki (HJ-061). */
+  const advantageText = (adv: number, kind: BookingRequest['kind']): string => {
+    const points = ((Math.abs(adv) / Math.max(1, weightSum(kind))) * 100).toFixed(1)
+    return points === '0.0' ? 'a két lehetőség pontra egyforma' : `előny ${points} pont`
+  }
   const instructorOverlap = (a: Times, b: Times): boolean => overlaps(a.startMs, a.endMs, b.startMs, b.endMs)
 
   /** Figyelmeztetéses vagy „nincs hely” dilemma egy tiszta hely nélküli igényhez. */
@@ -879,6 +887,17 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
         continue
       }
 
+      // Ugyanannak a növendéknek két igénye között nincs verseny-dilemma (HJ-061): a növendékhez kötött szempontok
+      // egyformák, a sorrendet a feladatsor köti (ELS-05). A küszöb alatti előnynél a sorban korábbi kapja a helyet,
+      // sor nélkül a nagyobb pontú; a döntést a motor hozza (a helyi javítás is mozgathatja).
+      if (sameStudent(R, rival.request)) {
+        const order = ctx.sequenceOrder(R.id, rival.request.id)
+        const winner = order !== undefined ? (order < 0 ? S : rival.at) : adv >= 0 ? S : rival.at
+        commit(winner, 'engine', false)
+        remaining.delete(winner.request.id)
+        continue
+      }
+
       // Dilemma: a súlyozott előny a küszöb alatt
       const dId = `verseny:${R.id}:${rival.request.id}:${S.times.startMs}`
       const winnerIsR = adv >= 0
@@ -891,7 +910,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
         type: 'competition',
         requestIds: [R.id, rival.request.id],
         question: 'Melyik kapja a helyet?',
-        summary: `${req(R.id)} és ${req(rival.request.id)} ugyanarra a helyre pályázik: ${slotLabel(S.times, R)}. Ajánlás: ${req(win.request.id)} (előny ${(Math.abs(adv) / Math.max(1, weightSum(R.kind)) * 100).toFixed(1)} pont).`,
+        summary: `${req(R.id)} és ${req(rival.request.id)} ugyanarra a helyre pályázik: ${slotLabel(S.times, R)}. Ajánlás: ${req(win.request.id)} (${advantageText(adv, R.kind)}).`,
         recommendedOptionId: `${dId}:${win.request.id}`,
         options: [
           option(`${dId}:${R.id}`, `${req(R.id)} kapja: ${slotLabel(S.times, R)}`, optR.pros, optR.cons, `${req(rival.request.id)} a következő legjobb helyre kerül.`, {
