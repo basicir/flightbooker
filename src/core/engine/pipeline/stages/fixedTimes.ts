@@ -25,9 +25,9 @@ export function resolveFixedConflicts(env: PlanEnv, state: PlanState): void {
       const id = `fix:${a.id}:${b.id}`
       // Érvek a két igény saját fix helyén (9.2): melyik a jobb hely, és miért.
       const atFixed = (r: BookingRequest): Evaluation | undefined => {
-        const resource = ctx.resourcesFor(r)[0]
+        const resource = ctx.catalog.resourcesFor(r)[0]
         if (!resource) return undefined
-        return ctx.evaluate(r, ctx.timesAt(r, ctx.anchorsFor(r)[0]!, resource.resourceId, resource.classroomId), 'forced')
+        return ctx.evaluate(r, ctx.timesAt(r, ctx.calendar.anchorsFor(r)[0]!, resource.resourceId, resource.classroomId), 'forced')
       }
       const ea = atFixed(a)
       const eb = atFixed(b)

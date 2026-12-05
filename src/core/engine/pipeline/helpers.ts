@@ -264,7 +264,7 @@ export function explainNoSlot(
   env: PlanEnv,
   request: BookingRequest,
 ): { text: string; closest?: { times: Times; codes: readonly HardCode[]; details: readonly string[] }; blockers?: ReadonlyArray<{ code: HardCode; count: number }>; closestText?: string } {
-  const d = env.ctx.diagnoseNoSlot(request)
+  const d = env.ctx.slots.diagnoseNoSlot(request)
   if (d.kind === 'noResource') {
     if (request.kind === 'theory') return { text: `Nincs olyan terem, amelybe ${theoryHeadcount(request)} fő (a növendékek és az oktató) befér.` }
     if (request.kind === 'simulator') return { text: 'Nincs aktív szimulátor a flottában.' }
@@ -294,7 +294,7 @@ export function fixedSpan(env: PlanEnv, r: BookingRequest): [number, number] {
   let dur = r.durations.briefing + r.durations.main + r.durations.debriefing
   if (r.kind === 'flight') {
     const flightStart = s + r.durations.briefing * MINUTE_MS
-    const runUps = ctx.resourcesFor(r).map((x) => (x.resourceId && ctx.isFirstFlightOfDay(x.resourceId, flightStart, r.id) ? ctx.resource(x.resourceId).engineRunUpMinutes : 0))
+    const runUps = ctx.catalog.resourcesFor(r).map((x) => (x.resourceId && ctx.occupancy.isFirstFlightOfDay(x.resourceId, flightStart, r.id) ? ctx.catalog.resource(x.resourceId).engineRunUpMinutes : 0))
     if (runUps.length > 0) dur += Math.min(...runUps)
   }
   return [s, s + dur * MINUTE_MS]
@@ -306,7 +306,7 @@ export function fixedSpan(env: PlanEnv, r: BookingRequest): [number, number] {
  */
 export function placeTeam(env: PlanEnv, team: ActiveTeam, layout: TeamLayout): { evaluations: Evaluation[]; planClash: boolean; hard: boolean; approval: boolean } {
   const { ctx } = env
-  for (const m of team.members) ctx.place({ request: m, times: layout.times.get(m.id)!, standby: false })
+  for (const m of team.members) ctx.occupancy.place({ request: m, times: layout.times.get(m.id)!, standby: false })
   const evaluations = team.members.map((m) => ctx.reevaluate(m.id)!)
   return {
     evaluations,
@@ -317,7 +317,7 @@ export function placeTeam(env: PlanEnv, team: ActiveTeam, layout: TeamLayout): {
 }
 
 export function unplaceTeam(env: PlanEnv, team: ActiveTeam): void {
-  for (const m of team.members) env.ctx.unplace(m.id)
+  for (const m of team.members) env.ctx.occupancy.unplace(m.id)
 }
 
 /**
@@ -325,7 +325,7 @@ export function unplaceTeam(env: PlanEnv, team: ActiveTeam): void {
  * a kézi döntéseké mindig a végleges terv mellett (a motorpróbájuk közben dőlt el).
  */
 export function finalEvaluation(env: PlanEnv, id: string, p: Placed): Evaluation {
-  const times = env.ctx.timesOf(id)
+  const times = env.ctx.occupancy.timesOf(id)
   if (!times || (p.decidedBy === 'engine' && sameTimes(times, p.evaluation.times))) return p.evaluation
   return env.ctx.reevaluate(id) ?? p.evaluation
 }

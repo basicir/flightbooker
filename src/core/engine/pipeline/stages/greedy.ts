@@ -14,18 +14,18 @@ export function evaluateAll(env: PlanEnv, state: PlanState, request: BookingRequ
   const { ctx } = env
   const { avoided, anchorCache, resourceCache } = state
   let anchors = anchorCache.get(request.id)
-  if (!anchors) anchorCache.set(request.id, (anchors = ctx.anchorsFor(request)))
+  if (!anchors) anchorCache.set(request.id, (anchors = ctx.calendar.anchorsFor(request)))
   let resources = resourceCache.get(request.id)
-  if (!resources) resourceCache.set(request.id, (resources = ctx.resourcesFor(request)))
+  if (!resources) resourceCache.set(request.id, (resources = ctx.catalog.resourcesFor(request)))
   const avoid = avoided.get(request.id) ?? []
   const result: Evaluation[] = []
   for (const r of resources) {
-    const extra = r.resourceId ? ctx.gapAnchorsFor(request, r.resourceId) : []
+    const extra = r.resourceId ? ctx.slots.gapAnchorsFor(request, r.resourceId) : []
     const list = extra.length > 0 ? [...new Set([...anchors, ...extra])].sort((a, b) => a - b) : anchors
     for (const anchor of list) {
       const times = ctx.timesAt(request, anchor, r.resourceId, r.classroomId)
       if (avoid.some((a) => a.startMs === times.startMs && a.resourceId === times.resourceId && a.classroomId === times.classroomId)) continue
-      const e = ctx.evaluateCandidate(request, times)
+      const e = ctx.candidates.evaluate(request, times)
       if (e) result.push(e)
     }
   }
@@ -50,7 +50,7 @@ export function placeGreedy(env: PlanEnv, state: PlanState, remaining: Set<strin
       const clean = all.filter((e) => !e.needsApproval)
       const warning = all.filter((e) => e.needsApproval)
       const alternatives = alternativesCount(clean)
-      for (const e of all) ctx.setScarcity(e, scarcityOf(alternatives))
+      for (const e of all) ctx.evaluator.setScarcity(e, scarcityOf(alternatives))
       const best = bestOf(request, clean)
       evaluated.set(id, { clean, warning, alternatives, ...(best ? { best } : {}) })
     }
@@ -131,7 +131,7 @@ export function placeGreedy(env: PlanEnv, state: PlanState, remaining: Set<strin
     // egyformák, a sorrendet a feladatsor köti (ELS-05). A küszöb alatti előnynél a sorban korábbi kapja a helyet,
     // sor nélkül a nagyobb pontú; a döntést a motor hozza (a helyi javítás is mozgathatja).
     if (sameStudent(R, rival.request)) {
-      const order = ctx.sequenceOrder(R.id, rival.request.id)
+      const order = ctx.occupancy.sequenceOrder(R.id, rival.request.id)
       const winner = order !== undefined ? (order < 0 ? S : rival.at) : adv >= 0 ? S : rival.at
       commit(env, state, winner, 'engine', false)
       remaining.delete(winner.request.id)

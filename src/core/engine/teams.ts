@@ -174,8 +174,8 @@ export function layoutTeam(ctx: PlanningContext, team: ActiveTeam, startMs: numb
     const res = resources[i]
     const pair = last !== undefined && last.pairable && res !== undefined && last.resourceId === res && m.lectureId !== undefined
     let gap = 0
-    if (last !== undefined) gap = pair ? swap : last.resourceId !== undefined && last.resourceId === res ? Math.max(swap, ctx.resource(res).turnaroundMinutes * MINUTE_MS) : swap
-    if (m.kind === 'flight' && res !== undefined && !used.has(res) && ctx.isFirstFlightOfDay(res, t + gap, m.id)) gap = Math.max(gap, ctx.resource(res).engineRunUpMinutes * MINUTE_MS)
+    if (last !== undefined) gap = pair ? swap : last.resourceId !== undefined && last.resourceId === res ? Math.max(swap, ctx.catalog.resource(res).turnaroundMinutes * MINUTE_MS) : swap
+    if (m.kind === 'flight' && res !== undefined && !used.has(res) && ctx.occupancy.isFirstFlightOfDay(res, t + gap, m.id)) gap = Math.max(gap, ctx.catalog.resource(res).engineRunUpMinutes * MINUTE_MS)
     const fs = t + gap
     const fe = fs + m.durations.main * MINUTE_MS
     if (pair && last) {
@@ -214,7 +214,7 @@ export function teamUnits(layout: TeamLayout): TeamUnit[] {
  * rögzített egység gépe kerül előre.
  */
 export function resourceVariants(ctx: PlanningContext, team: ActiveTeam, extra: ReadonlyArray<string | undefined> = []): Array<Array<string | undefined>> {
-  const allowed = team.members.map((m) => ctx.resourcesFor(m).map((r) => r.resourceId).filter((id): id is string => id !== undefined))
+  const allowed = team.members.map((m) => ctx.catalog.resourcesFor(m).map((r) => r.resourceId).filter((id): id is string => id !== undefined))
   const counts = new Map<string, number>()
   for (const list of allowed) for (const id of list) counts.set(id, (counts.get(id) ?? 0) + 1)
   const lastRecorded = [...team.recorded].reverse().find((r) => r.slot.resourceId)?.slot.resourceId
@@ -258,12 +258,12 @@ export function teamStarts(ctx: PlanningContext, team: ActiveTeam, swapMinutes: 
   const starts: number[] = []
   for (const date of ctx.weekDays) {
     if (date < ctx.today) continue
-    const window = ctx.windowFor(date)
+    const window = ctx.calendar.windowFor(date)
     if (!window) continue
     const minutes = new Set<number>()
     const first = Math.ceil(window.start / ctx.stepMinutes) * ctx.stepMinutes
     for (let m = first; m + minimal <= window.end; m += ctx.stepMinutes) minutes.add(m)
-    const dusk = night ? ctx.duskOf(date) : undefined
+    const dusk = night ? ctx.calendar.duskOf(date) : undefined
     if (dusk !== undefined) {
       const m = Math.ceil((dusk - localToMs(date, 0, ctx.tz)) / MINUTE_MS / 5) * 5 - team.briefing
       if (m >= window.start && m + minimal <= window.end) minutes.add(m)
@@ -280,7 +280,7 @@ export function teamStarts(ctx: PlanningContext, team: ActiveTeam, swapMinutes: 
 export function evaluateLayout(ctx: PlanningContext, team: ActiveTeam, layout: TeamLayout, resources: ReadonlyArray<string | undefined>): TeamCandidate | undefined {
   const evaluations: Evaluation[] = []
   for (const m of team.members) {
-    const e = ctx.evaluateCandidate(m, layout.times.get(m.id)!)
+    const e = ctx.candidates.evaluate(m, layout.times.get(m.id)!)
     if (!e) return undefined
     evaluations.push(e)
   }

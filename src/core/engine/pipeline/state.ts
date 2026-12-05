@@ -123,7 +123,7 @@ export function commit(
   extra: { recorded?: boolean; decision?: number; pairedRequestId?: string } = {},
 ): void {
   const paired = extra.pairedRequestId !== undefined ? { pairedRequestId: extra.pairedRequestId } : {}
-  env.ctx.place({ request: e.request, times: e.times, standby, keep: keepFor(e.request, decidedBy), ...paired })
+  env.ctx.occupancy.place({ request: e.request, times: e.times, standby, keep: keepFor(e.request, decidedBy), ...paired })
   places(state).placed.set(e.request.id, { evaluation: e, decidedBy, standby, ...(dilemmaId ? { dilemmaId } : {}), ...(extra.recorded ? { recorded: true } : {}), ...paired })
   note(state, {
     event: extra.recorded ? 'locked' : 'placed',

@@ -25,9 +25,9 @@ export function applyDecisions(env: PlanEnv, state: PlanState): void {
         if (placed.has(request.id)) {
           const later = acceptedLater.findIndex((x) => x.request.id === request.id)
           if (later >= 0) {
-            ctx.release(request.id)
+            ctx.occupancy.release(request.id)
             acceptedLater.splice(later, 1)
-          } else ctx.unplace(request.id)
+          } else ctx.occupancy.unplace(request.id)
           withdraw(state, request.id, index)
         }
         defer(state, request.id, index)
@@ -83,7 +83,7 @@ export function applyDecisions(env: PlanEnv, state: PlanState): void {
           return
         }
         // A kézi döntés a repülés kezdetét rögzíti; a foglalás kezdete a motorpróbával igazodik (H12).
-        const times = ctx.withRunUp(request, ctx.timesOfDecision(request, d.slot))
+        const times = ctx.occupancy.withRunUp(request, ctx.timesOfDecision(request, d.slot))
         // Elmúlt helyre a vállalt figyelmeztetés sem tesz: ami nem került a FlightLoggerbe, az
         // nem történt meg, a motor újra sorra veszi.
         if (times.startMs < ctx.nowMs) return
@@ -99,7 +99,7 @@ export function applyDecisions(env: PlanEnv, state: PlanState): void {
         if (d.acceptWarnings) {
           // Valódi repülés: a mohó kör alatt is beszámít a gép keretébe (HJ-005) és – a vállalt limitek kivételével – a
           // limitekbe (HJ-012).
-          ctx.reserve({ request, times, standby: false }, { counted: true, ...(d.acceptedLimits ? { acceptedLimits: d.acceptedLimits } : {}) })
+          ctx.occupancy.reserve({ request, times, standby: false }, { counted: true, ...(d.acceptedLimits ? { acceptedLimits: d.acceptedLimits } : {}) })
           acceptedLater.push({ index, decision: d, request })
           holdAccepted(state, e, index)
           if (ownRunUp) provisional.set(request.id, { index, accepted: true, runUp: true, budget: false })
@@ -130,8 +130,8 @@ export function placeAcceptedLater(env: PlanEnv, state: PlanState): void {
   const { ctx } = env
   const { comments, acceptedLater } = state
   for (const { index, decision, request } of acceptedLater) {
-    ctx.release(request.id)
-    const e = ctx.evaluate(request, ctx.withRunUp(request, ctx.timesOfDecision(request, decision.slot)), 'forced')!
+    ctx.occupancy.release(request.id)
+    const e = ctx.evaluate(request, ctx.occupancy.withRunUp(request, ctx.timesOfDecision(request, decision.slot)), 'forced')!
     commit(env, state, e, decision.auto ? 'autoResolved' : 'instructor', false, undefined, { decision: index })
     if (decision.comment) comments.set(request.id, decision.comment)
   }

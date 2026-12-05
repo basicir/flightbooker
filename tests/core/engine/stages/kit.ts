@@ -64,7 +64,7 @@ export function violations({ env, state }: Run, final = false): string[] {
 
 /** Az elhelyezett igény helye a kontextusban (a motorpróbával igazodott idővel). */
 export function slotOf({ env }: Run, id: string): Slot | undefined {
-  const times = env.ctx.timesOf(id)
+  const times = env.ctx.occupancy.timesOf(id)
   return times ? env.ctx.slotOf(times, env.byId.get(id)!) : undefined
 }
 

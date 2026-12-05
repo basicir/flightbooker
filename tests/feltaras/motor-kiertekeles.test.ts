@@ -31,7 +31,7 @@ function settingsWithHours(hours: number, extra: Partial<Settings['aircraftHours
 
 const placeAt = (ctx: PlanningContext, request: BookingRequest, date: string, hhmm: string, resourceId = 'p1'): Times => {
   const times = ctx.timesAt(request, ms(date, hhmm), resourceId, undefined)
-  ctx.place({ request, times, standby: false })
+  ctx.occupancy.place({ request, times, standby: false })
   return times
 }
 
@@ -63,7 +63,7 @@ describe('gépóra-keret és a gép kiesése operációs foglalással (SZB-06, 7
 
   it('HJ-004: repülés nélkül nincs várható karbantartás, a kiesés nem „fogyasztja el” a keretet', () => {
     const ctx = new PlanningContext(baseSnapshot({ bookings: [outage] }), settingsWithHours(30), [])
-    expect(ctx.maintenanceOutlook('p1')?.projection.window).toBeUndefined()
+    expect(ctx.budget.maintenanceOutlook('p1')?.projection.window).toBeUndefined()
   })
 })
 
@@ -186,10 +186,10 @@ describe('rendben: intervallumhatárok, motorpróba, DST', () => {
     const f2 = flight('f2', 'n2')
     const c = new PlanningContext(baseSnapshot(), settingsWithHours(40), [f1, f2])
     placeAt(c, f1, TUE, '13:00')
-    expect(c.timesOf('f1')!.startMs).toBe(ms(TUE, '12:10'))
+    expect(c.occupancy.timesOf('f1')!.startMs).toBe(ms(TUE, '12:10'))
     placeAt(c, f2, TUE, '09:00')
-    expect(c.timesOf('f2')!.startMs).toBe(ms(TUE, '08:10'))
-    expect(c.timesOf('f1')!.startMs).toBe(ms(TUE, '12:30'))
+    expect(c.occupancy.timesOf('f2')!.startMs).toBe(ms(TUE, '08:10'))
+    expect(c.occupancy.timesOf('f1')!.startMs).toBe(ms(TUE, '12:30'))
   })
 
   it('a keret pontosan a tervezhető határig fér; a negatív keret minden repülést kizár', () => {
@@ -205,9 +205,9 @@ describe('rendben: intervallumhatárok, motorpróba, DST', () => {
     const c = new PlanningContext(baseSnapshot(), settingsWithHours(3), [f1, f2, f3])
     const compare = (): void => {
       for (const resourceId of ['p1', 'p2']) {
-        for (const anchor of c.anchorsFor(f1).filter((a) => localParts(a, TZ).date <= WED)) {
+        for (const anchor of c.calendar.anchorsFor(f1).filter((a) => localParts(a, TZ).date <= WED)) {
           const times = c.timesAt(f1, anchor, resourceId, undefined)
-          const cached = c.evaluateCandidate(f1, times)
+          const cached = c.candidates.evaluate(f1, times)
           const fresh = c.evaluate(f1, times, 'normal')
           expect(cached?.weighted.score, `${resourceId} ${toIso(anchor)}`).toBe(fresh?.weighted.score)
           expect(cached?.warnings.length).toBe(fresh?.warnings.length)
@@ -217,9 +217,9 @@ describe('rendben: intervallumhatárok, motorpróba, DST', () => {
     compare()
     placeAt(c, f2, TUE, '09:00')
     compare()
-    c.reserve({ request: f3, times: c.timesAt(f3, ms(MON, '13:00'), 'p2', undefined), standby: false })
+    c.occupancy.reserve({ request: f3, times: c.timesAt(f3, ms(MON, '13:00'), 'p2', undefined), standby: false })
     compare()
-    c.unplace('f2')
+    c.occupancy.unplace('f2')
     compare()
   })
 
@@ -238,11 +238,11 @@ describe('rendben: intervallumhatárok, motorpróba, DST', () => {
       })
       const f1 = flight('f1', 'n1')
       const c = new PlanningContext(snapshot, settings, [f1])
-      const sundayAnchors = c.anchorsFor(f1).filter((a) => localParts(a, TZ).date === sunday)
+      const sundayAnchors = c.calendar.anchorsFor(f1).filter((a) => localParts(a, TZ).date === sunday)
       expect(localParts(sundayAnchors[0]!, TZ).minutes).toBe(8 * 60 + 30)
       expect(localParts(sundayAnchors.at(-1)!, TZ).minutes).toBe(14 * 60 + 30)
       // Az egész napos foglalás a 23, illetve 25 órás napon pontosan a nap hossza.
-      expect(c.instructorHoursOn(sunday)).toBe(label.startsWith('március') ? 23 : 25)
+      expect(c.occupancy.instructorHoursOn(sunday)).toBe(label.startsWith('március') ? 23 : 25)
       const e = c.evaluate(f1, c.timesAt(f1, localToMs(sunday, 10 * 60, TZ), 'p1', undefined), 'forced')!
       expect(e.hardCodes).not.toContain('window')
       expect((e.times.endMs - e.times.startMs) / HOUR).toBeCloseTo((30 + 20 + 60 + 15) / 60)

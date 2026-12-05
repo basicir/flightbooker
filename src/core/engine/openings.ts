@@ -159,7 +159,7 @@ export function findOpenings(o: OpeningsInput): StudentOpenings[] {
   ctx.setSequences(sequences, result.recordedInFlightLogger)
   for (const p of result.proposals) {
     const r = byId.get(p.requestId)
-    if (r) ctx.place({ request: r, times: ctx.timesOfSlot(p.slot), standby: p.standby, ...(p.pairedRequestId ? { pairedRequestId: p.pairedRequestId } : {}) })
+    if (r) ctx.occupancy.place({ request: r, times: ctx.timesOfSlot(p.slot), standby: p.standby, ...(p.pairedRequestId ? { pairedRequestId: p.pairedRequestId } : {}) })
   }
   const inSequence = new Set(sequences.flat())
 
@@ -177,13 +177,13 @@ export function findOpenings(o: OpeningsInput): StudentOpenings[] {
     const known = cache.get(key)
     if (known !== undefined) return known ?? undefined
     let best: { evaluation: Evaluation; weather?: WatchWeather } | undefined
-    const anchors = ctx.anchorsFor(request)
-    for (const r of ctx.resourcesFor(request)) {
-      const list = r.resourceId ? [...new Set([...anchors, ...ctx.gapAnchorsFor(request, r.resourceId)])] : anchors
+    const anchors = ctx.calendar.anchorsFor(request)
+    for (const r of ctx.catalog.resourcesFor(request)) {
+      const list = r.resourceId ? [...new Set([...anchors, ...ctx.slots.gapAnchorsFor(request, r.resourceId)])] : anchors
       for (const anchor of list) {
         const times = ctx.timesAt(request, anchor, r.resourceId, r.classroomId)
         if (times.startMs < fromMs || times.startMs >= untilMs) continue
-        const e = ctx.evaluateCandidate(request, times)
+        const e = ctx.candidates.evaluate(request, times)
         if (!e || e.needsApproval) continue
         const weather = weatherOf(e)
         if (!weatherFits(request, weather)) continue

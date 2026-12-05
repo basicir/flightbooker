@@ -18,26 +18,26 @@ export function repairLocally(env: PlanEnv, state: PlanState, members: ReadonlyS
     if (!members.has(id)) continue
     if (p.decidedBy !== 'engine' || p.dilemmaId || p.standby || teamOf.has(id)) continue
     const request = p.evaluation.request
-    const original = ctx.timesOf(id) ?? p.evaluation.times
-    const before = new Map(ctx.placements.filter((x) => !x.standby).map((x) => [x.request.id, x.times]))
-    ctx.unplace(id)
+    const original = ctx.occupancy.timesOf(id) ?? p.evaluation.times
+    const before = new Map(ctx.occupancy.placements.filter((x) => !x.standby).map((x) => [x.request.id, x.times]))
+    ctx.occupancy.unplace(id)
     const options = evaluateAll(env, state, request).filter((e) => !e.needsApproval)
     const scarcity = scarcityOf(alternativesCount(options))
-    for (const e of options) ctx.setScarcity(e, scarcity)
+    for (const e of options) ctx.evaluator.setScarcity(e, scarcity)
     const same = (e: Evaluation): boolean =>
       e.times.flightStartMs === original.flightStartMs && e.times.resourceId === original.resourceId && e.times.classroomId === original.classroomId
     const current = options.find(same)
     const best = bestOf(request, options)
     const next = best && (!current || best.weighted.weightedSum > current.weighted.weightedSum + 1) ? best : current
     if (!next || same(next)) {
-      ctx.place({ request, times: original, standby: false, keep: keepFor(request, 'engine') })
+      ctx.occupancy.place({ request, times: original, standby: false, keep: keepFor(request, 'engine') })
       continue
     }
-    ctx.place({ request, times: next.times, standby: false, keep: keepFor(request, 'engine') })
+    ctx.occupancy.place({ request, times: next.times, standby: false, keep: keepFor(request, 'engine') })
     // Az áthelyezés előtti állapothoz képest bővült elhelyezések (a kivételnél és a
     // visszatételnél is bővülhet egy szomszéd motorpróbája).
     const grown = new Set(
-      ctx.placements
+      ctx.occupancy.placements
         .filter((x) => !x.standby && x.request.id !== id)
         .filter((x) => {
           const b = before.get(x.request.id)
@@ -46,8 +46,8 @@ export function repairLocally(env: PlanEnv, state: PlanState, members: ReadonlyS
         .map((x) => x.request.id),
     )
     if (!stillClean(env, state, grown, id)) {
-      ctx.unplace(id)
-      ctx.place({ request, times: original, standby: false, keep: keepFor(request, 'engine') })
+      ctx.occupancy.unplace(id)
+      ctx.occupancy.place({ request, times: original, standby: false, keep: keepFor(request, 'engine') })
       continue
     }
     movePlaced(state, id, { ...p, evaluation: next })

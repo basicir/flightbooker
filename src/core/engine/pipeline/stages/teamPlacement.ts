@@ -17,7 +17,7 @@ export function placeTeamsOf(env: PlanEnv, state: PlanState, tier: number, first
   if (first) {
     for (const r of fixedReserved) {
       const [s, e] = fixedSpan(env, r)
-      ctx.reserve({ request: r, times: { startMs: s, endMs: e, flightStartMs: s, flightEndMs: e, resourceId: undefined, classroomId: undefined }, standby: false })
+      ctx.occupancy.reserve({ request: r, times: { startMs: s, endMs: e, flightStartMs: s, flightEndMs: e, resourceId: undefined, classroomId: undefined }, standby: false })
     }
   }
   const teamOrder = teamSetup.teams.filter((t) => teamTier(t) === tier).sort((a, b) => b.members.length - a.members.length || a.id.localeCompare(b.id))
@@ -43,7 +43,7 @@ export function placeTeamsOf(env: PlanEnv, state: PlanState, tier: number, first
     for (const m of team.members) blockedFromLoop.add(m.id)
     teamDilemma(env, state, team, [...candidates.filter((c) => !c.clean), ...together])
   }
-  if (first) for (const r of fixedReserved) ctx.release(r.id)
+  if (first) for (const r of fixedReserved) ctx.occupancy.release(r.id)
 }
 
 /**

@@ -45,8 +45,8 @@ describe('4. standby döntések (applyStandbyDecisions, SZB-15, HJ-072)', () => 
     expect(run.state.unplaced).toEqual([])
     applyStandbyDecisions(run.env, run.state)
     expect(run.state.placed.get('th')).toMatchObject({ standby: true, pairedRequestId: 'f', decidedBy: 'instructor' })
-    const sb = run.env.ctx.placements.filter((p) => p.request.id === 'th')
-    expect(sb.map((p) => [p.standby, p.pairedRequestId, p.times.startMs])).toEqual([[true, 'f', run.env.ctx.timesOf('f')!.startMs]])
+    const sb = run.env.ctx.occupancy.placements.filter((p) => p.request.id === 'th')
+    expect(sb.map((p) => [p.standby, p.pairedRequestId, p.times.startMs])).toEqual([[true, 'f', run.env.ctx.occupancy.timesOf('f')!.startMs]])
     expect(run.state.comments.get('th')).toBe('STANDBY – rossz idő esetén elmélet')
     expect(run.state.issues).toEqual([])
     expect(violations(run, true)).toEqual([])
@@ -83,7 +83,7 @@ describe('4. standby döntések (applyStandbyDecisions, SZB-15, HJ-072)', () => 
     applyStandbyDecisions(run.env, run.state)
     expect(run.state.issues).toEqual([{ decisionIndex: 1, message: expect.stringContaining('nem érvényes') }])
     expect(run.state.placed.get('th')).toMatchObject({ standby: false, decidedBy: 'engine' })
-    expect(run.env.ctx.placements.filter((p) => p.standby)).toEqual([])
+    expect(run.env.ctx.occupancy.placements.filter((p) => p.standby)).toEqual([])
   })
 
   it('elméletenként a legutóbbi standby döntés számít', () => {
@@ -94,7 +94,7 @@ describe('4. standby döntések (applyStandbyDecisions, SZB-15, HJ-072)', () => 
     before(run, 'standby')
     applyStandbyDecisions(run.env, run.state)
     expect(run.state.placed.get('th')).toMatchObject({ standby: true, pairedRequestId: 'g' })
-    expect(run.state.placed.get('th')!.evaluation.times.startMs).toBe(run.env.ctx.timesOf('g')!.startMs)
+    expect(run.state.placed.get('th')!.evaluation.times.startMs).toBe(run.env.ctx.occupancy.timesOf('g')!.startMs)
     expect(run.state.issues).toEqual([])
   })
 })
@@ -132,7 +132,7 @@ describe('4. standby lehetőség zsúfolt héten (offerStandbys, SZB-15, HJ-072)
     offerStandbys(run.env, run.state)
     expect(run.state.placed.get('f')).toMatchObject({ decidedBy: 'engine' })
     const option = noSlotOf(run, 'th').options.find((o) => o.decision.kind === 'standby')!
-    const fSlot = run.env.ctx.slotOf(run.env.ctx.timesOf('f')!, run.env.byId.get('f')!)
+    const fSlot = run.env.ctx.slotOf(run.env.ctx.occupancy.timesOf('f')!, run.env.byId.get('f')!)
     expect(option.also).toEqual([{ kind: 'assign', requestId: 'f', slot: fSlot, acceptWarnings: false }])
 
     const decided = setup({ settings: thursdayOnly(), requests: [flight('f', 'n1'), theory('th', ['n2'])], decisions: [option.decision, ...option.also!] })
@@ -158,7 +158,7 @@ describe('4. standby lehetőség zsúfolt héten (offerStandbys, SZB-15, HJ-072)
     expect(decided.state.issues).toEqual([])
     expect(decided.state.placed.get('f')).toMatchObject({ standby: false, decidedBy: 'instructor' })
     expect(decided.state.placed.get('th')).toMatchObject({ standby: true, pairedRequestId: 'f' })
-    expect(decided.state.placed.get('th')!.evaluation.times.startMs).toBe(decided.env.ctx.timesOf('f')!.startMs)
+    expect(decided.state.placed.get('th')!.evaluation.times.startMs).toBe(decided.env.ctx.occupancy.timesOf('f')!.startMs)
   })
 
   it('a fix időpontú elmélet nem kap standby lehetőséget: az ideje adott', () => {

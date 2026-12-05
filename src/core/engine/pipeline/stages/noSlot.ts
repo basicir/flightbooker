@@ -56,10 +56,10 @@ export function noCleanSlot(env: PlanEnv, state: PlanState, id: string, warningL
     const o = other.evaluation
     if (other.decidedBy !== 'engine' || other.standby || other.dilemmaId || o.request.kind !== request.kind || teamOf.has(o.request.id)) continue
     if (priorityOf(env, o.request) < priorityOf(env, request)) continue
-    const oTimes = ctx.timesOf(o.request.id) ?? o.times
-    ctx.unplace(o.request.id)
+    const oTimes = ctx.occupancy.timesOf(o.request.id) ?? o.times
+    ctx.occupancy.unplace(o.request.id)
     const own = ctx.evaluate(request, ctx.timesAt(request, oTimes.flightStartMs, oTimes.resourceId, oTimes.classroomId), 'normal')
-    ctx.place({ request: o.request, times: oTimes, standby: false, keep: keepFor(o.request, 'engine') })
+    ctx.occupancy.place({ request: o.request, times: oTimes, standby: false, keep: keepFor(o.request, 'engine') })
     if (own && !own.needsApproval) swaps.push({ own, other })
   }
   swaps.sort((a, b) => a.other.evaluation.weighted.weightedSum - b.other.evaluation.weighted.weightedSum || a.other.evaluation.request.id.localeCompare(b.other.evaluation.request.id))

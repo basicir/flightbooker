@@ -149,7 +149,7 @@ describe('helyi javítás és ismétlő kör (repairLocally, retryUnplaced)', ()
     repairLocally(run.env, run.state, new Set(['a']))
     const moved = run.state.placed.get('a')!.evaluation
     expect(moved.weighted.weightedSum).toBeGreaterThan(worst + 1)
-    expect(run.env.ctx.timesOf('a')?.flightStartMs).toBe(moved.times.flightStartMs)
+    expect(run.env.ctx.occupancy.timesOf('a')?.flightStartMs).toBe(moved.times.flightStartMs)
     expect(violations(run, true)).toEqual([])
   })
 
@@ -171,7 +171,7 @@ describe('helyi javítás és ismétlő kör (repairLocally, retryUnplaced)', ()
       before(run, 'tiers')
       placeGreedy(run.env, run.state, new Set(['a']))
       noCleanSlot(run.env, run.state, 'b', [])
-      run.env.ctx.unplace('a')
+      run.env.ctx.occupancy.unplace('a')
       withdraw(run.state, 'a')
       return run
     }

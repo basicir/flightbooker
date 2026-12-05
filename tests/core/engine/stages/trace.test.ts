@@ -100,7 +100,7 @@ describe('a lépésnapló bejegyzései', () => {
     before(run, 'tiers')
     placeGreedy(run.env, run.state, new Set(['a']))
     noCleanSlot(run.env, run.state, 'b', [])
-    run.env.ctx.unplace('a')
+    run.env.ctx.occupancy.unplace('a')
     withdraw(run.state, 'a')
     retryUnplaced(run.env, run.state, new Set(['b']))
     endStage('tiers', run.env, run.state)

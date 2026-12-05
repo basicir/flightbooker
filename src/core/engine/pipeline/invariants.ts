@@ -120,7 +120,7 @@ export function invariantViolations(env: PlanEnv, state: PlanState, final: boole
   }
 
   const inContext = new Map<string, { count: number; standby: boolean }>()
-  for (const p of env.ctx.placements) inContext.set(p.request.id, { count: (inContext.get(p.request.id)?.count ?? 0) + 1, standby: p.standby })
+  for (const p of env.ctx.occupancy.placements) inContext.set(p.request.id, { count: (inContext.get(p.request.id)?.count ?? 0) + 1, standby: p.standby })
   const held = new Set(state.acceptedLater.map((x) => x.request.id))
   for (const id of new Set([...state.placed.keys(), ...inContext.keys()])) {
     const c = inContext.get(id)

@@ -72,7 +72,7 @@ function flightOf(env: PlanEnv, state: PlanState, flightId: string): PairFlight 
   if (byId.get(flightId)?.kind !== 'flight') return undefined
   const p = state.placed.get(flightId)
   if (p) {
-    const times = p.standby ? undefined : ctx.timesOf(flightId)
+    const times = p.standby ? undefined : ctx.occupancy.timesOf(flightId)
     return times ? { id: flightId, times, refs: [flightId] } : undefined
   }
   const booked = state.recordedInFlightLogger.find((r) => r.requestId === flightId)
@@ -96,7 +96,7 @@ function pairFlights(env: PlanEnv, state: PlanState): PairFlight[] {
  */
 function tryStandby(env: PlanEnv, state: PlanState, theory: BookingRequest, flight: PairFlight, preferredRoom: string | undefined): Evaluation | undefined {
   const { ctx } = env
-  const rooms = ctx.resourcesFor(theory).map((r) => r.classroomId!)
+  const rooms = ctx.catalog.resourcesFor(theory).map((r) => r.classroomId!)
   const ordered = preferredRoom && rooms.includes(preferredRoom) ? [preferredRoom, ...rooms.filter((r) => r !== preferredRoom)] : rooms
   const ignoreRefs = new Set([...flight.refs, theory.id])
   for (const room of ordered) {
@@ -146,14 +146,14 @@ function flightOption(env: PlanEnv, state: PlanState, flight: BookingRequest, di
   const avoid = state.avoided.get(flight.id) ?? []
   const theories = [...state.placed.values()]
     .filter((p) => p.evaluation.request.kind === 'theory' && p.decidedBy === 'engine' && !p.standby && !p.recorded && !p.dilemmaId && p.evaluation.request.timing?.kind !== 'fixed')
-    .map((p) => ({ request: p.evaluation.request, times: ctx.timesOf(p.evaluation.request.id) ?? p.evaluation.times }))
+    .map((p) => ({ request: p.evaluation.request, times: ctx.occupancy.timesOf(p.evaluation.request.id) ?? p.evaluation.times }))
     .sort((a, b) => a.times.startMs - b.times.startMs || a.request.id.localeCompare(b.request.id))
   let best: { theory: BookingRequest; flight: Evaluation; standby: Evaluation } | undefined
   for (const t of theories) {
-    for (const r of ctx.resourcesFor(flight)) {
+    for (const r of ctx.catalog.resourcesFor(flight)) {
       // A foglalás az elmélettel együtt kezdődik (a motorpróba a briefing után jön, ha ez a gép napi első repülése).
       const at = ctx.timesAt(flight, t.times.startMs + flight.durations.briefing * MINUTE_MS, r.resourceId, r.classroomId)
-      const times = ctx.withRunUp(flight, { ...at, startMs: t.times.startMs }, 'start')
+      const times = ctx.occupancy.withRunUp(flight, { ...at, startMs: t.times.startMs }, 'start')
       if (avoid.some((a) => a.startMs === times.startMs && a.resourceId === times.resourceId)) continue
       const ev = ctx.evaluate(flight, times, 'normal', { ignoreRefs: new Set([t.request.id]) })
       if (!ev || ev.hardViolations.length > 0 || ev.needsApproval || !better(ev, best?.flight)) continue

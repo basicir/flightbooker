@@ -20,7 +20,7 @@ export function planWarnings(env: PlanEnv, proposals: readonly Proposal[]): Plan
     // A héten a FlightLoggerben már lefoglalt (akár más oktatóval) repülés is számít.
     const flyingThisWeek =
       proposals.some((p) => p.slot.flightStart && byId.get(p.requestId)?.kind === 'flight' && byId.get(p.requestId)?.studentIds.includes(s.userId)) ||
-      ctx.bookings.some((b) => b.participantIds.includes(s.userId) && b.resourceId !== undefined && ctx.resourceKind(b.resourceId) === 'aircraft' && toMs(b.end) > ctx.nowMs && toMs(b.start) < horizonEndMs)
+      ctx.existing.bookings.some((b) => b.participantIds.includes(s.userId) && b.resourceId !== undefined && ctx.catalog.resourceKind(b.resourceId) === 'aircraft' && toMs(b.end) > ctx.nowMs && toMs(b.start) < horizonEndMs)
     if (days >= threshold && !flyingThisWeek) {
       warnings.push({ kind: 'longNoFly', message: `Régen repült növendék: ${Number.isFinite(days) ? `${Math.floor(days)} napja` : 'még nem'} repült, és a héten nincs repülése.`, requestId: s.userId })
     }
@@ -32,30 +32,30 @@ export function planWarnings(env: PlanEnv, proposals: readonly Proposal[]): Plan
     }
   }
   for (const r of requests) {
-    if (r.kind !== 'flight' || ctx.resourcesFor(r).length > 0) continue
+    if (r.kind !== 'flight' || ctx.catalog.resourcesFor(r).length > 0) continue
     const sid = r.studentIds[0]!
     if (!warnings.some((w) => w.kind === 'missingData' && w.requestId === sid && w.message.startsWith('Nincs engedélyezett'))) {
       warnings.push({ kind: 'missingData', message: 'Nincs engedélyezett aktív repülőgép: a repülései nem tervezhetők (Beállítások → Növendékek).', requestId: sid })
     }
   }
   for (const a of input.snapshot.fleet) {
-    if (a.disabled || ctx.resourceKind(a.id) !== 'aircraft') continue
+    if (a.disabled || ctx.catalog.resourceKind(a.id) !== 'aircraft') continue
     const entry = input.settings.aircraftHours[a.id]
     if (!entry || entry.date !== ctx.today) {
       warnings.push({ kind: 'staleData', message: `${a.callSign}: a mai kirepülhető idő még nincs megadva.` })
     }
-    const outlook = ctx.maintenanceOutlook(a.id)
+    const outlook = ctx.budget.maintenanceOutlook(a.id)
     const win = outlook?.projection.window
     if (outlook && win && win.start < horizonEndMs) {
       const { limits, projection } = outlook
       const kind = limits.type === undefined ? 'karbantartás (a fajtája nincs megadva, túlrepüléssel nem számoltam)' : `${limits.type} órás karbantartás`
       // Csak a saját foglalásokat számolja: másokéért nem a program felel (SZB-20).
-      const existing = [...projection.blocked].filter((ref) => ref.startsWith('b:') && ctx.isOwnUsage(ref)).length
+      const existing = [...projection.blocked].filter((ref) => ref.startsWith('b:') && ctx.budget.isOwnUsage(ref)).length
       warnings.push({
         kind: 'maintenanceDue',
         message:
-          `${a.callSign}: a kirepülhető keret (${hoursText(limits.hoursUntilMaintenance)} + ${hoursText(limits.overflyHours)} óra túlrepülés, ${hoursText(limits.bufferHours)} óra pufferrel) a ${ctx.timeText(win.start)}-kor kezdődő repülésnél elfogy; ` +
-          `${kind} miatt ${ctx.timeText(win.end)}-ig nem tervezek rá.` +
+          `${a.callSign}: a kirepülhető keret (${hoursText(limits.hoursUntilMaintenance)} + ${hoursText(limits.overflyHours)} óra túlrepülés, ${hoursText(limits.bufferHours)} óra pufferrel) a ${ctx.calendar.timeText(win.start)}-kor kezdődő repülésnél elfogy; ` +
+          `${kind} miatt ${ctx.calendar.timeText(win.end)}-ig nem tervezek rá.` +
           (existing > 0 ? ` A FlightLoggerben ${existing} saját foglalásod esik erre az időre.` : ''),
       })
     }

@@ -297,19 +297,19 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
   for (const p of base.proposals) {
     const request = byId.get(p.requestId)
     if (!request || p.standby) continue
-    ctx.place({ request, times: ctx.timesOfSlot(p.slot), standby: false, keep: request.timing?.kind === 'fixed' ? 'start' : 'flight' })
+    ctx.occupancy.place({ request, times: ctx.timesOfSlot(p.slot), standby: false, keep: request.timing?.kind === 'fixed' ? 'start' : 'flight' })
   }
   // A FlightLoggerbe már felvitt standby elmélet (SZB-15, HJ-072) a repülésével egy időben, standbyként áll: a
   // repülésnek nem ütközés, és magát nem figyeljük (a repüléssel együtt mozog).
   const standbyOf = crowdedStandbys(input.decisions)
   for (const b of booked) {
     const paired = standbyOf.get(b.requestId)?.pairedRequestId
-    ctx.place({ request: byId.get(b.requestId)!, times: ctx.timesOfSlot(b.slot), ...(paired !== undefined ? { standby: true, pairedRequestId: paired } : { standby: false, keep: 'start' as const }) })
+    ctx.occupancy.place({ request: byId.get(b.requestId)!, times: ctx.timesOfSlot(b.slot), ...(paired !== undefined ? { standby: true, pairedRequestId: paired } : { standby: false, keep: 'start' as const }) })
   }
   for (const p of base.proposals) {
     const request = byId.get(p.requestId)
     if (!request || !p.standby) continue
-    ctx.place({ request, times: ctx.timesOfSlot(p.slot), standby: true, ...(p.pairedRequestId ? { pairedRequestId: p.pairedRequestId } : {}) })
+    ctx.occupancy.place({ request, times: ctx.timesOfSlot(p.slot), standby: true, ...(p.pairedRequestId ? { pairedRequestId: p.pairedRequestId } : {}) })
   }
 
   /**
@@ -317,16 +317,16 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
    * tisztán, illetve csak jóváhagyandó figyelmeztetéssel (a legközelebbi lehetőséghez).
    */
   const candidateSlots = (request: BookingRequest): { readonly clean: Evaluation[]; readonly warned: Evaluation[] } => {
-    const anchors = ctx.anchorsFor(request)
+    const anchors = ctx.calendar.anchorsFor(request)
     const clean: Evaluation[] = []
     const warned: Evaluation[] = []
-    for (const r of ctx.resourcesFor(request)) {
-      const extra = r.resourceId ? ctx.gapAnchorsFor(request, r.resourceId) : []
+    for (const r of ctx.catalog.resourcesFor(request)) {
+      const extra = r.resourceId ? ctx.slots.gapAnchorsFor(request, r.resourceId) : []
       const list = extra.length > 0 ? [...new Set([...anchors, ...extra])].sort((a, b) => a - b) : anchors
       for (const anchor of list) {
         const times = ctx.timesAt(request, anchor, r.resourceId, r.classroomId)
         if (times.startMs < noticeMs) continue
-        const e = ctx.evaluateCandidate(request, times)
+        const e = ctx.candidates.evaluate(request, times)
         if (e) (e.needsApproval ? warned : clean).push(e)
       }
     }
@@ -346,7 +346,7 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
       const mildest = bestOf(warned.filter((e) => warningSeverity(e) === least))!
       return { closest: { slot: ctx.slotOf(mildest.times, request), reasons: [...new Set(mildest.warnings.filter((w) => APPROVAL.has(w.kind)).map((w) => w.message))] } }
     }
-    const d = ctx.diagnoseNoSlot(request)
+    const d = ctx.slots.diagnoseNoSlot(request)
     if (d.kind === 'noResource') return { blockers: 'nincs hozzá engedélyezett aktív gép, szimulátor vagy terem' }
     if (d.kind === 'noTime') return { blockers: 'a héten egyik napon sem fér a nyitvatartás és a munkaidő metszetébe' }
     if (d.counts.length === 0) return {}
@@ -399,7 +399,7 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
   const watchOne = (b: Booked, detach?: { readonly reasons: readonly string[]; readonly teamId?: string }): void => {
     const request = byId.get(b.requestId)!
     const current = ctx.reevaluate(request.id)
-    const currentTimes = ctx.timesOf(request.id)
+    const currentTimes = ctx.occupancy.timesOf(request.id)
     if (!current || !currentTimes) return
     const problems = detach ? [...detach.reasons] : problemsOf(current)
     const weatherNow = weatherOf(current)
@@ -410,7 +410,7 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
     // Az elutasítás a mostani helyre szól; a módosított hosszról mégis szól (azt a „Marad így” zárja le).
     if (!detach && !resize && dismissed(request.id, urgent ? 'problem' : 'improve', b.slot.start)) return
 
-    ctx.unplace(request.id)
+    ctx.occupancy.unplace(request.id)
     // Módosított hossz: a legkevesebb változtatás a mostani hely az új hosszal, ha ott tiszta.
     const here = resize ? resizeIssues(request, resize.times, current) : undefined
     const found = candidateSlots(request)
@@ -433,7 +433,7 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
     }
     // A kockázat indoklása még a régi hely nélkül (a diagnózis a többi helyet nézi).
     const why = !target && urgent ? whyNoPlace(request, options, warned) : undefined
-    ctx.place({ request, times: currentTimes, standby: false, keep: 'start' })
+    ctx.occupancy.place({ request, times: currentTimes, standby: false, keep: 'start' })
 
     const reasons = [
       ...problems,
@@ -491,7 +491,7 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
     const state = sorted.map((m) => {
       const current = ctx.reevaluate(m.requestId)
       const request = byId.get(m.requestId)!
-      const times = ctx.timesOf(m.requestId)
+      const times = ctx.occupancy.timesOf(m.requestId)
       // Módosított hosszú csak a FlightLoggerben lévő tag lehet (9.7).
       const resize = m.bookingId !== undefined ? resizeOf(request, m.slot) : undefined
       return { m, request, current, times, problems: current ? problemsOf(current) : [], weather: current ? weatherOf(current) : undefined, resize }
@@ -528,7 +528,7 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
     const startNow = Math.min(...state.map((x) => x.times!.startMs))
     /** A mostani hely: ugyanaz a kezdés, minden tag a mostani gépén (HJ-039: más géppel ugyanakkor szóba jön). */
     const samePlaceNow = (c: TeamCandidate): boolean => c.layout.startMs === startNow && state.every((x) => c.layout.times.get(x.request.id)?.resourceId === x.times!.resourceId)
-    for (const x of state) ctx.unplace(x.request.id)
+    for (const x of state) ctx.occupancy.unplace(x.request.id)
     const all = teamCandidates(ctx, team, input.settings.defaults.teamSwapMinutes, state.map((x) => x.times!.resourceId)).filter(
       // A módosított hosszú tag miatt a mostani hely is szóba jön (az új hosszal).
       (c) => c.clean && c.layout.startMs >= noticeMs && (!samePlaceNow(c) || resizedMembers.length > 0),
@@ -543,9 +543,9 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
       const ordered = [...tier].sort((a, b) => (betterTeamCandidate(a, b) ? -1 : betterTeamCandidate(b, a) ? 1 : 0))
       // A legjobbak közül az első, amely a csapattársakkal együtt (limitek) is tiszta.
       for (const c of ordered.slice(0, 5)) {
-        for (const x of state) ctx.place({ request: x.request, times: c.layout.times.get(x.request.id)!, standby: false })
+        for (const x of state) ctx.occupancy.place({ request: x.request, times: c.layout.times.get(x.request.id)!, standby: false })
         const evaluations = state.map((x) => ctx.reevaluate(x.request.id)!)
-        for (const x of state) ctx.unplace(x.request.id)
+        for (const x of state) ctx.occupancy.unplace(x.request.id)
         if (evaluations.every((e) => e.hardViolations.length === 0 && !e.needsApproval)) {
           target = { c, evaluations }
           break
@@ -553,7 +553,7 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
       }
       if (target) break
     }
-    for (const x of state) ctx.place({ request: x.request, times: x.times!, standby: false, keep: 'start' })
+    for (const x of state) ctx.occupancy.place({ request: x.request, times: x.times!, standby: false, keep: 'start' })
 
     if (target) {
       const i = state.indexOf(first)

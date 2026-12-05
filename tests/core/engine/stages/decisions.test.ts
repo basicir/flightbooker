@@ -18,7 +18,7 @@ const TUE = DAYS[1]!
 /** A gép napi első repülése: 30 perc briefing, 20 perc motorpróba, 60 perc repülés, 15 perc debriefing. */
 const tuesdayMorning: Slot = { start: at(TUE, '08:00'), end: at(TUE, '10:05'), flightStart: at(TUE, '08:50'), flightEnd: at(TUE, '09:50'), resourceId: 'p1' }
 const assign = (requestId: string, slot: Slot, extra: Partial<Extract<Decision, { kind: 'assign' }>> = {}): Decision => ({ kind: 'assign', requestId, slot, acceptWarnings: false, ...extra })
-const contextIds = ({ env }: Run): string[] => env.ctx.placements.filter((p) => !p.standby).map((p) => p.request.id)
+const contextIds = ({ env }: Run): string[] => env.ctx.occupancy.placements.filter((p) => !p.standby).map((p) => p.request.id)
 
 describe('0. a FlightLoggerben már meglévő igények (placeRecorded)', () => {
   it('a FlightLoggerben megtalált foglalás rögzítettként áll, a motor nem tervezi', () => {

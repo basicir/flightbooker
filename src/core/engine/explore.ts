@@ -101,10 +101,10 @@ export function createSlotExplorer(input: ExploreInput, requestId: string): Slot
   for (const p of input.proposals) {
     if (p.requestId === requestId) continue
     const other = byId.get(p.requestId)
-    if (other) ctx.place({ request: other, times: ctx.timesOfSlot(p.slot), standby: p.standby, ...(p.pairedRequestId ? { pairedRequestId: p.pairedRequestId } : {}) })
+    if (other) ctx.occupancy.place({ request: other, times: ctx.timesOfSlot(p.slot), standby: p.standby, ...(p.pairedRequestId ? { pairedRequestId: p.pairedRequestId } : {}) })
   }
   const isTheory = request.kind === 'theory'
-  const places = ctx.resourcesFor(request).map((r) => r.resourceId ?? r.classroomId!)
+  const places = ctx.catalog.resourcesFor(request).map((r) => r.resourceId ?? r.classroomId!)
 
   const candidateOf = (e: Evaluation, placeId: string): SlotCandidate => {
     const local = localParts(e.times.flightStartMs, ctx.tz)
@@ -154,9 +154,9 @@ export function createSlotExplorer(input: ExploreInput, requestId: string): Slot
       // A legjobb helyek közé a motor saját jelöltjei is bekerülnek (szürkülethez, résekhez
       // igazított kezdések), amelyek a félórás rácson nincsenek rajta.
       const pool = [...candidates]
-      const base = ctx.anchorsFor(request)
+      const base = ctx.calendar.anchorsFor(request)
       for (const placeId of places) {
-        const extra = isTheory ? base : [...base, ...ctx.gapAnchorsFor(request, placeId)]
+        const extra = isTheory ? base : [...base, ...ctx.slots.gapAnchorsFor(request, placeId)]
         for (const anchor of extra) {
           if (seen.has(`${anchor}|${placeId}`)) continue
           seen.add(`${anchor}|${placeId}`)
