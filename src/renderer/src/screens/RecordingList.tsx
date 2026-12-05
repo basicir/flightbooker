@@ -8,7 +8,7 @@ import { importContext } from '../flImport'
 import { api } from '../bridge'
 import { Badge, Button, Card, Empty, PageHeader } from '../components/ui'
 import { dateTimeShort, dayLabel, personName } from '../format'
-import { useApp } from '../state'
+import { useApp, useNow } from '../state'
 import { WeekTag } from '../components/weekTag'
 import { warningTotal } from '../warningCount'
 import { changeRowViews } from './recording/changeRows'
@@ -17,6 +17,16 @@ import { planRowViews } from './recording/planRows'
 import { rowKit } from './recording/rowKit'
 import { IMPORT_FRESH_MS, buildRows, dilemmaWaitText, openCounts, recordingStatusOf, waitingSplit, type Row } from './recording/rows'
 import { WatchSection } from './recording/WatchSection'
+
+/**
+ * Az adat kora a kattintás pillanatában (ADT-08). Csak eseménykezelőből: renderelés közben a képernyő órája számol
+ * (HJ-073). Modulszintű, mert a React Compiler a másik helyi függvényt is hívó kezelőben az órát renderelésnek venné.
+ */
+function ageSinceNow(fetchedAt: string): number {
+  return Date.now() - Date.parse(fetchedAt)
+}
+
+const ageText = (ageMs: number): string => `${Math.max(1, Math.round(ageMs / 60_000))} perce`
 
 /**
  * Rögzítési lista (9.6, TRV-14): napokra bontva, időrendben, foglalásonként egy sor, az állapota
@@ -42,6 +52,8 @@ export function RecordingList() {
   const [openBooked, setOpenBooked] = useState<ReadonlySet<string>>(new Set())
   /** Az importcsomag másolásának visszajelzése (a következő lépésekkel). */
   const [importNotice, setImportNotice] = useState<{ readonly kind: 'copied' | 'refreshing' | 'error'; readonly text: string } | null>(null)
+  /** A képernyő saját, percenként frissülő órája (HJ-073): az adat kora renderelés közben ebből számol. */
+  const now = useNow()
   if (!result || !weekPlan || !bundle) return null
   /** Kézi mód (FLI-17): másolómezők és kézi jelölés; különben minden az importtal megy. */
   const manual = settings !== null && flBookingMode(settings) === 'manual'
@@ -51,15 +63,14 @@ export function RecordingList() {
   const hasEntry = (requestId: string, kind: ImportEntry['kind']): boolean =>
     importEntries.some((e) => e.kind === kind && (e.kind === 'single' ? [e.proposal.requestId] : e.kind === 'unit' ? e.unit.requestIds : e.requestIds).includes(requestId))
 
-  // A renderelés közbeni óra (HJ-073): a React Compiler lintje a bontás (5.7) óta látja; a viselkedés a régi.
-  // eslint-disable-next-line react-hooks/purity
-  const dataAgeMs = (): number => Date.now() - Date.parse(bundle.fetchedAt)
-  const staleForImport = dataAgeMs() > IMPORT_FRESH_MS
-  const ageText = (): string => `${Math.max(1, Math.round(dataAgeMs() / 60_000))} perce`
+  // Az adat kora (ADT-08): a felirat a képernyő órájával (legfeljebb egy percet késik), a kattintás a pillanatnyi idővel.
+  const dataAgeMs = now - Date.parse(bundle.fetchedAt)
+  const staleForImport = dataAgeMs > IMPORT_FRESH_MS
   /** Régi adatnál előbb frissítés; a másolás a frissítés után egy újabb kattintással (ADT-08). */
   const importClicked = (): void => {
-    if (dataAgeMs() > IMPORT_FRESH_MS) {
-      setImportNotice({ kind: 'refreshing', text: `Az adat ${ageText()} frissült: előbb frissítek, hogy csak az kerüljön a csomagba, ami a FlightLoggerben még nincs meg. Utána nyomd meg újra.` })
+    const ageMs = ageSinceNow(bundle.fetchedAt)
+    if (ageMs > IMPORT_FRESH_MS) {
+      setImportNotice({ kind: 'refreshing', text: `Az adat ${ageText(ageMs)} frissült: előbb frissítek, hogy csak az kerüljön a csomagba, ami a FlightLoggerben még nincs meg. Utána nyomd meg újra.` })
       void app.refresh()
       return
     }
@@ -202,7 +213,7 @@ export function RecordingList() {
                       app.dataLoading
                         ? 'Frissítés folyamatban: utána látszik, mi került már fel'
                         : staleForImport
-                          ? `Az adat ${ageText()} frissült: importálás előtt friss adattal vetem össze a tervet (ADT-08)`
+                          ? `Az adat ${ageText(dataAgeMs)} frissült: importálás előtt friss adattal vetem össze a tervet (ADT-08)`
                           : 'Az összes elvégzendő tétel a FlightLogger-import szkriptjének (FLI-03)'
                     }
                   >
@@ -218,7 +229,7 @@ export function RecordingList() {
                   </Button>
                   {staleForImport && !app.dataLoading ? (
                     <span className="small muted">
-                      Az adat {ageText()} frissült.{' '}
+                      Az adat {ageText(dataAgeMs)} frissült.{' '}
                       <button type="button" className="link" onClick={() => void copyForImport()}>
                         Import a mostani adattal ({importCount})
                       </button>

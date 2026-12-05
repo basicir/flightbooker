@@ -38,7 +38,12 @@ window.scrollTo = (): void => {}
 // A megerősítő ablak (például döntés visszavonása) mindig „igen”.
 window.confirm = (): boolean => true
 
-export function useUiHarness(): void {
+/**
+ * A tesztfájl közös előkészítése. `maxClockMs`: ennyit léptethet egy teszt a hamis órán; az alapnál többet csak az a teszt,
+ * amely az idő múlását vizsgálja, és utána nem készít percre kerekített kijelzést tartalmazó pillanatképet.
+ */
+export function useUiHarness(options: { readonly maxClockMs?: number } = {}): void {
+  const maxClockMs = options.maxClockMs ?? MAX_TEST_CLOCK_MS
   beforeAll(async () => {
     await createBrowserDemoApi().refreshData(FIXED_WEEK, createDemoSettings(FIXED_WEEK, FIXED_NOW))
     await lookupAirport('LHBP')
@@ -51,7 +56,7 @@ export function useUiHarness(): void {
     cleanup()
     const elapsed = Date.now() - Date.parse(FIXED_NOW)
     vi.useRealTimers()
-    if (elapsed > MAX_TEST_CLOCK_MS) throw new Error(`A teszt ${elapsed} ms-ot léptetett a hamis órán (legfeljebb ${MAX_TEST_CLOCK_MS}).`)
+    if (elapsed > maxClockMs) throw new Error(`A teszt ${elapsed} ms-ot léptetett a hamis órán (legfeljebb ${maxClockMs}).`)
   })
 }
 
