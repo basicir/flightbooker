@@ -7,11 +7,10 @@ import { sameDecisions } from '@core/draft/decisionList'
 import { adoptFlightLoggerBookings, applyCompletedChanges, changesInput, createWeekPlan, defaultWeekStart, exportedInput, lockedCarriedIds, mondayOf, normalizeChanges, normalizeTeams, recordedInput, syncDeferred, type WeekPlan } from '@core/draft/weekPlan'
 import type { WeekWatch } from '@core/engine/weekWatch'
 import type { DataBundle } from '@core/model/dataBundle'
-import type { BookingRequest, Decision, DecisionIssue, PlanResult } from '@core/model/planning'
-import type { AirportWeather } from '@core/model/route'
+import type { Decision, DecisionIssue, PlanResult } from '@core/model/planning'
 import { routeAirports } from '@core/route/timing'
-import { addDays, localParts, toIso } from '@core/time/zoned'
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { addDays, toIso } from '@core/time/zoned'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import type { RefreshProgress } from '../../shared/api'
 import { api } from './bridge'
@@ -19,170 +18,37 @@ import { buildPlanInput, hasWatchable, prepareRequests } from './planInput'
 import { createImportRefresher, type ImportRefresher } from './importRefresh'
 import { createPendingSaves, type PendingSaves } from './pendingSaves'
 import { createPlanner, type Planner } from './planner'
-import type { OpeningsList, TrialView } from './openingsSession'
+import type { OpeningsList } from './openingsSession'
 import { progressMap } from './progress'
+import { DEFAULT_TZ, todayIn, useNow } from './state/clock'
+import { AppContext } from './state/context'
+import {
+  EMPTY_ROUTE_WEATHER,
+  EMPTY_WATCH,
+  IMPORT_REFRESH_MIN_MS,
+  SIDE_BUNDLE_FRESH_MS,
+  WATCH_REFRESH_MS,
+  dataAffecting,
+  inventoryDiff,
+  lastSeenOf,
+  missingRouteAirports,
+  pickSideWatch,
+  restoreDismissedStudents,
+  routeWeatherFailed,
+  routeWeatherLoaded,
+  watchable,
+  type KeyedRouteWeather,
+} from './state/helpers'
+import type { AppContextValue, Phase, RouteWeatherState, SideWatch, ScreenId } from './state/types'
+
+export { useApp } from './state/context'
+export { todayIn, useNow } from './state/clock'
+export type { RouteWeatherState, ScreenId, SideWatch } from './state/types'
 
 /**
  * Az alkalmazás állapota. A tervet (javaslatok, dilemmák) nem tároljuk: mindig a motor
  * újrafuttatása adja a pillanatképből, a beállításokból és a döntésekből (TRV-08).
  */
-
-export type ScreenId = 'dashboard' | 'requests' | 'theories' | 'dilemmas' | 'draft' | 'recording' | 'warnings' | 'settings'
-
-type Phase = { kind: 'loading' } | { kind: 'setup'; draft: Settings } | { kind: 'ready' } | { kind: 'error'; errors: readonly string[] }
-
-interface AppContextValue {
-  readonly phase: Phase
-  readonly settings: Settings | null
-  readonly bundle: DataBundle | null
-  readonly dataLoading: boolean
-  /**
-   * A frissítés a háttérben fut: a hét korábbi (gyorsítótárbeli) adatával addig is lehet
-   * dolgozni, ezért a felület nem blokkol.
-   */
-  readonly dataBackground: boolean
-  /** A folyamatban lévő betöltés aktuális része (a felület kiírja). */
-  readonly dataProgress: RefreshProgress | null
-  readonly dataError: string | null
-  /**
-   * Az útvonal-repülőterek előrejelzése (K27, SZB-19): a betöltött repülőterek és a hibák
-   * ICAO-kód szerint, valamint a még töltődők.
-   */
-  readonly routeWeather: RouteWeatherState
-  readonly weekStart: string
-  readonly weekPlan: WeekPlan | null
-  readonly result: PlanResult | null
-  /**
-   * Hét közbeni figyelés a nyitott hétre (TRV-15): a FlightLoggerben lévő és a halasztott
-   * igények javasolt változtatásai. `null`, amíg számol, vagy nincs terv.
-   */
-  readonly watch: WeekWatch | null
-  /**
-   * A háttérben figyelt másik hét (az aktuális vagy a következő naptári hét, ha nem az van nyitva)
-   * friss adattal számolt javaslatai; `null`, ha nincs ilyen hét vagy még nem készült el.
-   */
-  readonly sideWatch: SideWatch | null
-  /** A háttérben figyelt hét megnyitása a rögzítési listán (a letöltött adatával). */
-  readonly openSideWatch: () => Promise<void>
-  /**
-   * Halasztott igények, amelyeknek a halasztása nem vonható vissza: a következő héten már
-   * döntöttek a másolatukról vagy rögzítették (kettőződnének, H07).
-   */
-  readonly restoreLocked: readonly string[]
-  /** A terv számolása folyamatban (háttérszálon); addig az előző terv látszik. */
-  readonly planning: boolean
-  readonly planError: string | null
-  /** A tervezet mentése nem sikerült (H14). */
-  readonly saveError: string | null
-  /** A gépek és termek listájának változása a legutóbb látotthoz képest (ADT-06). */
-  readonly inventoryChange: { readonly missing: readonly string[]; readonly added: readonly string[] } | null
-  readonly acknowledgeInventory: () => Promise<void>
-  /**
-   * „Versenyek eldöntése az ajánlás szerint” (H13, HJ-062): a versenyek az ajánlás szerint. Futás
-   * közben nem indul újra, és az eredmény csak változatlan hétre és döntéslistára kerül (HJ-031). Visszaad: hány döntés
-   * került a tervezetbe (0, ha a számolás alatt hetet váltott vagy döntött).
-   */
-  readonly autoResolve: () => Promise<number>
-  /** Fut-e a „Versenyek eldöntése az ajánlás szerint” számolása (a gomb addig tiltva, HJ-031). */
-  readonly autoResolving: boolean
-  /**
-   * A megjelenített terv (`result`) döntéslistája: a `decisionIssues` indexei erre mutatnak, nem a tervezet mostani
-   * listájára, amely a számolás óta változhatott (HJ-030).
-   */
-  readonly resultDecisions: readonly Decision[] | null
-  /** A döntések egy változatával mely döntések dőlnének meg (visszavonás előtti jelzés, 9.3). */
-  readonly previewIssues: (decisions: readonly Decision[]) => Promise<readonly DecisionIssue[]>
-  /** Képernyőváltás előtti kérdés (például mentetlen beállításoknál, H16); `null` törli. */
-  readonly setLeaveGuard: (guard: (() => boolean) | null) => void
-  /** A tervezés pillanata (ötpercenként frissülő tényleges idő, H20). */
-  readonly planNow: string
-  /**
-   * A motor bemenete (a feladatkiosztás utáni igények, feladatsorrend): a dilemma-térkép is ezzel
-   * számol, hogy ugyanazt lássa, mint a terv.
-   */
-  readonly planInput: PlanInput | null
-  /**
-   * „Van még hely?” (KIT-01–03): a kiszámolt terv mellett beférő plusz igények és visszahozások.
-   * `null`, ha a terv még nem készült el a mostani bemenettel (a hívó a következő tervnél újrakér).
-   */
-  readonly findOpenings: (options?: { readonly days?: number }) => Promise<OpeningsList | null>
-  /** A legutóbbi keresés egy lehetőségének próbaszámolása a háttérszálon (KIT-04). */
-  readonly trialOpening: (token: number, studentId: string, key: string) => Promise<TrialView>
-  readonly screen: ScreenId
-  readonly timezone: string
-  /** Képernyőváltás; a Beállításoknál a megnyitandó fül is megadható (például „Növendékek”). */
-  readonly navigate: (screen: ScreenId, options?: { readonly settingsTab?: string }) => void
-  /** A Beállítások képernyő kért fülje (a legutóbbi `navigate` szerint). */
-  readonly settingsTab: string | null
-  readonly saveSettings: (settings: Settings) => Promise<void>
-  readonly finishSetup: (settings: Settings) => Promise<void>
-  readonly refresh: () => Promise<void>
-  readonly setWeek: (weekStart: string) => Promise<void>
-  readonly updatePlan: (change: (plan: WeekPlan) => WeekPlan) => void
-  readonly resetApp: (options?: { clearApiKey?: boolean }) => Promise<void>
-  /**
-   * Importcsomag ment ki a FlightLoggerbe (FLI-08): amíg van nyitott importtétel, az ablakba
-   * visszatérve az adatok azonnal frissülnek (az órás korlát nélkül), hogy a felvitt foglalás ne
-   * maradjon felviendő, és a „Mind a FlightLoggerbe” ne kínálja fel újra.
-   */
-  readonly markImportSent: () => void
-}
-
-export interface SideWatch {
-  readonly weekStart: string
-  readonly watch: WeekWatch
-  /** A figyelt hét adatának letöltési ideje. */
-  readonly fetchedAt: string
-  readonly bundle: DataBundle
-  /** A hét igényei (a nevek és feladatok kiírásához). */
-  readonly requests: readonly BookingRequest[]
-  /** Mikor készült (ms), a gyorsítótár elévüléséhez. */
-  readonly checkedMs: number
-}
-
-const EMPTY_WATCH: WeekWatch = { items: [], watched: { booked: 0, deferred: 0 } }
-/** Van-e a tervben mit figyelni: FlightLoggerben lévő, hiányzó vagy halasztott igény. */
-const watchable = (r: PlanResult): boolean =>
-  r.recordedInFlightLogger.length > 0 || r.deferred.length > 0 || r.missingInFlightLogger.length > 0 || r.deferredStillBooked.length > 0 || r.plannedCancels.length > 0
-
-/** A figyelt adat ennyi idő után frissül a háttérben (hét közbeni figyelés). */
-const WATCH_REFRESH_MS = 60 * 60_000
-/** Importcsomag után az ablakba visszatérve legfeljebb ilyen gyakran frissít (FLI-08). */
-const IMPORT_REFRESH_MIN_MS = 30_000
-/** A háttérben letöltött hét adata ennyi ideig használható megnyitáskor újratöltés nélkül. */
-const SIDE_BUNDLE_FRESH_MS = 10 * 60_000
-
-export interface RouteWeatherState {
-  readonly weather: Readonly<Record<string, AirportWeather>>
-  readonly errors: Readonly<Record<string, string>>
-  readonly loading: readonly string[]
-}
-
-const EMPTY_ROUTE_WEATHER: RouteWeatherState = { weather: {}, errors: {}, loading: [] }
-
-const AppContext = createContext<AppContextValue | null>(null)
-
-export function useApp(): AppContextValue {
-  const ctx = useContext(AppContext)
-  if (!ctx) throw new Error('useApp csak az AppProvideren belül használható.')
-  return ctx
-}
-
-const DEFAULT_TZ = 'Europe/Budapest'
-
-/** Percenként frissülő „most” a relatív időkhöz (renderelés közben nem hívunk órát). */
-export function useNow(intervalMs = 60_000): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs)
-    return () => clearInterval(id)
-  }, [intervalMs])
-  return now
-}
-
-export function todayIn(tz: string): string {
-  return localParts(Date.now(), tz).date
-}
 
 export function AppProvider(props: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' })
@@ -283,7 +149,7 @@ export function AppProvider(props: { children: ReactNode }) {
         // Az első élő letöltés után a gépek és termek listája lesz a viszonyítási alap (ADT-06).
         const latest = settingsRef.current ?? s
         if (fresh.source === 'live' && latest.lastSeen === null && fresh.snapshot.fleet.length > 0) {
-          const next: Settings = { ...latest, lastSeen: { at: new Date().toISOString(), aircraftIds: fresh.snapshot.fleet.filter((a) => !a.disabled).map((a) => a.id), classroomIds: [...fresh.snapshot.classroomIds] } }
+          const next: Settings = { ...latest, lastSeen: lastSeenOf(fresh, new Date().toISOString()) }
           await api.saveSettings(next)
           setSettings(next)
         }
@@ -437,31 +303,20 @@ export function AppProvider(props: { children: ReactNode }) {
 
   // Útvonal-időjárás (K27, SZB-19): az útvonalas igények repülőtereire külön kérés megy, a
   // bázisé a hét adatában van. Új adatletöltés (más `fetchedAt`) vagy hét után minden újra jön.
-  const [routeWeather, setRouteWeather] = useState<RouteWeatherState & { readonly key: string }>({ ...EMPTY_ROUTE_WEATHER, key: '' })
+  const [routeWeather, setRouteWeather] = useState<KeyedRouteWeather>({ ...EMPTY_ROUTE_WEATHER, key: '' })
   const routeKey = bundle ? `${bundle.snapshot.weekStart}|${bundle.fetchedAt}` : ''
   const neededAirports = weekPlan && bundle?.snapshot.weekStart === weekPlan.weekStart ? routeAirports(weekPlan.requests, settings?.airport?.icaoCode).join(',') : ''
   useEffect(() => {
     if (!settings || !bundle || neededAirports === '') return
     const current = routeWeather.key === routeKey ? routeWeather : { ...EMPTY_ROUTE_WEATHER, key: routeKey }
-    const missing = neededAirports.split(',').filter((c) => !(c in current.weather) && !(c in current.errors) && !current.loading.includes(c))
+    const missing = missingRouteAirports(current, neededAirports)
     if (missing.length === 0) return
     // Gépelés közben ne menjen kérés minden betűre.
     const timer = setTimeout(() => {
       setRouteWeather({ ...current, loading: [...current.loading, ...missing] })
       api.fetchRouteWeather(bundle.snapshot.weekStart, missing, settings).then(
-        (r) =>
-          setRouteWeather((prev) =>
-            prev.key !== routeKey && prev.key !== ''
-              ? prev
-              : { key: routeKey, weather: { ...prev.weather, ...r.weather }, errors: { ...prev.errors, ...r.errors }, loading: prev.loading.filter((c) => !missing.includes(c)) },
-          ),
-        (error: unknown) =>
-          setRouteWeather((prev) => ({
-            key: routeKey,
-            weather: prev.weather,
-            errors: { ...prev.errors, ...Object.fromEntries(missing.map((c) => [c, error instanceof Error ? error.message : String(error)])) },
-            loading: prev.loading.filter((c) => !missing.includes(c)),
-          })),
+        (r) => setRouteWeather((prev) => routeWeatherLoaded(prev, routeKey, missing, r)),
+        (error: unknown) => setRouteWeather((prev) => routeWeatherFailed(prev, routeKey, missing, error)),
       )
     }, 500)
     return () => clearTimeout(timer)
@@ -596,8 +451,7 @@ export function AppProvider(props: { children: ReactNode }) {
     async (options?: { readonly days?: number }): Promise<OpeningsList | null> => {
       if (!planned || !planInput || planned.input !== planInput || !bundle || !weekPlan) return null
       const s = planned.input.settings
-      const dismissed = new Set((weekPlan.watchDismissals ?? []).filter((d) => d.kind === 'restore').map((d) => d.requestId))
-      const excludeStudents = [...new Set(planned.input.requests.filter((r) => dismissed.has(r.id)).flatMap((r) => r.studentIds))]
+      const excludeStudents = restoreDismissedStudents(planned.input, weekPlan)
       return planner().openings({
         input: planned.input,
         result: planned.result,
@@ -613,23 +467,11 @@ export function AppProvider(props: { children: ReactNode }) {
   const trialOpening = useCallback((token: number, studentId: string, key: string) => planner().trial(token, studentId, key), [planner])
 
   // A gépek és termek listájának változása (ADT-06): az eltűnt vagy új gép jelzést kap.
-  const inventoryChange = useMemo(() => {
-    if (!bundle || !settings?.lastSeen || bundle.source !== 'live') return null
-    const fleet = bundle.snapshot.fleet.filter((a) => !a.disabled).map((a) => a.id)
-    const rooms = bundle.snapshot.classroomIds
-    const seen = new Set([...settings.lastSeen.aircraftIds, ...settings.lastSeen.classroomIds])
-    const now = new Set([...fleet, ...rooms])
-    const missing = [...seen].filter((id) => !now.has(id))
-    const added = [...now].filter((id) => !seen.has(id))
-    return missing.length > 0 || added.length > 0 ? { missing, added } : null
-  }, [bundle, settings])
+  const inventoryChange = useMemo(() => inventoryDiff(bundle, settings), [bundle, settings])
 
   const rememberInventory = useCallback(
     async (b: DataBundle, s: Settings) => {
-      const next: Settings = {
-        ...s,
-        lastSeen: { at: new Date().toISOString(), aircraftIds: b.snapshot.fleet.filter((a) => !a.disabled).map((a) => a.id), classroomIds: [...b.snapshot.classroomIds] },
-      }
+      const next: Settings = { ...s, lastSeen: lastSeenOf(b, new Date().toISOString()) }
       await api.saveSettings(next)
       setSettings(next)
     },
@@ -796,14 +638,7 @@ export function AppProvider(props: { children: ReactNode }) {
     }
   }, [phase.kind, watchTick])
 
-  const sideWatch = useMemo((): SideWatch | null => {
-    const monday = mondayOf(todayIn(timezone))
-    for (const ws of [monday, addDays(monday, 7)]) {
-      const w = ws === weekStart ? undefined : sideWatches[ws]
-      if (w && (w.watch.items.length > 0 || w.watch.watched.booked > 0)) return w
-    }
-    return null
-  }, [sideWatches, weekStart, timezone])
+  const sideWatch = useMemo((): SideWatch | null => pickSideWatch(sideWatches, weekStart, timezone), [sideWatches, weekStart, timezone])
 
   const openSideWatch = useCallback(async () => {
     const s = settingsRef.current
@@ -859,9 +694,4 @@ export function AppProvider(props: { children: ReactNode }) {
     markImportSent,
   }
   return <AppContext.Provider value={value}>{props.children}</AppContext.Provider>
-}
-
-/** A beállítások azon része, amelynek változása új adatletöltést kíván (H16). */
-function dataAffecting(s: Settings): string {
-  return JSON.stringify([s.airport, s.students.map((st) => [st.userId, st.syllabusId ?? null]).sort(), s.resources])
 }

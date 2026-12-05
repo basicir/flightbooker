@@ -353,9 +353,45 @@ refaktor-commit; az aranyminta és a felületi háló végig azonos):
   determinizmusához). Három teljes futás azonos; próba: ha a felület nem adja át az előző tervet a motornak, egy
   pillanatkép és a hívásnapló is jelez. Új parancs: `npm run ui:update`; a szabályok a `tests/golden/README.md`-ben.
 - **5.1** A `state.tsx` tiszta segédei és állandói külön modulba (`state/`); a pontos területi határokat ekkor rögzítjük.
-- **5.2–5.6** A `state.tsx` területenként saját hookba (adat, beállítások, heti terv és döntések, tervezés, figyelés és
-  útvonal-időjárás; a navigáció marad). Az `AppProvider` ugyanabban a sorrendben hívja őket, így az effektek sorrendje és
-  a kontextus értéke változatlan.
+  **Kész (2026-12-05):** `state/types.ts` (`ScreenId`, `Phase`, `AppContextValue`, `SideWatch`, `RouteWeatherState`),
+  `state/context.ts` (`AppContext`, `useApp`), `state/clock.ts` (`DEFAULT_TZ`, `useNow`, `todayIn`), `state/helpers.ts`
+  (az állandók, `watchable`, `dataAffecting`, valamint a beágyazott számításokból kiemelve: `lastSeenOf`, `inventoryDiff`,
+  `pickSideWatch`, `restoreDismissedStudents`, `missingRouteAirports`, `routeWeatherLoaded`, `routeWeatherFailed`). A
+  `state.tsx` (867 → 697 sor) csak az `AppProvider`; a `useApp`, `useNow`, `todayIn` és a típusok onnan továbbexportálva,
+  így a képernyők importja nem változott. A `state/` alatt nincs `index.ts`, a `./state` a `state.tsx`-re mutat.
+  **Területi határok.** Viselkedést csak az effektek sorrendje hordoz (a `useState`, `useRef`, `useCallback`, `useMemo`
+  sorrendje nem): ugyanabban a véglegesítésben a React deklarációs sorrendben futtatja őket, és egyesek időzítőt
+  indítanak, a tervet írják vagy a tervező szálat hívják. A mostani sorrend (E1–E21):
+
+  | # | Effekt | Terület |
+  |---|---|---|
+  | E1 | `settingsRef` frissítése | beállítások |
+  | E2 | bezárás előtti mentés (`onCloseRequest`) | heti terv |
+  | E3, E4 | a tervező szál leállítása; `useNow(5 perc)` | tervezés |
+  | E5 | indulás: beállítások betöltése, első hét | adat |
+  | E6 | útvonal-időjárás (500 ms) | útvonal-időjárás |
+  | E7 | késleltetett újratervezés (120 ms) | tervezés |
+  | E8 | hét közbeni figyelés a nyitott hétre | figyelés |
+  | E9–E11 | FlightLogger-átvétel, dilemma-mérőszám, automatikus feladatválasztás | heti terv |
+  | E12–E17 | a háttérfigyelés ref-jei, a többi hét figyelésének indítása | háttérfigyelés |
+  | E18–E20 | importcsomag utáni frissítés (ref-ek, figyelők) | háttérfigyelés |
+  | E21 | óránkénti frissítés (5 perces időzítő, fókusz) | háttérfigyelés |
+
+  Ezért egy terület akár két hookot is kap, és az `AppProvider` ebben a sorrendben hívja őket: `useSettingsStore` (E1) →
+  `useWeekPlanStore` (E2) → `usePlannerWorker` (E3, E4) → `useDataLoader` (E5) → `useRouteWeather` (E6) → `usePlanning`
+  (E7) → `useWeekWatch` (E8) → `useWeekPlanSync` (E9–E11) → `useBackgroundWatch` (E12–E21). Az effekt nélküli részek
+  (állapot, ref, művelet) oda kerülnek, ahol a használóik elérik; egy ref-et deklarálhat korábbi hook, de a frissítő
+  effektje a helyén marad. A navigáció (`screen`, `settingsTab`, `leaveGuard`) effekt nélküli, az `AppProvider`-ben
+  marad. A hookok közötti függés paraméteren át megy (a hookok nem olvasnak kontextust).
+- **5.2** Beállítások: `useSettingsStore` (`phase`, `settings`, `settingsRef`; E1).
+- **5.3** Heti terv: `useWeekPlanStore` (`weekStart`, `weekPlan`, `nextLocks`, `sideWatches`, `saveError`, a késleltetett
+  mentés, `persist`, `updatePlan`; E2) és `useWeekPlanSync` (E9–E11).
+- **5.4** Adat: `useDataLoader` (a betöltés állapota és sorszámai, `showBundle`, `loadData`, `loadWeek`, indulás,
+  `saveSettings`, `finishSetup`, `refresh`, `setWeek`, `resetApp`, a gép- és teremlista változása; E5).
+- **5.5** Tervezés: `usePlannerWorker` (E3, E4) és `usePlanning` (`planInput`, a terv és a hibája, `autoResolve`,
+  `previewIssues`, `findOpenings`, `trialOpening`; E7).
+- **5.6** Figyelés és útvonal-időjárás: `useRouteWeather` (E6), `useWeekWatch` (E8), `useBackgroundWatch` (E12–E21,
+  `sideWatch`, `openSideWatch`, `markImportSent`).
 - **5.7–5.9** A nagy képernyők bontása: `RecordingList` (1330 sor), `settingsEditors` (1065 sor), `DraftView` (960 sor).
 - **5.10** UX-hibák: 2026-12-05-én nincs nyitott felületi S2/S3 (mind javítva). Ami a háló vagy a bontás közben
   előkerül, HJ-bejegyzést kap; a javítás sorrendjéről a felhasználó dönt.
@@ -379,7 +415,7 @@ frissítése, a Claude Docs-beli koncepciódokumentum szinkronizálása. A `main
 | 2. Súlyos hibák | az 5 S1 (2026-12-02), a 7 fő S2 (2026-12-04), a többi „2” jelű S2 és az S3-ak javítva (2026-12-05) | S1: HJ-003 (9a501fe), HJ-004 (aaef256), HJ-005 (a5fee66), HJ-006/007 (c7bf3fa). Fő S2: HJ-012 (d456e1d), HJ-008 (440686a), HJ-009 (2179c56), HJ-029 (2d6bfac), HJ-030/031 (3bddbe6), HJ-033 (502dbd8). Többi „2”: HJ-055 (4e5a0b8, a felhasználó döntése: ideiglenes keret-ellenőrzés), HJ-001/015 (8f158b8), HJ-016/018/019 (e53209d), HJ-017 (8871b4e), HJ-024/025 (8a764dc), HJ-026/027/028 (814df3d; a HJ-028 élő ellenőrzése hátra), HJ-032 (36af8fe). S3 (a felhasználó kérésére a javasolt fázistól függetlenül): HJ-034 (a070a53), HJ-035 (ea8d573), HJ-036 (fc78b61), HJ-037/038 (11fc9cb), HJ-039 (d6b6539, a gyanú igazolva), HJ-040/041 (fb1b3e6), HJ-042 (bd57b68), HJ-044 (48cb811), HJ-045 (66a6bf4), HJ-046 (7fa4b6f), HJ-048/049 (e85022d), HJ-050 (680aa02). A felületi bejárás S3-ai: HJ-056/057/063/069 (22aeccb), HJ-059/060 (f567afb), HJ-061 (1843e25), HJ-062 (f0a1522), HJ-064 (37413a9), HJ-065 (a6937a2), HJ-066/067 (28159e0), HJ-068 (f4afa38), HJ-070 (fd3eeba, a felhasználó döntése: kimarad az importból). A standby új modellje (HJ-072, 2181256, a felhasználó döntése 2026-12-05) a HJ-010-et és a HJ-013-at is megszüntette. Hátra a „3+” jelű S2-k (011, 014, 020, 021, 022, 023): a motor átalakítása közben vagy után; az S3-ból a HJ-043 (élő ellenőrzés a FlightLoggerben); a HJ-047 elvetve (a felhasználó döntése: a NOV-07 a koncepcióban „Elvetve”) |
 | 3. Motor-pipeline | 3.0 kész (2026-12-05): árnyékfutás a DEV-ben; 3.1 kész (2026-12-05): `PlanEnv`, `PlanState`; 3.2 kész (2026-12-05): `helpers.ts`; 3.3 kész (2026-12-05): a szakaszok a `stages/` alatt, a `plan.ts` 122 sor; 3.4 kész (2026-12-05): a helyek csak műveletekkel írhatók, az invariánsok minden szakasz után ellenőrizve (tesztek, DEV-jelvény), sértés nincs; 3.5 kész (2026-12-05): szakaszonkénti egységtesztek (49, `tests/core/engine/stages/`), feltárva a HJ-071; 3.6 kész (2026-12-05): lépésnapló (`pipeline/trace.ts`, `traceMismatch` invariáns, DEV „Lépésnapló” gomb). **A fázis kész, mérföldkő (2026-12-05):** a `plan.ts` 132 sor, csak a szakaszok sorrendje; a leghosszabb szakasz a `greedy.ts` (175 sor); az aranyminta azonos (1522 hívás); a futásidő a HEAD-del felváltva mérve változatlan; a háló próbája 9/10-et kap el, mint kiinduláskor (csak az ismert hiány, a kizáró kód súlya csúszik át; a próba 5171bbb óta az élő motort rontja, nem az `engineLegacy`-t) | befagyasztott motor: `motor-elotte` címke (0aa4b88), `src/core/engineLegacy/`; árnyékszál és jelvény: `src/renderer/src/shadow/`, `@dev-tools/shadow` (a 4.11-ben törölve; a `motor-elotte` címke megmaradt). Futásidő: a kiinduló 4,8 mp-et a gép most egyik változattal sem hozza (terhelés): 2026-12-05-én a `refaktor-alap` 7,6, a `motor-elotte` 7,6, a 3.1 7,4 mp, a 3.3 6,7 mp (a 3.2 végén ugyanakkor 7,4) – a lépések összevetése ugyanakkor mért HEAD-del történik |
 | 4. PlanningContext | 4.1 kész (2026-12-05): típusok és tiszta segédek a `context/` alatt (`types.ts`, `hardCodes.ts`, `format.ts`), a `context.ts` 1781 sorról 1629 sorra fogyott; 4.2 kész (2026-12-05): naptár (`context/calendar.ts`), a `context.ts` 1552 sor; 4.3 kész (2026-12-05): törzsadat (`context/catalog.ts`), 1486 sor; 4.4 kész (2026-12-05): időjárás (`context/weather.ts`), 1385 sor; 4.5 kész (2026-12-05): FlightLogger-foglalások (`context/existing.ts`), 1311 sor; 4.6 kész (2026-12-05): limitek (`context/limits.ts`), 1144 sor; 4.7 kész (2026-12-05): gépóra-keret (`context/aircraftBudget.ts`), 1071 sor; 4.8 kész (2026-12-05): foglaltság (`context/occupancy.ts`), 880 sor; 4.9 kész (2026-12-05): kiértékelés (`context/evaluate.ts`, 548 sor), majd a jelöltek gyorsítótára és a helykeresés (`context/candidates.ts`, `context/slotSearch.ts`), 447 sor; 4.10 kész (2026-12-05): a hívók a részeket használják, a homlokzat 236 sor; 4.11 kész (2026-12-05): a befagyasztott motor és a DEV árnyékszál törölve. **A fázis kész, mérföldkő (2026-12-05):** 12 rész, a leghosszabb az `evaluate.ts` (416 sor); aranyminta azonos (1528 hívás); golden:proba 9/10, mint kiinduláskor | a lépések: 4.1–4.11 a fázis leírásában |
-| 5. Felület | 5.0 kész (2026-12-05): felületi háló (`tests/ui/`, 8 teszt, 43 pillanatkép, 455 motorhívás a manifestben) | a lépések: 5.0–5.10 a fázis leírásában |
+| 5. Felület | 5.0 kész (2026-12-05): felületi háló (`tests/ui/`, 8 teszt, 43 pillanatkép, 455 motorhívás a manifestben); 5.1 kész (2026-12-05): a `state.tsx` típusai, kontextusa, órája és tiszta segédei a `state/` alatt (867 → 697 sor), a területi határok és az effektek sorrendje (E1–E21) rögzítve | a lépések: 5.0–5.10 a fázis leírásában |
 | 6. Főfolyamat | nincs elkezdve | |
 | 7. Zárás | nincs elkezdve | |
 
