@@ -123,7 +123,7 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 044 | S3 | felület/figyelés | Csak importba kiküldött igényű hét nem „figyelendő” | teszt | 5 – **javítva** |
 | 045 | S3 | felület/idővonal | Óraátállítás vasárnapján a foglalások egy órával elcsúszva látszanak | levezetés | 5 – **javítva** |
 | 046 | S3 | karbantartási fotó | Szerkesztés a visszaszámlálás alatt a biztos sorok mentését is leállítja | levezetés | 5 – **javítva** |
-| 047 | S3 | elvarratlan szál | NOV-07 (növendékenkénti briefing-idő) nincs megvalósítva | kódolvasás | döntés |
+| 047 | S3 | elvarratlan szál | NOV-07 (növendékenkénti briefing-idő) nincs megvalósítva | kódolvasás | döntés – **elvetve** |
 | 048 | S3 | felület | A Figyelmeztetések képernyő az útvonal hiányzó előrejelzését nem listázza | kódolvasás | 5 – **javítva** |
 | 049 | S3 | súgó | A heti rutin a kézi mód gombját írja elő, az alap (automatikus) módban nincs ilyen | kódolvasás | 5 – **javítva** |
 | 050 | S3 | rögzítés | Rögzítés előtt nincs összevetés friss adattal (ADT-08 részben) | gyanú | 5 – **javítva** |
@@ -746,7 +746,7 @@ számolódik, a skála helyi órákat feltételez.
 **Javaslat:** szerkesztéskor a biztos sorok mentődjenek külön, vagy az értesítés váltson „Megállítva – mentsd a kártyán” állapotra.
 **Döntés / állapot:** javítva (7fa4b6f, 2026-12-05). Szerkesztéskor csak a szerkesztett gép kerül ki a magától mentésből (átnézendő lesz, a kártyán a kézi értékkel menthető), a többi biztos sor visszaszámlálása folytatódik; ha nem marad biztos sor, az értesítés eltűnik (`withoutAircraft`, teszttel).
 
-### HJ-047 · S3 · elvarratlan szál (NOV-07) · megerősítve
+### HJ-047 · S3 · elvarratlan szál (NOV-07) · elvetve
 **Mi a hiba:** a koncepció szerint növendékenként megadható a briefing preferált időtartama (NOV-07, MVP), de a növendék
 beállításai között ilyen mező nincs; a briefing a feladatból, a globális alapértékből vagy igényenként kézzel jön. A
 `tests/core/config/operations.test.ts` „…(NOV-07, NOV-08, NOV-12)” tesztje a briefinget nem vizsgálja, így a nyomkövetés
@@ -755,7 +755,9 @@ tévesen lefedettnek mutatja.
 **Érintett követelmény:** NOV-07
 **Javaslat:** dönteni kell: megvalósítás (növendéki alapérték a feladat nélküli igény briefingjéhez), vagy a koncepcióban
 „Elvetve: a feladat és a kézi megadás lefedi”.
-**Döntés / állapot:** a felhasználó döntése.
+**Döntés / állapot:** elvetve (a felhasználó döntése, 2026-12-05): a NOV-07 a koncepcióban „Elvetve”, mert a feladat
+briefing-ideje, az alapérték és az igényenkénti kézi megadás lefedi. A félrevezető tesztnévből a NOV-07 kikerült
+(`tests/core/config/operations.test.ts`).
 
 ### HJ-048 · S3 · felület/Figyelmeztetések képernyő · javítva
 **Mi a hiba:** a képernyő a javaslatok figyelmeztetéseit négy csoportba gyűjti, de a javaslathoz tartozó `missingData`
@@ -864,7 +866,7 @@ mellőlük; ezt a `/fb-szalak` döntötte el tételenként (2026-12-02); a való
 | FLI-16 | A naptár oktatói sorában egy foglalásra kattintva … | nem | megvan (szkript), jelöletlen → HJ-054 |
 | KIT-02 | A lista növendék, azon belül feladat szerint választható | igen | megvan, jelöletlen → HJ-054 |
 | LIM-04 | Pihenőidő ellenőrzése oktatónál és növendéknél | nem | megvan (pihenő-szabályok), jelöletlen → HJ-054 |
-| NOV-07 | Növendékenként megadható a briefing preferált időtartama | igen | **hiányzik** → HJ-047 |
+| NOV-07 | Növendékenként megadható a briefing preferált időtartama | igen | elvetve (2026-12-05) → HJ-047 |
 | SZB-07 | Szimulátor is foglalható, az időjárás nem korlátozza | igen | megvan (`badWeatherFit`), jelöletlen → HJ-054 |
 | SZB-18 | Lehetőleg olyan gépekre tesz, amelyek aznap már repülnek | igen | megvan (`avoidFirstFlight`), jelöletlen → HJ-054 |
 | TRV-05 | Minden dilemmához ajánlás és pro-kontra érvek | nem | megvan, jelöletlen → HJ-054 |

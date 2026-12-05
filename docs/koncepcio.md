@@ -209,7 +209,7 @@ A csapat 29 pontja és kilenc későbbi kérése 62 követelménnyé bomlott, az
 | NOV-04 | Növendékenként megadható preferált gép. | Csapat | MVP |
 | NOV-05 | A növendékek napon belüli preferált időbeli sorrendbe állíthatók. | Csapat | MVP |
 | NOV-06 | Növendékenként időjárási preferenciák és limitek adhatók meg. IFR és VFR között nincs külön szabály, az adott fázisban az oktató a limiteket állítja. | Csapat | MVP |
-| NOV-07 | Növendékenként megadható a briefing preferált időtartama. | Csapat | MVP |
+| NOV-07 | Elvetve, a feladat briefing-ideje, az alapérték és az igényenkénti kézi megadás lefedi (a felhasználó döntése: 2026. december 5.): Növendékenként megadható a briefing preferált időtartama. | Csapat | Később |
 | NOV-08 | Figyelmeztet, ha egy növendék régen repült. A küszöb alapból 14 nap, növendékenként állítható. | Csapat | MVP |
 | NOV-09 | Elvetve: Növendékenként megadható a heti cél repülés- és szimulátorszám. | Új | Később |
 | NOV-10 | Elvetve: Az időjárási minimum függhet a képzési szakasztól és attól, hogy szóló vagy duál a feladat. | Új | Később |
@@ -802,7 +802,7 @@ Mind a 29 eredeti pont bekerült a követelmények közé. A bevezető feltétel
 | 9 | Preferált időbeli sorrend | NOV-05 |
 | 10 | Időjárási preferenciák és limitek | NOV-06 |
 | 11 | Gépek és foglalásaik az API-ból | ADT-01 |
-| 12 | Preferált briefing time | NOV-07 |
+| 12 | Preferált briefing time | NOV-07 (elvetve) |
 | 13 | Motorpróba és körüljárás az első repülésnél | SZB-05, ERF-08 |
 | 14 | Figyelmeztetés, ha rég repült | NOV-08 |
 | 15 | Maradjon idő a gépben | SZB-06 |

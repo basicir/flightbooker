@@ -69,7 +69,7 @@ describe('feloldott beállítások', () => {
     expect(effectiveResource(s, 'a1', 'aircraft', 'PIPER P28A')).toMatchObject({ engineRunUpMinutes: 30, minReserveHours: -1 })
   })
 
-  it('a növendék hiányzó értékei az alapértékből jönnek (NOV-07, NOV-08, NOV-12)', () => {
+  it('a növendék hiányzó értékei az alapértékből jönnek (NOV-08, NOV-12)', () => {
     const s = configured()
     expect(effectiveStudent(s, { userId: 'u1', allowedResources: [], priority: 5 })).toMatchObject({
       priority: 5,
