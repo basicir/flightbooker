@@ -35,6 +35,16 @@ export type RequestTiming =
   | { readonly kind: 'fixed'; readonly start: IsoDateTime }
   | { readonly kind: 'preferred'; readonly windows: readonly TimeWindow[]; readonly onlyWithin?: boolean }
 
+/**
+ * A kezdés kívül esik-e a nem kizárólagos időablakokon (TRV-02, HJ-064). A motor ilyen helyre csak akkor tesz igényt,
+ * ha az ablakban kezdődő megfelelő hely nincs; a felület ezt megmondja. A kizárólagos ablakon kívüli hely kizáró
+ * feltétel (`timeWindow`), azt nem ez jelzi.
+ */
+export function outsidePreferredWindows(timing: RequestTiming | undefined, startMs: number): boolean {
+  if (timing?.kind !== 'preferred' || timing.onlyWithin || timing.windows.length === 0) return false
+  return !timing.windows.some((w) => startMs >= Date.parse(w.start) && startMs <= Date.parse(w.end))
+}
+
 /** Foglalási igény: egy elhelyezendő tétel (4. fejezet, TRV-20, TRV-21). */
 /**
  * Honnan jön a briefing és a debriefing ideje: a beállítások alapértékéből (alapból), a

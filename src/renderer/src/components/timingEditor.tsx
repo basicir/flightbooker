@@ -72,8 +72,8 @@ function windowsFromRows(rows: readonly WindowRow[], weekStart: LocalDate, tz: s
   return out.sort((a, b) => toMs(a.start) - toMs(b.start))
 }
 
-/** Rövid összefoglaló a gombra: „K 09:00–12:00 · Cs 14:00–18:00”. */
-function summaryOf(windows: readonly TimeWindow[], weekStart: LocalDate, tz: string): string {
+/** Rövid összefoglaló a gombra és a „Miért ide?” panelre (HJ-064): „K 09:00–12:00 · Cs 14:00–18:00”. */
+export function windowSummary(windows: readonly TimeWindow[], weekStart: LocalDate, tz: string): string {
   const parts = rowsFromWindows(windows, weekStart, tz).map((r) => {
     const day = r.day === ANY_DAY ? 'Bármely nap' : DAY_SHORT[localParts(Date.parse(`${r.day}T12:00:00Z`), 'UTC').weekday]
     return `${day} ${r.from}–${r.to}`
@@ -141,11 +141,11 @@ export function TimingEditor(props: { request: BookingRequest; tz: string; weekS
         <button
           type="button"
           className={`btn btn-ghost btn-small timing-summary${timing.onlyWithin ? ' strict' : ''}`}
-          title={`${timing.onlyWithin ? 'Csak ezekben az idősávokban kezdődhet' : 'Kezdési időablakok'}: ${summaryOf(timing.windows, weekStart, tz)} – szerkesztés`}
+          title={`${timing.onlyWithin ? 'Csak ezekben az idősávokban kezdődhet' : 'Kezdési időablakok'}: ${windowSummary(timing.windows, weekStart, tz)} – szerkesztés`}
           onClick={() => setEditing(true)}
         >
           {timing.onlyWithin && <span className="timing-only">csak</span>}
-          <span className="timing-text">{summaryOf(timing.windows, weekStart, tz)}</span>
+          <span className="timing-text">{windowSummary(timing.windows, weekStart, tz)}</span>
         </button>
       )}
       {editing && (

@@ -2,7 +2,7 @@ import { orderFleet, requestPriorityOf } from '@core/config/operations'
 import { acceptPlan, deferBooked, moveRequest, moveTeam, planCancel, removeFromTeam, resetRequest, revertChange, setComment, teamsOf } from '@core/draft/weekPlan'
 import { flyingParticipantIds } from '@core/model/bookingStudents'
 import { CRITERION_LABELS } from '@core/model/criteria'
-import type { BookedInFlightLogger, BookingRequest, ExistingBooking, Proposal, Slot } from '@core/model/planning'
+import { outsidePreferredWindows, type BookedInFlightLogger, type BookingRequest, type ExistingBooking, type Proposal, type Slot } from '@core/model/planning'
 import { civilTwilight } from '@core/time/solar'
 import { addDays, daysBetween, localParts, localToMs, toMs } from '@core/time/zoned'
 import { assessHour, hourCloudBase, hourValues, NO_CEILING_FT } from '@core/weather/rating'
@@ -14,6 +14,7 @@ import { WeekTag } from '../components/weekTag'
 import { RESTORE_LOCKED_NOTE, watchBadge, watchSummary, weatherLine } from '../components/weekWatch'
 import { PriorityBadge } from '../components/priority'
 import { OpeningsButton } from '../components/openings'
+import { windowSummary } from '../components/timingEditor'
 import { bookingSlot } from '@core/engine/bookingLink'
 import { SlotPicker } from './DilemmaWizard'
 import { teamName } from '../components/teams'
@@ -42,6 +43,17 @@ interface Row {
 
 /** A javaslat kulcsa: a standby elmélet ugyanannak az igénynek a második helye. */
 const keyOf = (p: Proposal): string => (p.standby ? `${p.requestId}#standby` : p.requestId)
+
+/**
+ * Miért van a foglalás a megadott időablakon kívül (TRV-02, HJ-064). A motor csak akkor tesz ilyen helyre, ha az
+ * ablakban kezdődő megfelelő hely nincs; a kézi és a rögzített helyet az oktató választotta.
+ */
+function outsideWindowText(p: Proposal, summary: string): string {
+  const windows = summary.replaceAll('Bármely nap', 'bármely nap')
+  if (p.recorded) return `Rögzített foglalás, az időablakon (${windows}) kívül.`
+  if (p.decidedBy === 'instructor') return `Kézzel választott hely, az időablakon (${windows}) kívül.`
+  return `Az időablakban (${windows}) nem volt megfelelő hely; ez a legjobb hely azon kívül.`
+}
 
 interface Drag {
   readonly requestId: string
@@ -755,6 +767,9 @@ export function DraftView() {
                   {a}
                 </p>
               ))}
+              {selectedRequest.timing?.kind === 'preferred' && outsidePreferredWindows(selectedRequest.timing, toMs(selectedProposal.slot.start)) && (
+                <p className="small">{outsideWindowText(selectedProposal, windowSummary(selectedRequest.timing.windows, app.weekStart, timezone))}</p>
+              )}
               {selectedProposal.teamId !== undefined && (
                 <div className="team-why">
                   <p className="small">
