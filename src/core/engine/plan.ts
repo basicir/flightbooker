@@ -13,7 +13,7 @@ import type { Snapshot } from '../model/snapshot'
 import { addDays, localToMs, MINUTE_MS, overlaps, toIso, toMs } from '../time/zoned'
 import type { PlannedChange, RecordedEntry } from './bookingLink'
 import { hoursText, type Evaluation, type PlanOptions } from './context'
-import { advantage, criteriaFor, topFactors } from './scoring'
+import { topFactors } from './scoring'
 import { teamUnits, type ActiveTeam } from './teams'
 import { createPlanEnv } from './pipeline/env'
 import { commit, createPlanState } from './pipeline/state'
@@ -21,32 +21,24 @@ import { placeRecorded } from './pipeline/stages/recorded'
 import { applyDecisions } from './pipeline/stages/decisions'
 import { applyTeamDecisions } from './pipeline/stages/teamDecisions'
 import { resolveFixedConflicts } from './pipeline/stages/fixedTimes'
-import { noCleanSlot } from './pipeline/stages/noSlot'
+import { evaluateAll, placeGreedy } from './pipeline/stages/greedy'
 import { placeTeamsOf } from './pipeline/stages/teamPlacement'
 import {
-  advantageText,
   alternativesCount,
   assumptionsFor,
   bestOf,
   dedupe,
-  differences,
   finalEvaluation,
-  instructorOverlap,
   keepFor,
   label,
   option,
-  ORDER_INDEPENDENT,
   orderDilemmas,
   priorityOf,
   req,
   SAME_PLACE_TOLERANCE_MS,
   samePlaceAs,
-  sameGroup,
-  sameStudent,
   scarcityOf,
-  slotLabel,
   standbyTimes,
-  thresholdFor,
 } from './pipeline/helpers'
 
 /**
@@ -115,8 +107,8 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   const env = createPlanEnv(input, firm)
   const { linked, ctx, requests, byId, teamSetup, teamsById, teamOf } = env
   const state = createPlanState()
-  const { placed, deferred, comments, avoided, noStandby, dilemmas, unplaced, issues, blockedFromLoop } = state
-  const { recordedInFlightLogger, recordedIds, teamLayouts, acceptedLater, provisional, standbyDecisions, standbys, anchorCache, resourceCache } = state
+  const { placed, deferred, comments, avoided, noStandby, dilemmas, unplaced, issues } = state
+  const { blockedFromLoop, recordedInFlightLogger, recordedIds, teamLayouts, acceptedLater, provisional, standbyDecisions, standbys } = state
 
   // 0. A FlightLoggerben már meglévő igények (H02, 9.6)
   placeRecorded(env, state)
@@ -143,27 +135,6 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // vegye el. Jelöltek: közös kezdés × gépkiosztás; a legjobb tiszta jelöltek közül az első,
   // amely a csapattársakkal együtt (limitek) is tiszta marad.
   const fixedReserved = requests.filter((r) => r.timing?.kind === 'fixed' && !placed.has(r.id) && !deferred.has(r.id) && !recordedIds.has(r.id) && !blockedFromLoop.has(r.id) && !teamOf.has(r.id))
-  // ---------- 3. Mohó elhelyezés dilemma-felismeréssel (7.1, 9.1) ----------
-  const evaluateAll = (request: BookingRequest): Evaluation[] => {
-    let anchors = anchorCache.get(request.id)
-    if (!anchors) anchorCache.set(request.id, (anchors = ctx.anchorsFor(request)))
-    let resources = resourceCache.get(request.id)
-    if (!resources) resourceCache.set(request.id, (resources = ctx.resourcesFor(request)))
-    const avoid = avoided.get(request.id) ?? []
-    const result: Evaluation[] = []
-    for (const r of resources) {
-      const extra = r.resourceId ? ctx.gapAnchorsFor(request, r.resourceId) : []
-      const list = extra.length > 0 ? [...new Set([...anchors, ...extra])].sort((a, b) => a - b) : anchors
-      for (const anchor of list) {
-        const times = ctx.timesAt(request, anchor, r.resourceId, r.classroomId)
-        if (avoid.some((a) => a.startMs === times.startMs && a.resourceId === times.resourceId && a.classroomId === times.classroomId)) continue
-        const e = ctx.evaluateCandidate(request, times)
-        if (e) result.push(e)
-      }
-    }
-    return result
-  }
-
   /** A helyi javítás után: a bővült szomszédos elhelyezések tiszták maradnak-e (H01). */
   const stillClean = (ids: ReadonlySet<string>, except: string): boolean => {
     for (const other of ids) {
@@ -193,137 +164,8 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
     /** A réteg igényei: a helyi javítás és az ismétlő kör csak ezeket mozgatja. */
     const members = new Set(remaining)
 
-    let guard = requests.length * 4 + 10
-    while (remaining.size > 0 && guard-- > 0) {
-      const evaluated = new Map<string, { clean: Evaluation[]; warning: Evaluation[]; alternatives: number; best?: Evaluation }>()
-      for (const id of [...remaining].sort()) {
-        const request = byId.get(id)!
-        const all = evaluateAll(request)
-        const clean = all.filter((e) => !e.needsApproval)
-        const warning = all.filter((e) => e.needsApproval)
-        const alternatives = alternativesCount(clean)
-        for (const e of all) ctx.setScarcity(e, scarcityOf(alternatives))
-        const best = bestOf(request, clean)
-        evaluated.set(id, { clean, warning, alternatives, ...(best ? { best } : {}) })
-      }
-
-      // Nincs tiszta hely: figyelmeztetéses hely vagy „nincs hely” dilemma
-      for (const [id, s] of evaluated) {
-        if (s.best) continue
-        remaining.delete(id)
-        noCleanSlot(env, state, id, s.warning)
-      }
-      if (remaining.size === 0) break
-
-      // A legnehezebben elhelyezhető igény: fix időpont, majd kevés hely, majd magas pont
-      const candidates = [...remaining].map((id) => ({ id, s: evaluated.get(id)! })).filter((x) => x.s.best)
-      candidates.sort((x, y) => {
-        const fx = byId.get(x.id)!.timing?.kind === 'fixed' ? 0 : 1
-        const fy = byId.get(y.id)!.timing?.kind === 'fixed' ? 0 : 1
-        return fx - fy || x.s.alternatives - y.s.alternatives || y.s.best!.weighted.score - x.s.best!.weighted.score || x.id.localeCompare(y.id)
-      })
-      const chosen = candidates[0]!
-      const R = byId.get(chosen.id)!
-      const S = chosen.s.best!
-      const threshold = thresholdFor(env, R.kind)
-
-      // Verseny: más igény is ezt a helyet akarja (legjobb helye átfed)
-      let rival: { request: BookingRequest; at: Evaluation } | undefined
-      for (const other of candidates.slice(1)) {
-        const Q = byId.get(other.id)!
-        if (!sameGroup(R, Q) || Q.timing?.kind === 'fixed' || R.timing?.kind === 'fixed') continue
-        if (!other.s.best || !instructorOverlap(other.s.best.times, S.times)) continue
-        const atS = bestOf(Q, other.s.clean.filter((e) => instructorOverlap(e.times, S.times)))
-        if (!atS) continue
-        if (!rival || atS.weighted.weightedSum > rival.at.weighted.weightedSum) rival = { request: Q, at: atS }
-      }
-
-      if (!rival) {
-        commit(env, state, S, 'engine', false)
-        remaining.delete(R.id)
-        continue
-      }
-
-      // Valódi verseny csak akkor van, ha mindkettő legalább a küszöbnyit veszít, ha nem kapja
-      // meg a helyet; különben a kisebb veszteségű dilemma nélkül a következő helyére kerül.
-      // A veszteségbe csak a versenyzőt érintő feltételek számítanak: az oktató napjának összetétele
-      // (terhelés, folyamatos program, motorpróba) ugyanúgy alakul, akárki kapja a helyet – a
-      // vesztes a győztes mellé is kerülhet –, ezért az nem verseny.
-      const ownSide = (e: Evaluation): number =>
-        criteriaFor(e.request.kind, ctx.replanning).reduce((sum, c) => (ORDER_INDEPENDENT.has(c) ? sum : sum + input.settings.weights[c] * (e.subScores[c] ?? 0)), 0)
-      const regret = (own: Evaluation, list: readonly Evaluation[]): number => {
-        const alternatives = list.filter((e) => !instructorOverlap(e.times, S.times) && !instructorOverlap(e.times, rival!.at.times))
-        if (alternatives.length === 0) return Number.POSITIVE_INFINITY
-        const bestAlt = alternatives.reduce((x, y) => (x.weighted.weightedSum >= y.weighted.weightedSum ? x : y))
-        return ownSide(own) - ownSide(bestAlt)
-      }
-      const regretR = regret(S, chosen.s.clean)
-      const regretQ = regret(rival.at, evaluated.get(rival.request.id)!.clean)
-      if (regretQ < threshold || regretR < threshold) {
-        const winner = regretR >= regretQ ? S : rival.at
-        commit(env, state, winner, 'engine', false)
-        remaining.delete(winner.request.id)
-        continue
-      }
-
-      const criteria = criteriaFor(R.kind, ctx.replanning)
-      const adv = advantage(S.subScores, rival.at.subScores, criteria, input.settings.weights)
-      if (adv <= -threshold) {
-        commit(env, state, rival.at, 'engine', false)
-        remaining.delete(rival.request.id)
-        continue
-      }
-      if (adv >= threshold) {
-        commit(env, state, S, 'engine', false)
-        remaining.delete(R.id)
-        continue
-      }
-
-      // Ugyanannak a növendéknek két igénye között nincs verseny-dilemma (HJ-061): a növendékhez kötött szempontok
-      // egyformák, a sorrendet a feladatsor köti (ELS-05). A küszöb alatti előnynél a sorban korábbi kapja a helyet,
-      // sor nélkül a nagyobb pontú; a döntést a motor hozza (a helyi javítás is mozgathatja).
-      if (sameStudent(R, rival.request)) {
-        const order = ctx.sequenceOrder(R.id, rival.request.id)
-        const winner = order !== undefined ? (order < 0 ? S : rival.at) : adv >= 0 ? S : rival.at
-        commit(env, state, winner, 'engine', false)
-        remaining.delete(winner.request.id)
-        continue
-      }
-
-      // Dilemma: a súlyozott előny a küszöb alatt
-      const dId = `verseny:${R.id}:${rival.request.id}:${S.times.startMs}`
-      const winnerIsR = adv >= 0
-      const win = winnerIsR ? S : rival.at
-      const prosCons = (a: Evaluation, b: Evaluation): { pros: string[]; cons: string[] } => differences(a, b, criteria, input.settings.weights)
-      const optR = prosCons(S, rival.at)
-      const optQ = prosCons(rival.at, S)
-      dilemmas.push({
-        id: dId,
-        type: 'competition',
-        requestIds: [R.id, rival.request.id],
-        question: 'Melyik kapja a helyet?',
-        summary: `${req(R.id)} és ${req(rival.request.id)} ugyanarra a helyre pályázik: ${slotLabel(env, S.times, R)}. Ajánlás: ${req(win.request.id)} (${advantageText(env, adv, R.kind)}).`,
-        recommendedOptionId: `${dId}:${win.request.id}`,
-        options: [
-          option(`${dId}:${R.id}`, `${req(R.id)} kapja: ${slotLabel(env, S.times, R)}`, optR.pros, optR.cons, `${req(rival.request.id)} a következő legjobb helyre kerül.`, {
-            kind: 'assign',
-            requestId: R.id,
-            slot: ctx.slotOf(S.times, R),
-            acceptWarnings: false,
-          }),
-          option(`${dId}:${rival.request.id}`, `${req(rival.request.id)} kapja: ${slotLabel(env, rival.at.times, rival.request)}`, optQ.pros, optQ.cons, `${req(R.id)} a következő legjobb helyre kerül.`, {
-            kind: 'assign',
-            requestId: rival.request.id,
-            slot: ctx.slotOf(rival.at.times, rival.request),
-            acceptWarnings: false,
-          }),
-        ],
-        // A verseny a figyelmeztetéses és a „nincs hely” dilemma után jön, de a standby előtt (9.3).
-        impact: 100 + Math.min(49, Math.max(S.weighted.score, rival.at.weighted.score) / 2),
-      })
-      commit(env, state, win, 'engine', false, dId)
-      remaining.delete(win.request.id)
-    }
+    // 3. Mohó elhelyezés dilemma-felismeréssel (7.1, 9.1)
+    placeGreedy(env, state, remaining)
 
     // ---------- Helyi javítás (7.1) ----------
     // A motor által egyértelműen elhelyezett foglalásokat egyenként újra kipróbálja a többi
@@ -338,7 +180,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
       const original = ctx.timesOf(id) ?? p.evaluation.times
       const before = new Map(ctx.placements.filter((x) => !x.standby).map((x) => [x.request.id, x.times]))
       ctx.unplace(id)
-      const options = evaluateAll(request).filter((e) => !e.needsApproval)
+      const options = evaluateAll(env, state, request).filter((e) => !e.needsApproval)
       const scarcity = scarcityOf(alternativesCount(options))
       for (const e of options) ctx.setScarcity(e, scarcity)
       const same = (e: Evaluation): boolean =>
@@ -378,7 +220,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
       if (!members.has(id)) continue
       if (placed.has(id) || deferred.has(id)) continue
       const request = byId.get(id)!
-      const clean = evaluateAll(request).filter((e) => !e.needsApproval)
+      const clean = evaluateAll(env, state, request).filter((e) => !e.needsApproval)
       const best = bestOf(request, clean)
       if (!best) continue
       commit(env, state, best, 'engine', false)
