@@ -1204,7 +1204,7 @@ indul elölről a mérés; a beállítások, a tervek és a kulcs tárolója is 
 mérés hibái közé („Időjárás – modellpontosság: …”), és ilyenkor a frissítés ne mentsen.
 **Döntés / állapot:** javítva (50808f6, 2026-12-05; a felhasználó döntése: a 6.5-ben a HJ-076 után). A tároló csak az ENOENT-et veszi üres mérésnek (a sérült fájl szándékosan továbbra is elölről indít); a többi olvasási hibánál az `updateModelSkill` nem kér METAR-t és nem ment, az induló súlyokkal számol, és „Időjárás – modellpontosság: A korábbi mérés nem olvasható …” hibát ad.
 
-### HJ-078 · S4 · felület/Van még hely? (le nem jött ráérés) · megerősítve (levezetés)
+### HJ-078 · S4 · felület/Van még hely? (le nem jött ráérés) · javítva
 **Mi a hiba:** ha egy növendék ráérése nem jött le a FlightLoggerből, a „Van még hely?” ablak úgy írja ki, mintha meg sem
 adta volna: „· nincs megadott ráérés”, illetve „Nincs megadott ráérése a hétre: a motor szabadnak veszi, ezért a hely csak
 feltételes.” A figyelmeztetések és a Heti igények képernyő közben (HJ-076 óta) helyesen azt mondják, hogy a ráérés nem jött
@@ -1219,7 +1219,7 @@ A 7.0 kódátnézése (`/code-review high`, `refaktor-alap..dev`) találta.
 **Javaslat:** a helykeresés eredménye külön jelezze a le nem jött ráérést (vagy a felület a pillanatkép `availabilityFailed`
 listáját nézze), és a szöveg a `missingAvailabilityNote()`-ból jöjjön. A sorrend (a ráérés nélküliek a végén) maradhat.
 Viselkedés-változás (felület), külön commit.
-**Döntés / állapot:** megerősítve; a javítás sorrendjéről a felhasználó dönt.
+**Döntés / állapot:** javítva (4268961, 2026-12-06; a felhasználó döntése: a 7.2-ben, a HJ-079 után). A „Van még hely?” ablak a pillanatkép `availabilityFailed` listáját nézi: a választóban „a ráérése nem jött le”, a magyarázatban az újbóli frissítés a teendő; a ténylegesen megadatlan ráérés szövege nem változott. Bizonyíték: `tests/ui/helykeresesRaeres.test.tsx` (a javítás előtt piros).
 
 ### HJ-079 · S3 · tervezet tárolása (gyors hétváltás, main/planStoreCore, state/useDataLoader) · javítva
 **Mi a hiba:** ha az oktató egy hét tervezetét módosítja, majd nagyon gyorsan másik hétre és vissza vált, a visszaváltáskor
