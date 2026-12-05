@@ -15,6 +15,9 @@ import { FlightLoggerClient } from '../../src/main/net/flightLogger/client'
 import { ViewerQuery } from '../../src/main/net/flightLogger/queries'
 import { respond, SYNTHETIC, syntheticNow } from '../fixtures/syntheticFlightLogger'
 import { flight } from '../fixtures/syntheticWeek'
+import { createWeekPlan } from '../../src/core/draft/weekPlan'
+import { openImportEntries } from '../../src/core/flImport/importBookings'
+import type { Proposal } from '../../src/core/model/planning'
 
 const HOUR = 3_600_000
 const NOW = syntheticNow().getTime() // 2026-11-10T12:00:00Z, kedd
@@ -229,5 +232,16 @@ describe('HJ-052: az Open-Meteo felé az engedélyezési lista bármilyen lekér
 
   it.fails('HJ-052: az Open-Meteo-kérés csak koordinátát, időablakot, modellt és változóneveket vihet', () => {
     expect(() => assertRequestAllowed('https://api.open-meteo.com/v1/forecast?latitude=1&longitude=2&note=Kitalalt%20Kornelia', { method: 'GET' })).toThrow()
+  })
+})
+
+describe('HJ-070: a nyitott dilemma ideiglenes helye is az importba kerül', () => {
+  // A verseny ajánlott nyertese ideiglenesen (dilemmaId-vel) a helyén van; amíg a dilemma nyitott, a hely változhat.
+  const slot = { start: '2026-11-17T07:00:00.000Z', end: '2026-11-17T08:45:00.000Z', flightStart: '2026-11-17T07:30:00.000Z', flightEnd: '2026-11-17T08:30:00.000Z', resourceId: 'p1' }
+  const tentative: Proposal = { requestId: 'f1', slot, score: 80, factors: [], warnings: [], standby: false, decidedBy: 'engine', assumptions: [], dilemmaId: 'verseny:f1:f2:0' }
+  const plan = { ...createWeekPlan('2026-11-16', '2026-11-15T10:00:00.000Z'), requests: [flight('f1', 'n1')] }
+
+  it.fails('a dilemmára váró (ideiglenes) javaslat nem kerül a „Mind a FlightLoggerbe” csomagba', () => {
+    expect(openImportEntries({ proposals: [tentative], teams: [] }, plan)).toHaveLength(0)
   })
 })

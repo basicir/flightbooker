@@ -1687,6 +1687,14 @@
     "b19535674108522a": "d43d6a41be53c4b3"
    }
   },
+  "tests/feltaras/adat-import.test.ts": {
+   "draft/weekPlan.createWeekPlan": {
+    "c87eae54c7f849b3": "23d0dd1fecfc916e"
+   },
+   "flImport/importBookings.openImportEntries": {
+    "ab1e828304233c0a": "278e00e6fca7c22b"
+   }
+  },
   "tests/feltaras/felulet-allapot.test.ts": {
    "draft/weekPlan.createWeekPlan": {
     "dba8cc23053b04f0": "2d8ececb43d00f5f"

@@ -29,6 +29,7 @@
     "src/renderer/src/progress.ts",
     "src/renderer/src/pendingSaves.ts",
     "src/renderer/src/importRefresh.ts",
+    "src/renderer/src/warningCount.ts",
     "src/shared/**/*"
   ]
 }
