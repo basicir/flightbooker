@@ -5,15 +5,12 @@ import type {
   PlannedTeam,
   PlanResult,
   PlanWarning,
-  Proposal,
   Slot,
 } from '../model/planning'
-import { bookingStudentIds } from '../model/bookingStudents'
 import type { Snapshot } from '../model/snapshot'
-import { addDays, localToMs, MINUTE_MS, toIso, toMs } from '../time/zoned'
+import { addDays, localToMs, toIso, toMs } from '../time/zoned'
 import type { PlannedChange, RecordedEntry } from './bookingLink'
 import { hoursText, type PlanOptions } from './context'
-import { topFactors } from './scoring'
 import { teamUnits } from './teams'
 import { createPlanEnv } from './pipeline/env'
 import { createPlanState } from './pipeline/state'
@@ -21,15 +18,11 @@ import { placeRecorded } from './pipeline/stages/recorded'
 import { applyDecisions, placeAcceptedLater } from './pipeline/stages/decisions'
 import { applyTeamDecisions } from './pipeline/stages/teamDecisions'
 import { resolveFixedConflicts } from './pipeline/stages/fixedTimes'
+import { buildProposals, finalPlacements, unfirmDecisions } from './pipeline/stages/proposals'
 import { applyStandbyDecisions, offerStandbys } from './pipeline/stages/standby'
 import { placeByTiers } from './pipeline/stages/tiers'
 import {
-  assumptionsFor,
-  dedupe,
-  finalEvaluation,
   orderDilemmas,
-  SAME_PLACE_TOLERANCE_MS,
-  samePlaceAs,
 } from './pipeline/helpers'
 
 /**
@@ -96,9 +89,9 @@ type PlanRun = { readonly kind: 'done'; readonly result: PlanResult } | { readon
 function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // A futás környezete (FlightLogger-párosítás, kontextus, igények, csapatok) és menet közbeni állapota (3.1).
   const env = createPlanEnv(input, firm)
-  const { linked, ctx, requests, byId, teamSetup, teamsById, teamOf } = env
+  const { linked, ctx, requests, byId, teamSetup } = env
   const state = createPlanState()
-  const { placed, deferred, comments, dilemmas, unplaced, issues, recordedInFlightLogger, teamLayouts, provisional, standbys } = state
+  const { deferred, dilemmas, unplaced, issues, recordedInFlightLogger, teamLayouts } = state
 
   // 0. A FlightLoggerben már meglévő igények (H02, 9.6)
   placeRecorded(env, state)
@@ -122,106 +115,12 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   applyStandbyDecisions(env, state)
   offerStandbys(env, state)
 
-  // ---------- 5. Javaslatok ----------
-  // A motorpróba-igazítás közben folyamatos (a kontextus minden változásnál újraszámolja);
-  // ahol egy elhelyezés ideje emiatt eltér a kiértékelttől, újraértékeljük, hogy a
-  // figyelmeztetések a valós időre szóljanak.
-  // A kézi döntéseket mindig a végleges terv mellett nézzük újra (a motorpróbájuk közben dőlt el).
-  const placedList = [...placed].map(([id, p]) => ({ ...p, evaluation: finalEvaluation(env, id, p) }))
-  const evaluations = placedList.map((x) => x.evaluation)
-
-  // Az ideiglenes ellenőrzéssel megállt döntés: ha a saját motorpróbája a végleges tervben is megmaradt, és emiatt a
-  // hely nem tiszta (HJ-008), vagy a végleges terv mellett sem fér a gép keretébe (HJ-055), szigorúan kell újranézni.
-  const notFirm: number[] = []
-  for (const x of placedList) {
-    const p = provisional.get(x.evaluation.request.id)
-    if (!p || x.decidedBy === 'engine' || x.standby) continue
-    const e = x.evaluation
-    const t = e.times
-    const runUpKept = p.runUp && t.startMs < t.flightStartMs - e.request.durations.briefing * MINUTE_MS
-    const unclean = p.accepted ? e.planClash : e.hardViolations.length > 0 || e.needsApproval
-    if ((runUpKept && unclean) || (p.budget && (e.hardCodes.includes('reserve') || e.provisionalReserve !== undefined))) notFirm.push(p.index)
-  }
+  // 5. Javaslatok: a végleges terv szerinti értékelésekkel. Az ideiglenes ellenőrzéssel megállt döntés, ha a végleges
+  // terv mellett sem tiszta, szigorúan újra (HJ-008, HJ-055).
+  const placedList = finalPlacements(env, state)
+  const notFirm = unfirmDecisions(state, placedList)
   if (notFirm.length > 0) return { kind: 'firm', indexes: notFirm }
-
-  // Áthelyezendőnek jelölt igény: ha a terv szerinti helye ugyanaz, mint a FlightLogger-foglalásé,
-  // nincs mit átírni (a jelölés kész); különben a javaslat jelzi, honnan kell átírni.
-  const moveMarks = new Map(linked.plannedMoves.map((m) => [m.requestId, m]))
-  const completedMoves: Array<PlanResult['completedChanges'][number]> = []
-  // A terv szerinti FlightLogger-foglalás növendékei: a csapattag egységéé (pár vagy egyéni), másnál az igényé.
-  const unitStudents = new Map<string, ReadonlySet<string>>()
-  for (const [teamId, layout] of teamLayouts) {
-    if (!teamsById.has(teamId)) continue
-    for (const u of teamUnits(layout)) {
-      const students = new Set(u.requestIds.flatMap((id) => byId.get(id)?.studentIds ?? []))
-      for (const id of u.requestIds) unitStudents.set(id, students)
-    }
-  }
-  const snapshotBooking = new Map(input.snapshot.bookings.map((b) => [b.id, b]))
-  /**
-   * Változik-e a foglalás összetétele (KBR-13, FLI-14): a FlightLogger a növendékeket nem engedi
-   * átírni, ezért ilyenkor új foglalás kell, és a régi foglalás nem írható át erre a helyre.
-   */
-  const rebookOf = (request: BookingRequest, bookingId: string): boolean => {
-    const b = snapshotBooking.get(bookingId)
-    const students = b ? bookingStudentIds(b) : undefined
-    if (!students) return false
-    const planned = unitStudents.get(request.id) ?? new Set(request.studentIds)
-    return students.length !== planned.size || students.some((id) => !planned.has(id))
-  }
-  const proposals: Proposal[] = placedList.map((p) => {
-    const e = p.evaluation
-    const comment = comments.get(e.request.id)
-    const mark = moveMarks.get(e.request.id)
-    const slot = ctx.slotOf(e.times, e.request)
-    let change: Proposal['change']
-    if (mark && !p.standby) {
-      // Új összetételnél a régi foglalás ugyanazon a helyen sem jó (például a felbomló pár ott maradó tagja).
-      const rebook = mark.from !== undefined && rebookOf(e.request, mark.bookingId)
-      const tolerance = p.decidedBy === 'engine' ? SAME_PLACE_TOLERANCE_MS : 0
-      if (mark.from && !rebook && samePlaceAs(slot, mark.from, tolerance)) completedMoves.push({ requestId: mark.requestId, kind: 'move', bookingId: mark.bookingId, slot: mark.from })
-      else
-        change = {
-          kind: 'move',
-          bookingId: mark.bookingId,
-          ...(mark.from ? { from: mark.from } : {}),
-          ...(mark.shared ? { shared: true as const } : {}),
-          ...(mark.created ? { created: true as const } : {}),
-          ...(rebook ? { rebook: true as const } : {}),
-        }
-    }
-    return {
-      requestId: e.request.id,
-      slot,
-      score: Math.round(e.weighted.score * 10) / 10,
-      factors: topFactors(e.weighted.factors, e.weighted.factors.length),
-      warnings: dedupe(e.warnings),
-      standby: false,
-      decidedBy: p.decidedBy,
-      ...(p.dilemmaId ? { dilemmaId: p.dilemmaId } : {}),
-      assumptions: assumptionsFor(e.request, evaluations),
-      ...(comment ? { comment } : {}),
-      ...(p.recorded ? { recorded: true } : {}),
-      ...(change ? { change } : {}),
-      ...(teamOf.has(e.request.id) && !p.standby ? { teamId: teamOf.get(e.request.id)! } : {}),
-    }
-  })
-  for (const s of standbys) {
-    const e = s.evaluation
-    proposals.push({
-      requestId: e.request.id,
-      slot: ctx.slotOf(e.times, e.request),
-      score: Math.round(e.weighted.score * 10) / 10,
-      factors: topFactors(e.weighted.factors, e.weighted.factors.length),
-      warnings: dedupe(e.warnings),
-      standby: true,
-      decidedBy: s.decidedBy,
-      assumptions: [],
-      pairedRequestId: s.pairedRequestId,
-      ...(s.comment ? { comment: s.comment } : {}),
-    })
-  }
-  proposals.sort((a, b) => a.slot.start.localeCompare(b.slot.start) || a.requestId.localeCompare(b.requestId) || Number(a.standby) - Number(b.standby))
+  const { proposals, completedMoves } = buildProposals(env, state, placedList)
 
   // Általános figyelmeztetések: régen repült növendék (NOV-08), hiányzó óraszám (ERF-05),
   // hiányzó ráérés és engedélyezett gép (A6, A10)
