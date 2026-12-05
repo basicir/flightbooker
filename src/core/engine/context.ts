@@ -1,4 +1,4 @@
-import { effectiveResource, effectiveStudent, matchesRef, requestPriorityOf, workWindowOn } from '../config/operations'
+import { effectiveResource, effectiveStudent, matchesRef, requestPriorityOf } from '../config/operations'
 import type { Settings } from '../config/schema'
 import { bookingStudentIds, flyingParticipantIds, isObserver, studentFlightSegment } from '../model/bookingStudents'
 import type { LimitRule } from '../model/limits'
@@ -8,11 +8,9 @@ import type { EffectiveResource, ResourceKind } from '../model/resources'
 import type { FlightRoute } from '../model/route'
 import type { Snapshot } from '../model/snapshot'
 import type { LocalDate } from '../model/time'
-import { localTimeToMinutes, WEEKDAY_LABELS } from '../model/time'
 import { LimitLedger, checkLimitsWith, type LimitActivity } from '../limits/evaluate'
 import { phaseLimitRule } from '../config/trainingManual'
 import { limitMessage } from '../limits/labels'
-import { civilTwilight, sunEvents } from '../time/solar'
 import { addDays, daysBetween, HOUR_MS, localParts, localToMs, MINUTE_MS, overlaps, toIso, toMs, weekdayIndex } from '../time/zoned'
 import { isRouteFlight, routePointTimes } from '../route/timing'
 import { assessHour, hourValues, type HourAssessment, type HourValues } from '../weather/rating'
@@ -39,6 +37,7 @@ import {
 import { hoursText, shortDate } from './context/format'
 import { severityOf } from './context/hardCodes'
 import type { Evaluation, EvaluateOptions, EvaluationMode, Interval, Placement, PlanOptions, Times } from './context/types'
+import { WeekCalendar } from './context/calendar'
 
 export { hoursText, shortDate } from './context/format'
 export { HARD_CODE_LABELS, HARD_CODE_SEVERITY, acceptedLimitsOf, severityOf } from './context/hardCodes'
@@ -73,6 +72,8 @@ export class PlanningContext {
   readonly stepMinutes: number
   readonly replanning: boolean
   readonly bookings: readonly ExistingBooking[]
+  /** A hét naptára (4.2): idő, munkaidő-ablak, tiltott időszak, napkelte és szürkület, jelölt kezdőidők. */
+  readonly calendar: WeekCalendar
 
   readonly #students = new Map<string, EffectiveStudent>()
   readonly #weather = new Map<number, HourValues>()
@@ -129,12 +130,13 @@ export class PlanningContext {
     this.snapshot = snapshot
     this.settings = settings
     this.requests = requests
-    this.tz = snapshot.timezone
-    this.nowMs = Math.max(toMs(snapshot.generatedAt), options.now ? toMs(options.now) : Number.NEGATIVE_INFINITY)
-    this.today = localParts(this.nowMs, this.tz).date
-    this.weekDays = Array.from({ length: 7 }, (_, i) => addDays(snapshot.weekStart, i))
-    this.horizonEnd = this.weekDays[6]!
-    this.stepMinutes = options.stepMinutes ?? 30
+    this.calendar = new WeekCalendar(snapshot, settings, options)
+    this.tz = this.calendar.tz
+    this.nowMs = this.calendar.nowMs
+    this.today = this.calendar.today
+    this.weekDays = this.calendar.weekDays
+    this.horizonEnd = this.calendar.horizonEnd
+    this.stepMinutes = this.calendar.stepMinutes
     this.replanning = snapshot.previousPlan !== undefined
     this.bookings = snapshot.bookings.filter((b) => b.status !== 'CANCELLED')
     this.#runways = settings.airport?.runways.map((r) => r.trueHeadingDeg) ?? []
@@ -276,8 +278,7 @@ export class PlanningContext {
   }
 
   timeText(ms: number): string {
-    const p = localParts(ms, this.tz)
-    return `${shortDate(p.date)} ${String(Math.floor(p.minutes / 60)).padStart(2, '0')}:${String(p.minutes % 60).padStart(2, '0')}`
+    return this.calendar.timeText(ms)
   }
 
   // ---------- alapadatok ----------
@@ -449,12 +450,6 @@ export class PlanningContext {
     this.#sequenceOf = position
     this.#sequenceBooked = new Map(booked.map((b) => [b.requestId, { startMs: toMs(b.slot.start), endMs: toMs(b.slot.end) }]))
     this.#candidateCache.clear()
-  }
-
-  /** Rövid időpont az indokláshoz: „csütörtök 10:45”. */
-  #shortLabel(ms: number): string {
-    const p = localParts(ms, this.tz)
-    return `${WEEKDAY_LABELS[p.weekday]} ${String(Math.floor(p.minutes / 60)).padStart(2, '0')}:${String(p.minutes % 60).padStart(2, '0')}`
   }
 
   /** Két igény sorrendje a feladatsorban (ELS-05): negatív, ha `a` a korábbi; `undefined`, ha nem egy sorban vannak. */
@@ -677,25 +672,12 @@ export class PlanningContext {
 
   /** Az operációs idő és a munkaidő-ablak metszete a napon (ERF-09, SZB-13), percben. */
   windowFor(date: LocalDate): { start: number; end: number } | undefined {
-    return workWindowOn(this.settings, date)
+    return this.calendar.windowFor(date)
   }
 
   /** Tiltott időszak (SZB-14, K35): a motor soha nem használja. */
   blockedPeriodHit(startMs: number, endMs: number): string | undefined {
-    for (const p of this.settings.instructor.blockedPeriods) {
-      if (p.kind === 'once') {
-        if (overlaps(startMs, endMs, toMs(p.start), toMs(p.end))) return p.note ?? 'tiltott időszak'
-        continue
-      }
-      for (const day of this.weekDays) {
-        if ((['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const)[weekdayIndex(day)] !== p.weekday) continue
-        if ((p.validFrom && day < p.validFrom) || (p.validTo && day > p.validTo)) continue
-        const s = localToMs(day, localTimeToMinutes(p.start), this.tz)
-        const e = localToMs(day, localTimeToMinutes(p.end), this.tz)
-        if (overlaps(startMs, endMs, s, e)) return p.note ?? 'tiltott időszak'
-      }
-    }
-    return undefined
+    return this.calendar.blockedPeriodHit(startMs, endMs)
   }
 
   #hoursOf(startMs: number, endMs: number): number[] {
@@ -1208,14 +1190,14 @@ export class PlanningContext {
     // Nappali feladat (SZB-12). Az Open-Meteo napkeltéje és napnyugtája hiányában a repülőtér
     // koordinátáiból számolunk; repülőtér nélkül nappali feladat nem tervezhető (H03).
     if (request.kind === 'flight' && request.daylightOnly) {
-      const d = this.#daylight(date)
+      const d = this.calendar.daylight(date)
       if (!d) fail('daylight', 'nappali feladat, de a napkelte és a napnyugta nem ismert (nincs megadva a repülőtér)')
       else if (t.flightStartMs < d.sunrise || t.flightEndMs > d.sunset) fail('daylight', 'nappali feladat sötétben')
     }
     // Éjszakai feladat: maga a repülés az esti polgári szürkület után (vagy a hajnali előtt);
     // a briefing ennél korábban is kezdődhet.
     if (request.kind === 'flight' && !request.daylightOnly) {
-      const n = this.#twilight(date)
+      const n = this.calendar.twilight(date)
       const afterDusk = n.dusk !== undefined && t.flightStartMs >= n.dusk
       const beforeDawn = n.dawn !== undefined && t.flightEndMs <= n.dawn
       if ((n.dusk !== undefined || n.dawn !== undefined) && !afterDusk && !beforeDawn) fail('night', 'éjszakai feladat a polgári szürkület előtt')
@@ -1256,8 +1238,8 @@ export class PlanningContext {
         if (index === sequence.index) return
         const o = this.#sequenceTimes(other)
         if (!o) return
-        if (index < sequence.index && t.startMs < o.endMs) fail('order', `a növendék sorban korábbi feladata (${this.#shortLabel(o.startMs)}) után kell következnie`)
-        if (index > sequence.index && t.endMs > o.startMs) fail('order', `a növendék sorban későbbi feladata (${this.#shortLabel(o.startMs)}) előtt kell lennie`)
+        if (index < sequence.index && t.startMs < o.endMs) fail('order', `a növendék sorban korábbi feladata (${this.calendar.shortLabel(o.startMs)}) után kell következnie`)
+        if (index > sequence.index && t.endMs > o.startMs) fail('order', `a növendék sorban későbbi feladata (${this.calendar.shortLabel(o.startMs)}) előtt kell lennie`)
       })
     }
     // A gép csak a repülés idejére (és utána a fordulóidőre) foglalt; a briefing és a
@@ -1417,39 +1399,6 @@ export class PlanningContext {
     return rules
   }
 
-  readonly #daylightCache = new Map<LocalDate, { readonly sunrise: number; readonly sunset: number } | null>()
-  /**
-   * Napkelte és napnyugta: az Open-Meteo adata, hiányában a repülőtér koordinátáiból számolva
-   * (H03). Repülőtér nélkül `undefined`.
-   */
-  #daylight(date: LocalDate): { readonly sunrise: number; readonly sunset: number } | undefined {
-    let d = this.#daylightCache.get(date)
-    if (d === undefined) {
-      const known = this.snapshot.daylight[date]
-      const a = this.settings.airport
-      if (known) d = { sunrise: toMs(known.sunrise), sunset: toMs(known.sunset) }
-      else if (a) {
-        const e = sunEvents(date, a.latitude, a.longitude, -0.833)
-        d = e.rise !== undefined && e.set !== undefined ? { sunrise: e.rise, sunset: e.set } : null
-      } else d = null
-      this.#daylightCache.set(date, d)
-    }
-    return d ?? undefined
-  }
-
-  readonly #twilightCache = new Map<LocalDate, { readonly dawn?: number; readonly dusk?: number }>()
-
-  /** Polgári szürkület a repülőtéren (a beállított koordinátákból); repülőtér nélkül üres. */
-  #twilight(date: LocalDate): { readonly dawn?: number; readonly dusk?: number } {
-    let t = this.#twilightCache.get(date)
-    if (!t) {
-      const a = this.settings.airport
-      t = a ? civilTwilight(date, a.latitude, a.longitude) : {}
-      this.#twilightCache.set(date, t)
-    }
-    return t
-  }
-
   setScarcity(e: Evaluation, scarcity: number): void {
     if (e.request.kind === 'theory') return
     e.subScores.scarcity = scarcity
@@ -1564,7 +1513,7 @@ export class PlanningContext {
     const duskAnchors: number[] = []
     if (request.kind === 'flight' && !request.daylightOnly && request.timing?.kind !== 'fixed') {
       for (const date of this.weekDays) {
-        const dusk = date >= this.today ? this.#twilight(date).dusk : undefined
+        const dusk = date >= this.today ? this.calendar.twilight(date).dusk : undefined
         if (dusk === undefined) continue
         const anchor = Math.ceil(dusk / (5 * MINUTE_MS)) * 5 * MINUTE_MS
         if (anchor - request.durations.briefing * MINUTE_MS >= this.nowMs) duskAnchors.push(anchor)
@@ -1593,36 +1542,11 @@ export class PlanningContext {
 
   /** Az esti polgári szürkület vége a napon (éjszakai repülés legkorábbi kezdete), ha ismert. */
   duskOf(date: LocalDate): number | undefined {
-    return this.#twilight(date).dusk
+    return this.calendar.duskOf(date)
   }
 
   /** Jelölt kezdő időpontok a héten: a rács pontjai az operációs időn belül. */
   anchorsFor(request: BookingRequest): number[] {
-    const d = request.durations
-    if (request.timing?.kind === 'fixed') {
-      return [toMs(request.timing.start) + d.briefing * MINUTE_MS]
-    }
-    const anchors: number[] = []
-    for (const date of this.weekDays) {
-      if (date < this.today) continue
-      const window = this.windowFor(date)
-      if (!window) continue
-      const first = Math.ceil((window.start + d.briefing) / this.stepMinutes) * this.stepMinutes
-      const minutes: number[] = []
-      for (let m = first; m + d.main + d.debriefing <= window.end; m += this.stepMinutes) minutes.push(m)
-      // Éjszakai repülésnél a szürkület vége (5 percre felkerekítve) is jelölt: a rács nélkül
-      // akár fél órát is várna utána.
-      const dusk = request.kind === 'flight' && !request.daylightOnly ? this.#twilight(date).dusk : undefined
-      if (dusk !== undefined) {
-        const local = localParts(dusk, this.tz)
-        const m = Math.ceil(local.minutes / 5) * 5
-        if (local.date === date && m - d.briefing >= window.start && m + d.main + d.debriefing <= window.end && !minutes.includes(m)) minutes.push(m)
-      }
-      for (const m of minutes.sort((a, b) => a - b)) {
-        const ms = localToMs(date, m, this.tz)
-        if (ms - d.briefing * MINUTE_MS >= this.nowMs) anchors.push(ms)
-      }
-    }
-    return anchors
+    return this.calendar.anchorsFor(request)
   }
 }
