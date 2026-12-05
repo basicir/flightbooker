@@ -16,6 +16,7 @@ import { useApp } from '../state'
 import { WeekTag } from '../components/weekTag'
 import { teamName } from '../components/teams'
 import { flightLoggerGaps, recordingStateOf, type RecordingState } from '../recordingState'
+import { warningTotal } from '../warningCount'
 
 /**
  * Rögzítési lista (9.6, TRV-14): napokra bontva, időrendben, foglalásonként egy sor, az állapota
@@ -167,7 +168,7 @@ export function RecordingList() {
       .filter((m) => !result.proposals.some((p) => p.requestId === m.requestId && !p.standby))
       .flatMap((m): Row[] => (m.from ? [{ kind: 'released', m, from: m.from, start: m.from.start }] : [])),
   ].sort((a, b) => toMs(a.start) - toMs(b.start) || flightOrder(a) - flightOrder(b))
-  const warningCount = result.proposals.reduce((n, p) => n + p.warnings.length, 0) + result.warnings.length
+  const warningCount = warningTotal(result, bundle)
   // A tervbe tett áthelyezés a FlightLoggerben még elvégzendő, akkor is, ha az igény rögzített volt.
   const statusOf = (p: Proposal): RecordingStatus => (p.standby || p.change ? 'planned' : (weekPlan.recording[p.requestId] ?? 'planned'))
   // A rögzített, de a FlightLoggerben azóta lemondott vagy nem található tétel nem átírandó, hanem döntésre vár.

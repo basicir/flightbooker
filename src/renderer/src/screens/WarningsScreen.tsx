@@ -3,6 +3,7 @@ import { Badge, Button, Card, Empty, ErrorList, PageHeader } from '../components
 import { dateTimeShort, requestLabel, resolveText } from '../format'
 import { useApp } from '../state'
 import { WeekTag } from '../components/weekTag'
+import { warningTotal } from '../warningCount'
 
 /** Figyelmeztetések (10. fejezet): limitek, kettős foglalások, elavult adatok egy helyen. */
 export function WarningsScreen() {
@@ -10,6 +11,7 @@ export function WarningsScreen() {
   const { result, weekPlan, bundle, timezone } = app
   if (!result || !weekPlan) return null
   const requests = weekPlan.requests
+  const total = warningTotal(result, bundle)
   const perProposal = result.proposals.flatMap((p) => p.warnings.map((w) => ({ p, w })))
   const KINDS: Array<[string, readonly WarningKind[]]> = [
     ['Limit-túllépés és jóváhagyott figyelmeztetés', ['limitExceeded', 'doubleBooking', 'outsideAvailability', 'hardConstraintOverridden']],
@@ -19,7 +21,9 @@ export function WarningsScreen() {
   ]
   const grouped = new Set(KINDS.flatMap(([, kinds]) => kinds))
   const groups: Array<[string, typeof perProposal]> = KINDS.map(([title, kinds]) => [title, perProposal.filter(({ w }) => kinds.includes(w.kind))])
-  const emptyGroups = groups.filter(([, items]) => items.length === 0)
+  // A „Nincs:” sor csak azt sorolja, ami az általános figyelmeztetések közt sincs (HJ-068).
+  const generalKinds = new Set(result.warnings.map((w) => w.kind))
+  const emptyGroups = KINDS.filter(([, kinds], i) => groups[i]![1].length === 0 && !kinds.some((k) => generalKinds.has(k)))
   // Ami egyik csoportba sem tartozik, az sem vész el (HJ-048); üresen nem jelenik meg.
   const other = perProposal.filter(({ w }) => !grouped.has(w.kind))
   if (other.length > 0) groups.push(['Egyéb', other])
@@ -32,7 +36,11 @@ export function WarningsScreen() {
         : ''
   return (
     <div className="page">
-      <PageHeader title="Figyelmeztetések" week={<WeekTag />} lead="A FlightLogger saját figyelmeztetéseit ez nem helyettesíti." />
+      <PageHeader
+        title="Figyelmeztetések"
+        week={<WeekTag />}
+        lead={`${total > 0 ? `Összesen ${total} figyelmeztetés.` : 'Nincs figyelmeztetés.'} A FlightLogger saját figyelmeztetéseit ez nem helyettesíti.`}
+      />
       {bundle && bundle.errors.length > 0 && (
         <Card title="Adatfrissítés">
           <ErrorList errors={bundle.errors} />

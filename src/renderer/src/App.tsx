@@ -1,5 +1,6 @@
 import { api, isBrowserDemo } from './bridge'
 import { relativeAge } from './format'
+import { warningTotal } from './warningCount'
 import { Dashboard } from './screens/Dashboard'
 import { DilemmaWizard } from './screens/DilemmaWizard'
 import { DraftView } from './screens/DraftView'
@@ -61,7 +62,8 @@ export function App() {
       (app.watch?.items.length ?? 0) +
       (app.result?.proposals.filter((p) => p.change).length ?? 0) +
       (app.result?.plannedCancels.filter((c) => !c.done).length ?? 0),
-    warnings: (app.result?.warnings.length ?? 0) + (app.bundle?.errors.length ?? 0) + (app.result?.decisionIssues.length ?? 0),
+    // Ugyanaz a szám, mint a Tervezeten, a Rögzítési listán és a Figyelmeztetések oldalán (HJ-068).
+    warnings: warningTotal(app.result, app.bundle),
   }
   return (
     <>

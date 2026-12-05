@@ -15,6 +15,7 @@ import { RESTORE_LOCKED_NOTE, watchBadge, watchSummary, weatherLine } from '../c
 import { PriorityBadge } from '../components/priority'
 import { OpeningsButton } from '../components/openings'
 import { windowSummary } from '../components/timingEditor'
+import { warningTotal } from '../warningCount'
 import { bookingSlot } from '@core/engine/bookingLink'
 import { SlotPicker } from './DilemmaWizard'
 import { teamName } from '../components/teams'
@@ -279,7 +280,7 @@ export function DraftView() {
     },
   })
   const bookingById = new Map(bundle.snapshot.bookings.map((b) => [b.id, b]))
-  const warningCount = result.proposals.reduce((n, p) => n + p.warnings.length, 0) + result.warnings.length
+  const warningCount = warningTotal(result, bundle)
 
   const dragTeam = drag ? result.proposals.find((x) => x.requestId === drag.requestId && !x.standby)?.teamId : undefined
   const block = (p: Proposal) => {
