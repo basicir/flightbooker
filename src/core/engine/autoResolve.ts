@@ -2,7 +2,7 @@ import type { Decision, DilemmaType } from '../model/planning'
 import { plan, type PlanInput } from './plan'
 
 /**
- * „A többit döntse el a rendszer” (9.3, H13). A döntések után új dilemmák keletkezhetnek
+ * „Versenyek eldöntése az ajánlás szerint” (9.3, H13; régi neve „A többit döntse el a rendszer”, HJ-062). A döntések után új dilemmák keletkezhetnek
  * (a vesztes a következő helyén újra versenyezhet), ezért a gomb addig ismétli magát, amíg
  * van automatikusan eldönthető dilemma. A fix ütközés kézi marad: ott érv nélkül halasztana el
  * egy fix időpontú igényt; a figyelmeztetéses és a „nincs hely” dilemma is az oktatóé.

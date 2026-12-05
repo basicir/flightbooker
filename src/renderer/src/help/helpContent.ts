@@ -492,7 +492,7 @@ export const HELP: readonly HelpChapter[] = [
             '**Lehetőségek.** Mindegyiknél zöld és piros címkék mutatják, miben jobb vagy rosszabb. Az ajánlott lehetőség kerete kék („ajánlott · Enter”). Kattintással vagy az [[1]]–[[9]] billentyűvel választasz.',
             '**Időpont választása a térképen.** Ha egyik felkínált lehetőség sem tetszik: a „Legjobb helyek” gombjai és a heti térkép celláira kattintva saját időpontot választhatsz, gépenként szűrve.',
             '**Döntések.** A meghozott döntések listája; bármelyik visszavonással újranyitható.',
-            '**A többit döntse el a rendszer.** A maradék dilemmáknál elfogadja az ajánlott lehetőséget.',
+            '**Versenyek eldöntése az ajánlás szerint.** A versenyeknél és a standby-dilemmáknál elfogadja az ajánlott lehetőséget, és kiírja, hány dilemmát döntött el. A figyelmeztetéses, a „nincs hely”, a fix ütközés, a csapat- és a kevés résztvevős dilemma a tiéd marad.',
           ),
           tip('Billentyűzettel a leggyorsabb: [[Enter]] az ajánlott lehetőség, [[1]]–[[9]] egy adott lehetőség, [[H]] halasztás, [[↑]] [[↓]] másik dilemma.'),
           tip('Ha túl sok a dilemma, a [Beállítások → Tervezés](#b-tervezes) fülön a dilemma-küszöb csökkentésével a program több szoros helyzetet dönt el maga.'),
@@ -927,7 +927,7 @@ export const HELP: readonly HelpChapter[] = [
           ),
           h('Túl sok (vagy túl kevés) a dilemma.'),
           p(
-            '[Beállítások → Tervezés](#b-tervezes): a dilemma-küszöb állítja, mekkora pontkülönbség alatt kérdez a program. A maradékot a **A többit döntse el a rendszer** gomb az ajánlások szerint lezárja.',
+            '[Beállítások → Tervezés](#b-tervezes): a dilemma-küszöb állítja, mekkora pontkülönbség alatt kérdez a program. A versenyeket a Dilemmák képernyő **Versenyek eldöntése az ajánlás szerint** gombja egyszerre lezárja; a többi dilemmát neked kell eldöntened.',
           ),
           h('Egy igény nem fért be a hétre.'),
           p('A Dilemmák képernyőn „Nincs hely” dilemmaként jelenik meg: válassz időpontot a térképen, vagy halaszd a következő hétre.'),

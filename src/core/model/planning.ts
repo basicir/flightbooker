@@ -246,7 +246,7 @@ export interface Proposal {
   readonly factors: readonly ScoreFactor[]
   readonly warnings: readonly PlanWarning[]
   readonly standby: boolean
-  /** Ki döntött: a motor egyértelmű helyzetben, az oktató, vagy a „döntse el a rendszer” (9.3). */
+  /** Ki döntött: a motor egyértelmű helyzetben, az oktató, vagy a „Versenyek eldöntése az ajánlás szerint” gomb (9.3). */
   readonly decidedBy: 'engine' | 'instructor' | 'autoResolved'
   /** Ha a hely egy nyitott dilemma ajánlása: a dilemma azonosítója (ideiglenes elhelyezés). */
   readonly dilemmaId?: string
@@ -346,7 +346,7 @@ export type Decision =
        * (régebbi döntés, kézi mozgatás) egyik limitben sem számít bele.
        */
       readonly acceptedLimits?: readonly string[]
-      /** A „döntse el a rendszer” gomb hozta (9.3); a tervezet külön jelöli. */
+      /** A „Versenyek eldöntése az ajánlás szerint” gomb hozta (9.3); a tervezet külön jelöli. */
       readonly auto?: boolean
       /** A tervezeten végzett kézi mozgatás (TRV-10), nem dilemma-válasz. */
       readonly fromDraft?: boolean

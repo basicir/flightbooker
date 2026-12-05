@@ -587,7 +587,7 @@ Minden döntés után a motor újraszámolja a nyitott dilemmákat. Ha az oktat�
 - A nyitott dilemmák száma látszik, és minden lépésnél változhat. Egyes dilemmák megszűnnek, új is keletkezhet.
 - A legnagyobb hatású döntések kerülnek előre, az összefüggők egymás után jönnek.
 - Egy korábbi döntés visszavonható. A rendszer megmutatja, mely későbbi döntések dőlnek meg miatta.
-- A „a többit döntse el a rendszer” gomb az ajánlásokat alkalmazza. Az így hozott döntéseket a tervezet külön jelöli, a figyelmeztetéses helyeket kivéve.
+- A „Versenyek eldöntése az ajánlás szerint” gomb a versenyeknél és a standby-dilemmáknál az ajánlásokat alkalmazza, addig ismételve, amíg ilyen dilemma van. A figyelmeztetéses, a „nincs hely”, a fix ütközés, a csapat- és a kevés résztvevős dilemma az oktatóé marad. Futás után kiírja, hány dilemmát döntött el, és mi maradt (HJ-062). Az így hozott döntéseket a tervezet külön jelöli.
 
 **Foglalatlan igények.** A dilemmák végén a rendszer összegyűjti a még el nem helyezett igényeket. Mindegyikhez ajánl egy felülírható időpontot, amelyre az oktató utólag befoglalhatja, vagy későbbre halaszthatja. A halasztott igény átkerül a következő heti igények listájába.
 

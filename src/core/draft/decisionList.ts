@@ -3,7 +3,7 @@ import type { WeekPlan } from './weekPlan'
 
 /**
  * A döntéslista érték szerinti kezelése a felületnek (TRV-12, 9.3). A felület aszinkron lépések (próbaszámolás,
- * „döntse el a rendszer”) után módosít; ilyenkor az index már más döntésre mutathat (HJ-030, HJ-031), ezért a döntést
+ * „Versenyek eldöntése az ajánlás szerint”) után módosít; ilyenkor az index már más döntésre mutathat (HJ-030, HJ-031), ezért a döntést
  * a tartalma azonosítja.
  */
 

@@ -73,6 +73,19 @@ const STATUS_TEXT: Readonly<Record<SlotCandidate['status'], { label: string; ton
 /** Ennyi súlyig a felülbírálás enyhe: csak a munkaidőn, nyitvatartáson vagy tiltott időszakon múlik. */
 const MILD_SEVERITY = 3
 
+/**
+ * A „Versenyek eldöntése az ajánlás szerint” gomb eredménye (HJ-062): hányat döntött el, és mi maradt az oktatónak –
+ * a gomb a figyelmeztetéses, a „nincs hely”, a fix ütközés, a csapat- és a kevés résztvevős dilemmát nem dönti el.
+ */
+function autoResolveSummary(decided: number, open: readonly Dilemma[]): string {
+  const head = decided > 0 ? `${decided} dilemmát eldöntöttem az ajánlás szerint.` : 'Nem született új döntés: a terv közben változott, vagy az ajánlások már a döntések között vannak.'
+  if (open.length === 0) return `${head} Minden dilemma eldőlt.`
+  const byType = new Map<DilemmaType, number>()
+  for (const d of open) byType.set(d.type, (byType.get(d.type) ?? 0) + 1)
+  const parts = [...byType].map(([type, n]) => `${n} ${TYPE_LABELS[type].label.toLowerCase()}`)
+  return `${head} ${open.length} marad neked: ${parts.join(', ')}.`
+}
+
 const inHelp = (target: EventTarget | null): boolean => target instanceof Element && target.closest('.help-panel') !== null
 const isTyping = (target: EventTarget | null): boolean => target instanceof HTMLElement && (['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable)
 
@@ -83,6 +96,8 @@ export function DilemmaWizard() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   /** Fut-e egy visszavonás próbaszámolása (addig a többi visszavonás és a törlés tiltva, HJ-030). */
   const [undoing, setUndoing] = useState(false)
+  /** A „Versenyek eldöntése az ajánlás szerint” gomb legutóbbi eredménye: hány döntést hozott (HJ-062). */
+  const [autoDecided, setAutoDecided] = useState<number | null>(null)
 
   const dilemmas = result?.dilemmas ?? []
   const current = dilemmas.find((d) => d.id === selectedId) ?? dilemmas[0]
@@ -105,6 +120,7 @@ export function DilemmaWizard() {
     app.updatePlan((p) => ({ ...p, decisions: [...p.decisions, d, ...also, ...extra] }))
     setComment('')
     setSelectedId(null)
+    setAutoDecided(null)
   }
 
   // Billentyűzet: 1–9 lehetőség, Enter ajánlott, H halasztás, ↑/↓ másik dilemma.
@@ -136,7 +152,8 @@ export function DilemmaWizard() {
   if (!result || !weekPlan) return null
 
   const autoResolve = (): void => {
-    void app.autoResolve()
+    setAutoDecided(null)
+    void app.autoResolve().then(setAutoDecided)
   }
   /** A megjelenített terv döntéslistája: a megdőlt döntések indexei erre mutatnak (HJ-030). */
   const shownDecisions = app.resultDecisions ?? []
@@ -214,8 +231,8 @@ export function DilemmaWizard() {
         }
         actions={
           <>
-            <Button onClick={autoResolve} disabled={app.autoResolving || !dilemmas.some((d) => AUTO_RESOLVABLE.has(d.type))} title="A versenyeknél és a standby-nál az ajánlást alkalmazza, addig ismételve, amíg ilyen dilemma van; a fix ütközést, a figyelmeztetéses és a „nincs hely” dilemmát neked hagyja">
-              {app.autoResolving ? 'A rendszer dönt…' : 'A többit döntse el a rendszer'}
+            <Button onClick={autoResolve} disabled={app.autoResolving || !dilemmas.some((d) => AUTO_RESOLVABLE.has(d.type))} title="A versenyeknél és a standby-nál az ajánlást alkalmazza, addig ismételve, amíg ilyen dilemma van; a fix ütközést, a figyelmeztetéses, a „nincs hely”, a csapat- és a kevés résztvevős dilemmát neked hagyja">
+              {app.autoResolving ? 'A rendszer dönt…' : 'Versenyek eldöntése az ajánlás szerint'}
             </Button>
             <Button variant="primary" onClick={() => app.navigate('draft')}>
               Tovább: tervezet →
@@ -223,6 +240,15 @@ export function DilemmaWizard() {
           </>
         }
       />
+
+      {autoDecided !== null && !app.autoResolving && (
+        <div className="banner info row" role="status">
+          <span>{app.planning ? 'Újraszámolás…' : autoResolveSummary(autoDecided, dilemmas)}</span>
+          <Button small variant="ghost" onClick={() => setAutoDecided(null)}>
+            Rendben
+          </Button>
+        </div>
+      )}
 
       <div className="dilemma-layout">
         <aside className="dilemma-side">

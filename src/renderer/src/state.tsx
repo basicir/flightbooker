@@ -78,11 +78,12 @@ interface AppContextValue {
   readonly inventoryChange: { readonly missing: readonly string[]; readonly added: readonly string[] } | null
   readonly acknowledgeInventory: () => Promise<void>
   /**
-   * „A többit döntse el a rendszer” (H13): az összes automatikusan eldönthető dilemma. Futás közben nem indul újra, és
-   * az eredmény csak változatlan hétre és döntéslistára kerül (HJ-031).
+   * „Versenyek eldöntése az ajánlás szerint” (H13, HJ-062): a versenyek és a standby-dilemmák az ajánlás szerint. Futás
+   * közben nem indul újra, és az eredmény csak változatlan hétre és döntéslistára kerül (HJ-031). Visszaad: hány döntés
+   * került a tervezetbe (0, ha a számolás alatt hetet váltott vagy döntött).
    */
-  readonly autoResolve: () => Promise<void>
-  /** Fut-e a „döntse el a rendszer” számolása (a gomb addig tiltva, HJ-031). */
+  readonly autoResolve: () => Promise<number>
+  /** Fut-e a „Versenyek eldöntése az ajánlás szerint” számolása (a gomb addig tiltva, HJ-031). */
   readonly autoResolving: boolean
   /**
    * A megjelenített terv (`result`) döntéslistája: a `decisionIssues` indexei erre mutatnak, nem a tervezet mostani
@@ -564,8 +565,8 @@ export function AppProvider(props: { children: ReactNode }) {
 
   const autoResolveRunning = useRef(false)
   const [autoResolving, setAutoResolving] = useState(false)
-  const autoResolve = useCallback(async () => {
-    if (!planInput || autoResolveRunning.current) return
+  const autoResolve = useCallback(async (): Promise<number> => {
+    if (!planInput || autoResolveRunning.current) return 0
     autoResolveRunning.current = true
     setAutoResolving(true)
     const week = planInput.snapshot.weekStart
@@ -573,7 +574,11 @@ export function AppProvider(props: { children: ReactNode }) {
     try {
       const added = await planner().autoResolve(planInput)
       // Ha a számolás alatt hetet váltott, vagy közben döntött, az eredmény elavult: nem kerül a tervezetbe (HJ-031).
-      if (added.length > 0) updatePlan((p) => (p.weekStart === week && sameDecisions(p.decisions, base) ? { ...p, decisions: [...p.decisions, ...added] } : p))
+      const current = (p: WeekPlan): boolean => p.weekStart === week && sameDecisions(p.decisions, base)
+      if (added.length === 0) return 0
+      const latest = weekPlanRef.current
+      updatePlan((p) => (current(p) ? { ...p, decisions: [...p.decisions, ...added] } : p))
+      return latest && current(latest) ? added.length : 0
     } finally {
       autoResolveRunning.current = false
       setAutoResolving(false)
