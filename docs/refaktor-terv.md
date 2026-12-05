@@ -176,6 +176,23 @@ Lépések (mindegyik külön refaktor-commit, az aranyminták végig azonosak; a
   kapják első paraméterként. Az állapotot író belső függvények (`commit`, `noCleanSlot`, `evaluateAll`, `keepTeam` …)
   a 3.3-ban a szakaszaikkal együtt költöznek. A `plan.ts` 1374 sorról 1056 sorra fogyott.
 - **3.3** A számozott szakaszok egyenként kiköltöznek a `stages/` alá, 0-tól 5-ig, szakaszonként egy commit.
+  **Kész (2026-12-05),** 14 commitban (cd8750a … 93c878c), mindegyiknél bájtra azonos aranymintával. A szakaszok a
+  `pipeline/stages/` alatt, a futás sorrendjében:
+  - `recorded.ts` – 0. a FlightLoggerben már meglévő igények (`placeRecorded`);
+  - `decisions.ts` – 1. oktatói döntések (`applyDecisions`), és a mohó kör után a vállalt figyelmeztetéses döntések
+    (`placeAcceptedLater`, 3b.);
+  - `teamDecisions.ts` – 1b. csapatdöntések; `fixedTimes.ts` – 2. fix időpontok ütközése;
+  - `tiers.ts` – 2b–3. elsőbbségi rétegek (`placeByTiers`); rétegenként hívja: `teamPlacement.ts` (közös briefing
+    csapatok, `placeTeamsOf`), `greedy.ts` (mohó kör, `placeGreedy`; a jelöltek értékelése, `evaluateAll`),
+    `noSlot.ts` („nincs tiszta hely” dilemma, `noCleanSlot`), `localRepair.ts` (helyi javítás és ismétlő kör);
+  - `standby.ts` – 4. standby döntések és ajánlások;
+  - `proposals.ts` – 5. végleges értékelés, a szigorúan újranézendő döntések (HJ-008, HJ-055: korai visszatérés a
+    `planOnce`-ban), javaslatok; `warnings.ts` – általános figyelmeztetések; `assemble.ts` – az eredmény.
+  - A `commit` és a `keepTeam` a `state.ts`-be került. A 2b–3. rész (kb. 400 sor) a 250 soros keret miatt lett öt
+    modul. A szakaszmodulok a `plan.ts`-ből értéket nem importálnak (a `vi.mock`-os aranyminta-háló miatt).
+  - A `plan.ts` 1056 sorról 122 sorra fogyott, a `planOnce` csak a szakaszokat hívja sorban; a leghosszabb szakasz
+    175 sor (`greedy.ts`). Futásidő a 3.2 végéhez (19b131c) képest felváltva mérve: 6,7–6,8 mp, illetve 7,4 mp, tehát
+    nem lassult.
 - **3.4** A `PlanState` műveletei őrzik az invariánsokat: egy igény pontosan egy helyen van (elhelyezett, halasztott,
   el nem helyezett, FlightLoggerben rögzített, zárolt). A tesztekben (és a DEV-buildben) minden szakasz után
   ellenőrizzük.
@@ -219,7 +236,7 @@ frissítése, a Claude Docs-beli koncepciódokumentum szinkronizálása. A `main
 | 0. Biztonsági háló | kész (2026-12-01) | hívásnapló-aranyminta, 9/10 próba elkapva; HJ-001, HJ-002 |
 | 1. Feltárás | kódátnézés kész (2026-12-02); felületi bejárás (`/fb-ux`) kész (2026-12-05): HJ-056–HJ-069. Csak az appban ellenőrizhető: az első beállítás 2–7. lépése (API-kulcs kell), a vágólapos import, az Adatforrás és a Frissítés fül | 70 hibajegy: 5 S1, 30 S2, 31 S3, 4 S4 (HJ-001–HJ-070; a HJ-055 a 2. fázisban, a HJ-056–069 a felületi bejáráson, a HJ-070 a HJ-067 javítása közben került elő); a javítás sorrendje a felhasználó döntése; a HJ-058 elvetve (a felhasználó döntése: elfogadás előtt a stabilitás nem számít) |
 | 2. Súlyos hibák | az 5 S1 (2026-12-02), a 7 fő S2 (2026-12-04), a többi „2” jelű S2 és az S3-ak javítva (2026-12-05) | S1: HJ-003 (9a501fe), HJ-004 (aaef256), HJ-005 (a5fee66), HJ-006/007 (c7bf3fa). Fő S2: HJ-012 (d456e1d), HJ-008 (440686a), HJ-009 (2179c56), HJ-029 (2d6bfac), HJ-030/031 (3bddbe6), HJ-033 (502dbd8). Többi „2”: HJ-055 (4e5a0b8, a felhasználó döntése: ideiglenes keret-ellenőrzés), HJ-001/015 (8f158b8), HJ-016/018/019 (e53209d), HJ-017 (8871b4e), HJ-024/025 (8a764dc), HJ-026/027/028 (814df3d; a HJ-028 élő ellenőrzése hátra), HJ-032 (36af8fe). S3 (a felhasználó kérésére a javasolt fázistól függetlenül): HJ-034 (a070a53), HJ-035 (ea8d573), HJ-036 (fc78b61), HJ-037/038 (11fc9cb), HJ-039 (d6b6539, a gyanú igazolva), HJ-040/041 (fb1b3e6), HJ-042 (bd57b68), HJ-044 (48cb811), HJ-045 (66a6bf4), HJ-046 (7fa4b6f), HJ-048/049 (e85022d), HJ-050 (680aa02). A felületi bejárás S3-ai: HJ-056/057/063/069 (22aeccb), HJ-059/060 (f567afb), HJ-061 (1843e25), HJ-062 (f0a1522), HJ-064 (37413a9), HJ-065 (a6937a2), HJ-066/067 (28159e0), HJ-068 (f4afa38), HJ-070 (fd3eeba, a felhasználó döntése: kimarad az importból). Hátra a „3+” jelű S2-k (010, 011, 013, 014, 020, 021, 022, 023): a motor átalakítása közben vagy után; az S3-ból a HJ-043 (élő ellenőrzés a FlightLoggerben); a HJ-047 elvetve (a felhasználó döntése: a NOV-07 a koncepcióban „Elvetve”) |
-| 3. Motor-pipeline | 3.0 kész (2026-12-05): árnyékfutás a DEV-ben; 3.1 kész (2026-12-05): `PlanEnv`, `PlanState`; 3.2 kész (2026-12-05): `helpers.ts`; következik a 3.3 (a szakaszok a `stages/` alá, 0-tól 5-ig) | befagyasztott motor: `motor-elotte` címke (0aa4b88), `src/core/engineLegacy/`; árnyékszál és jelvény: `src/renderer/src/shadow/`, `@dev-tools/shadow`. Futásidő: a kiinduló 4,8 mp-et a gép most egyik változattal sem hozza (terhelés): 2026-12-05-én a `refaktor-alap` 7,6, a `motor-elotte` 7,6, a 3.1 7,4 mp – a lépések összevetése ugyanakkor mért HEAD-del történik |
+| 3. Motor-pipeline | 3.0 kész (2026-12-05): árnyékfutás a DEV-ben; 3.1 kész (2026-12-05): `PlanEnv`, `PlanState`; 3.2 kész (2026-12-05): `helpers.ts`; 3.3 kész (2026-12-05): a szakaszok a `stages/` alatt, a `plan.ts` 122 sor; következik a 3.4 (a `PlanState` invariánsai) | befagyasztott motor: `motor-elotte` címke (0aa4b88), `src/core/engineLegacy/`; árnyékszál és jelvény: `src/renderer/src/shadow/`, `@dev-tools/shadow`. Futásidő: a kiinduló 4,8 mp-et a gép most egyik változattal sem hozza (terhelés): 2026-12-05-én a `refaktor-alap` 7,6, a `motor-elotte` 7,6, a 3.1 7,4 mp, a 3.3 6,7 mp (a 3.2 végén ugyanakkor 7,4) – a lépések összevetése ugyanakkor mért HEAD-del történik |
 | 4. PlanningContext | nincs elkezdve | |
 | 5. Felület | nincs elkezdve | |
 | 6. Főfolyamat | nincs elkezdve | |
