@@ -1,26 +1,34 @@
 import type { Settings } from '../../core/config/schema'
-import type { DataBundle, DirectoryClass, DirectoryPerson } from '../../core/model/dataBundle'
+import type { DataBundle } from '../../core/model/dataBundle'
 import { mergeCatalog, type LectureInfo, type StudentProgress, type TrainingRecord } from '../../core/progress/lectures'
 import { briefingLookup, resolveProgress, syllabusLectures, type Syllabus } from '../../core/progress/syllabus'
 import type { FlownActivity, Snapshot } from '../../core/model/snapshot'
 import { addDays, daysBetween, DAY_MS, localParts, localToMs, toIso } from '../../core/time/zoned'
-import { FlightLoggerPageLimitError, type FlightLoggerClient } from '../net/flightLogger/client'
+import type { FlightLoggerClient } from '../net/flightLogger/client'
 import {
   AircraftQuery,
   BookingsQuery,
   ClassesQuery,
   ClassroomsQuery,
   FlightsQuery,
-  TrainingLecturesQuery,
   TrainingsQuery,
   UserAvailabilitiesQuery,
-  UsersByRoleQuery,
   ViewerQuery,
 } from '../net/flightLogger/queries'
 import type { ForecastRequest, ForecastResponse } from '../net/openMeteo'
 import { fetchPlanningWeather, type SkillSource } from './blendedWeather'
-import type { Booking, Flight, Training, User } from '../net/flightLogger/types'
-import { lastFlights, lecturesFromBookings, lecturesFromTrainings, mapAircraft, mapBooking, studentFlightsFrom, trainingRecordsByStudent } from './mapping'
+import type { Booking } from '../net/flightLogger/types'
+import { lastFlights, lecturesFromBookings, lecturesFromTrainings, mapBooking, studentFlightsFrom, trainingRecordsByStudent } from './mapping'
+import { CATALOG_OVERLAP_MS, loadCatalog, type LectureCatalogCacheStore } from './refresh/catalog'
+import { assembleDirectory, usersOfRole, type UserDirectoryCache } from './refresh/directory'
+import { incremental, isFresh, PAST_BOOKING_DAYS, type HistoryCache, type HistoryCacheStore } from './refresh/history'
+import { partRunner, uniqueById, type Outcome } from './refresh/parts'
+
+// A homlokzat (refaktor-terv 6.2): a hívók és a tesztek innen importálnak, a részek a `refresh/` alatt vannak.
+export { CATALOG_FULL_REFRESH_DAYS, type LectureCatalogCache, type LectureCatalogCacheStore } from './refresh/catalog'
+export type { UserDirectoryCache } from './refresh/directory'
+export { HISTORY_FULL_REFRESH_DAYS, incremental, PAST_BOOKING_DAYS, type HistoryCache, type HistoryCacheStore, type HistoryEntry } from './refresh/history'
+export { splitRange } from './refresh/parts'
 
 /**
  * Élő adatfrissítés (ADT-01–07): a FlightLoggerből és az Open-Meteóból pillanatképet
@@ -59,131 +67,6 @@ export interface RefreshDeps {
    * csak az azóta változott elemeket kéri le, így kevesebb kérés megy a kéréskorlátba.
    */
   readonly historyCache?: HistoryCacheStore
-}
-
-/** Változás szerint frissített lista: mikor töltöttük le teljesen, és mikor utoljára. */
-export interface HistoryEntry<T> {
-  /** Az utolsó teljes letöltés ideje (ISO); ennyi idő után újra teljes letöltés jön. */
-  readonly fullAt: string
-  /** Az utolsó (teljes vagy változás szerinti) letöltés ideje (ISO). */
-  readonly fetchedAt: string
-  readonly items: readonly T[]
-}
-
-export interface HistoryCache {
-  /** A haladás: az `userIds` növendékek összes elkönyvelt feladata. */
-  readonly trainings?: HistoryEntry<Training> & { readonly userIds: readonly string[] }
-  /** Az oktató saját repülései az elmúlt egy évből (limitek). */
-  readonly flights?: HistoryEntry<Flight>
-  /**
-   * A korábbi foglalások a gördülő szolgálati- és pihenőidő-limitekhez (H09) és a fizetett
-   * időhöz: a `from`–`to` időablakból; csak az oktatót vagy a hozzárendelt növendékeket érintők.
-   * A `to` a teljesen letöltött ablak vége: az utána következő szakasz (ami a korábbi letöltéskor
-   * még jövő volt) mindig teljesen jön le, mert a változatlan foglalás a változás szerinti
-   * lekérdezésben nem jelenne meg. Régebbi gyorsítótárban hiányzik (akkor teljes letöltés).
-   * A `userIds` a szűrés felhasználói (HJ-026): új növendéknél (vagy más kulcsnál) a változatlan
-   * foglalásai sem lennének benne, ezért akkor is teljes letöltés; régebbi gyorsítótárban hiányzik.
-   */
-  readonly pastBookings?: HistoryEntry<Booking> & { readonly from: string; readonly to?: string; readonly userIds?: readonly string[] }
-}
-
-/** A gördülő limitek (7, 14, 28 nap) miatt ennyi nappal a hét előttről kellenek a foglalások. */
-export const PAST_BOOKING_DAYS = 28
-
-export interface HistoryCacheStore {
-  load(): Promise<HistoryCache | undefined>
-  save(cache: HistoryCache): Promise<void>
-}
-
-/**
- * Ennyi nap után a haladást és a repüléseket újra teljesen letöltjük: a változáslekérdezés a
- * törölt elemeket nem jelzi, így a gyorsítótár legfeljebb ennyi ideig tarthat meg egy törölt
- * elkönyvelést vagy repülést.
- */
-export const HISTORY_FULL_REFRESH_DAYS = 7
-
-/** Memóriabeli névjegyzék-gyorsítótár: szerepkörönként a felhasználók és a letöltés ideje. */
-export interface UserDirectoryCache {
-  value?: { readonly fetchedAt: number; readonly byRole: Readonly<Record<'STUDENT' | 'FLIGHT_INSTRUCTOR', readonly User[]>> }
-}
-
-/** Ennyi idő után a névjegyzéket újra teljesen letöltjük (a törölt felhasználók miatt). */
-const USER_FULL_REFRESH_MS = 12 * 60 * 60 * 1000
-
-/** A feladatkatalógus gyorsítótára: mikor töltöttük le, és a feladatok. */
-export interface LectureCatalogCache {
-  readonly fetchedAt: string
-  readonly lectures: readonly LectureInfo[]
-}
-
-export interface LectureCatalogCacheStore {
-  load(): Promise<LectureCatalogCache | undefined>
-  save(cache: LectureCatalogCache): Promise<void>
-}
-
-/**
- * Ennyi nap után a katalógust újra teljesen letöltjük. A változáslekérdezés minden új vagy
- * módosított elkönyvelt feladattal a feladat friss adatait is hozza, ezért ritkán kell.
- */
-export const CATALOG_FULL_REFRESH_DAYS = 30
-/** A változáslekérdezés átfedése, hogy az óraeltérés miatt se maradjon ki semmi. */
-const CATALOG_OVERLAP_MS = 60 * 60 * 1000
-
-
-const fail = (part: string, error: unknown): string => `${part}: ${error instanceof Error ? error.message : String(error)}`
-
-type Outcome<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string }
-
-/**
- * A párhuzamosan futó részek követése: az előrehaladás a még futó részeket és a készek számát
- * mutatja. Egy rész hibája nem állítja meg a többit (13.3); hogy a hiba végzetes-e (gépek,
- * foglalások), azt a feldolgozás dönti el.
- */
-function partRunner(report: (stage: string, done: number, total: number) => void) {
-  const running: string[] = []
-  let done = 0
-  let total = 0
-  const emit = (): void => report(running.join(', '), done, total)
-  return async <T>(label: string, errorLabel: string, fn: () => Promise<T>): Promise<Outcome<T>> => {
-    total++
-    running.push(label)
-    emit()
-    try {
-      return { ok: true, value: await fn() }
-    } catch (error) {
-      return { ok: false, error: fail(errorLabel, error) }
-    } finally {
-      running.splice(running.indexOf(label), 1)
-      done++
-      emit()
-    }
-  }
-}
-
-/**
- * Időablak felosztása egyforma részekre a párhuzamos lapozáshoz. A FlightLogger `from`/`to`
- * szűrője a teljes egészében az ablakba eső elemeket adja („utána kezdődik”, „előtte ér
- * véget”), ezért a részek vége `overlapMs`-mel átnyúlik a következőbe: a határon átívelő elem
- * sem marad ki. A külső határ az eredeti; az ismétlődést az azonosító szerinti szűrés kezeli.
- */
-export function splitRange(fromMs: number, toMs: number, parts: number, overlapMs = DAY_MS): Array<readonly [number, number]> {
-  const n = Math.max(1, Math.floor(parts))
-  const step = (toMs - fromMs) / n
-  return Array.from({ length: n }, (_, i) => [Math.round(fromMs + i * step), i === n - 1 ? toMs : Math.min(toMs, Math.round(fromMs + (i + 1) * step) + overlapMs)] as const)
-}
-
-/** Azonosító szerint egyedi elemek (az ablakok határán átfedő elemek miatt). */
-function uniqueById<T extends { readonly id: string }>(lists: ReadonlyArray<readonly T[]>): T[] {
-  const seen = new Set<string>()
-  const result: T[] = []
-  for (const list of lists) {
-    for (const item of list) {
-      if (seen.has(item.id)) continue
-      seen.add(item.id)
-      result.push(item)
-    }
-  }
-  return result
 }
 
 /**
@@ -234,13 +117,7 @@ export async function refreshLive(deps: RefreshDeps, settings: Settings, weekSta
   const fleetPart = part('Gépek', 'Gépek', () => client.fetchAll(AircraftQuery, {}, (d) => d.aircraft, { pageSize: 25 }))
   const roomsPart = part('Termek', 'Termek', () => client.fetchAll(ClassroomsQuery, {}, (d) => d.classrooms))
   // Névjegyzék: friss memóriabeli példánynál csak az azóta változott felhasználók jönnek le.
-  const cachedUsers = deps.userCache?.value
-  const usersFresh = cachedUsers !== undefined && cachedUsers.fetchedAt <= nowMs && nowMs - cachedUsers.fetchedAt < USER_FULL_REFRESH_MS
-  const usersOf = async (role: 'STUDENT' | 'FLIGHT_INSTRUCTOR'): Promise<User[]> => {
-    if (!usersFresh) return client.fetchAll(UsersByRoleQuery, { roles: [role] }, (d) => d.users)
-    const changed = await client.fetchAll(UsersByRoleQuery, { roles: [role], changedAfter: toIso(cachedUsers.fetchedAt - CATALOG_OVERLAP_MS) }, (d) => d.users)
-    return uniqueById([changed, cachedUsers.byRole[role]])
-  }
+  const usersOf = usersOfRole(client, deps.userCache, nowMs)
   const studentsPart = part('Növendékek', 'Növendékek', () => usersOf('STUDENT'))
   const instructorsPart = part('Oktatók', 'Oktatók', () => usersOf('FLIGHT_INSTRUCTOR'))
   const classesPart = part('Osztályok', 'Osztályok', () => client.fetchAll(ClassesQuery, {}, (d) => d.classes))
@@ -348,44 +225,19 @@ export async function refreshLive(deps: RefreshDeps, settings: Settings, weekSta
       : undefined
 
   // ---------- névjegyzék ----------
+  // A részek bevárásának sorrendje a régi (a gépek hibája végzetes, azonnal); az összerakás szinkron.
   const fleetOutcome = await fleetPart
   if (!fleetOutcome.ok) throw new Error(fleetOutcome.error)
-  const fleet = fleetOutcome.value.map(mapAircraft)
-
-  let classroomIds: string[] = []
-  const classroomNames: Record<string, string> = {}
   const rooms = await roomsPart
-  if (rooms.ok) {
-    classroomIds = rooms.value.map((r) => r.id)
-    for (const r of rooms.value) classroomNames[r.id] = r.name
-  } else errors.push(rooms.error)
-
   const studentsOutcome = await studentsPart
   const instructorsOutcome = await instructorsPart
-  if (deps.userCache && studentsOutcome.ok && instructorsOutcome.ok) {
-    deps.userCache.value = { fetchedAt: nowMs, byRole: { STUDENT: studentsOutcome.value, FLIGHT_INSTRUCTOR: instructorsOutcome.value } }
-  }
-  const people: Record<string, DirectoryPerson> = {}
-  for (const [role, outcome] of [
-    ['student', studentsOutcome],
-    ['instructor', instructorsOutcome],
-  ] as const) {
-    if (!outcome.ok) {
-      errors.push(outcome.error)
-      continue
-    }
-    for (const u of outcome.value) {
-      const name = [u.firstName, u.lastName].filter(Boolean).join(' ') || u.callSign
-      if (!people[u.id] || role === 'instructor') people[u.id] = { name, role, ...(u.callSign ? { callSign: u.callSign } : {}) }
-    }
-  }
-
-  // Osztályok az elmélethez: tagjaik egyenként adhatók hozzá (TRV-01).
-  const classes: Record<string, DirectoryClass> = {}
   const classesOutcome = await classesPart
-  if (classesOutcome.ok) {
-    for (const c of classesOutcome.value) classes[c.id] = { name: c.name, memberIds: c.users.filter((u): u is { id: string } => u !== null).map((u) => u.id) }
-  } else errors.push(classesOutcome.error)
+  const { fleet, classroomIds, classroomNames, people, classes } = assembleDirectory(
+    { aircraft: fleetOutcome.value, rooms, students: studentsOutcome, instructors: instructorsOutcome, classes: classesOutcome },
+    deps.userCache,
+    nowMs,
+    errors,
+  )
 
   const syllabusLoad = deps.syllabi ?? { syllabi: [], errors: [] }
   if (!full) {
@@ -530,62 +382,4 @@ export async function refreshLive(deps: RefreshDeps, settings: Settings, weekSta
     trainingRecords: records,
     errors,
   }
-}
-
-function isFresh(entry: { readonly fullAt: string }, nowMs: number): boolean {
-  const fullAt = Date.parse(entry.fullAt)
-  return Number.isFinite(fullAt) && fullAt <= nowMs && nowMs - fullAt < HISTORY_FULL_REFRESH_DAYS * DAY_MS
-}
-
-/**
- * Változás szerinti letöltés: használható gyorsítótárnál csak az utolsó letöltés óta
- * létrehozott vagy módosított elemek jönnek (átfedéssel), és azonosító szerint felülírják a
- * régieket; egyébként teljes letöltés.
- */
-export async function incremental<T extends { readonly id: string }>(
-  cached: HistoryEntry<T> | undefined,
-  nowMs: number,
-  fetch: (changedAfter: string | undefined) => Promise<readonly T[]>,
-): Promise<{ readonly entry: HistoryEntry<T>; readonly incremental: boolean }> {
-  const now = toIso(nowMs)
-  if (!cached) return { entry: { fullAt: now, fetchedAt: now, items: [...(await fetch(undefined))] }, incremental: false }
-  const since = Math.min(Date.parse(cached.fetchedAt), nowMs) - CATALOG_OVERLAP_MS
-  const changed = await fetch(toIso(since))
-  return { entry: { fullAt: cached.fullAt, fetchedAt: now, items: uniqueById([changed, cached.items]) }, incremental: true }
-}
-
-/**
- * Feladatkatalógus az iskola elkönyvelt feladataiból (SZB-02). Friss gyorsítótárnál csak az
- * azóta létrehozott vagy módosított feladatokat kéri (`changedAfter`), egyébként az elmúlt két
- * évet négy részben, párhuzamosan. A katalógusból így nem vész el feladat: a gyorsítótár
- * legfeljebb bővebb, és havonta teljesen megújul.
- */
-async function loadCatalog(deps: RefreshDeps, nowMs: number): Promise<readonly LectureInfo[]> {
-  const { client } = deps
-  const cached = deps.catalogCache ? await deps.catalogCache.load().catch(() => undefined) : undefined
-  const cachedAt = cached ? Date.parse(cached.fetchedAt) : Number.NaN
-  const fresh = cached !== undefined && Number.isFinite(cachedAt) && cachedAt <= nowMs && nowMs - cachedAt < CATALOG_FULL_REFRESH_DAYS * DAY_MS
-  let lectures: LectureInfo[]
-  if (fresh) {
-    const changed = await client.fetchAll(TrainingLecturesQuery, { changedAfter: toIso(cachedAt - CATALOG_OVERLAP_MS), all: true }, (d) => d.trainings)
-    lectures = Object.values(mergeCatalog(lecturesFromTrainings(changed), cached.lectures))
-  } else {
-    // Ha egy rész túl nagy (eléri a lapszám-korlátot), kettébontjuk: az iskola forgalmának
-    // növekedése sem állítja meg a letöltést. Legfeljebb 5 szint (egy rész legalább kb. 6 nap).
-    const fetchRange = async (from: number, to: number, depth: number): Promise<Array<Pick<Training, 'id' | 'lecture' | 'userProgram'>>> => {
-      try {
-        return await client.fetchAll(TrainingLecturesQuery, { from: toIso(from), to: toIso(to), all: true }, (d) => d.trainings)
-      } catch (error) {
-        if (!(error instanceof FlightLoggerPageLimitError) || depth >= 5) throw error
-        const halves = splitRange(from, to, 2)
-        return (await Promise.all(halves.map(([f, t]) => fetchRange(f, t, depth + 1)))).flat()
-      }
-    }
-    const ranges = splitRange(nowMs - 730 * DAY_MS, nowMs, 4)
-    const lists = await Promise.all(ranges.map(([from, to]) => fetchRange(from, to, 0)))
-    lectures = Object.values(mergeCatalog(lecturesFromTrainings(uniqueById(lists))))
-  }
-  // A gyorsítótár hibája nem rontja el a betöltést.
-  await deps.catalogCache?.save({ fetchedAt: toIso(fresh ? Math.max(cachedAt, nowMs) : nowMs), lectures }).catch(() => undefined)
-  return lectures
 }
