@@ -1,15 +1,12 @@
 import { requestPriorityOf } from '../config/operations'
 import type { Settings } from '../config/schema'
-import { isObserver, studentFlightSegment } from '../model/bookingStudents'
-import type { LimitRule } from '../model/limits'
 import type { EffectiveStudent } from '../model/people'
 import { theoryHeadcount, type BookingRequest, type ExistingBooking, type HardCode, type PlanWarning, type Slot } from '../model/planning'
 import type { EffectiveResource, ResourceKind } from '../model/resources'
 import type { FlightRoute } from '../model/route'
 import type { Snapshot } from '../model/snapshot'
 import type { LocalDate } from '../model/time'
-import { LimitLedger, checkLimitsWith, type LimitActivity } from '../limits/evaluate'
-import { limitMessage } from '../limits/labels'
+import type { LimitActivity } from '../limits/evaluate'
 import { addDays, daysBetween, HOUR_MS, localParts, localToMs, MINUTE_MS, overlaps, toIso, toMs, weekdayIndex } from '../time/zoned'
 import { isRouteFlight } from '../route/timing'
 import type { HourAssessment } from '../weather/rating'
@@ -35,11 +32,12 @@ import {
 } from './scoring'
 import { hoursText, shortDate } from './context/format'
 import { severityOf } from './context/hardCodes'
-import type { Evaluation, EvaluateOptions, EvaluationMode, Interval, Placement, PlanOptions, Times } from './context/types'
+import type { Evaluation, EvaluateOptions, EvaluationMode, Interval, Placement, PlanOptions, Reservation, Times } from './context/types'
 import { WeekCalendar } from './context/calendar'
 import { Catalog } from './context/catalog'
 import { WeatherView } from './context/weather'
 import { ExistingBookings } from './context/existing'
+import { LimitBook, type LimitExtra } from './context/limits'
 
 export { hoursText, shortDate } from './context/format'
 export { HARD_CODE_LABELS, HARD_CODE_SEVERITY, acceptedLimitsOf, severityOf } from './context/hardCodes'
@@ -50,12 +48,6 @@ export type { Evaluation, EvaluateOptions, EvaluationMode, Placement, PlanOption
  * valamint egy jelölt hely teljes kiértékelése (kizáró feltételek, figyelmeztetések,
  * részpontok). Minden számítás determinisztikus. A részei a `context/` alatt (refaktor-terv 4.).
  */
-
-/** Az oktató és a növendékek limitnaplói (LIM-01–06). */
-interface LimitLedgers {
-  readonly instructor: LimitLedger
-  readonly students: ReadonlyMap<string, LimitLedger>
-}
 
 export type { HardCode }
 
@@ -81,6 +73,8 @@ export class PlanningContext {
 
   /** A FlightLoggerben már meglévő foglalások és indexeik (4.5). */
   readonly existing: ExistingBookings
+  /** Limitek (4.6): alap-tevékenységek, a tervvel bővített naplók és változataik, limit-figyelmeztetések. */
+  readonly limits: LimitBook
   #placements: Placement[] = []
   /**
    * Lefoglalt, de még el nem helyezett idők: ütközésként számítanak. A vállalt figyelmeztetéses döntés (`counted`)
@@ -88,14 +82,8 @@ export class PlanningContext {
    * (`exemptLimits`; `all`: a vállalt limitek nélküli, régebbi döntés, egyik limitben sem). A fix időpontok
    * ideiglenes lefoglalása csak ütközés.
    */
-  #reserved: Array<Placement & { readonly counted: boolean; readonly exemptLimits: ReadonlySet<string> | 'all' }> = []
-  /** Szabályonként a naplók, amelyekből a szabályt vállaló döntések repülései kimaradnak (HJ-012). */
-  #limitVariants = new Map<string, LimitLedgers>()
+  #reserved: Reservation[] = []
   #occupancy = new Map<string, Interval[]>()
-  #instructorLedger: LimitLedger
-  #studentLedgers: ReadonlyMap<string, LimitLedger> = new Map()
-  readonly #instructorBase: LimitActivity[]
-  readonly #studentBase = new Map<string, LimitActivity[]>()
   /** Közös briefing csapatok (KBR-01): igény → csapat, és a csapat tagjainak FlightLogger-foglalásai. */
   #teamOf: ReadonlyMap<string, string> = new Map()
   #teamBookings: ReadonlyMap<string, ReadonlySet<string>> = new Map()
@@ -127,34 +115,7 @@ export class PlanningContext {
     this.existing = new ExistingBookings(snapshot, this.calendar, this.catalog)
     this.bookings = this.existing.bookings
 
-    this.#instructorBase = this.#buildInstructorBase()
-    // Növendék: a foglalás szolgálati idő (TM II.6.4); a múltbeli repült idő a repülésekből jön. A repülések lista csak
-    // a kulcs gazdájának repüléseit tartalmazza (HJ-025): a múltbeli foglalás repült ideje csak akkor marad ki, ha a
-    // listában van vele átfedő repülés (különben más oktatóval repült, vagy még nincs elkönyvelve, és a foglalás adja).
-    const loggedFlights = new Map(Object.entries(snapshot.studentFlights ?? {}).map(([id, flights]) => [id, flights.map((f) => [toMs(f.start), toMs(f.end)] as const)]))
-    for (const b of this.bookings) {
-      for (const id of b.participantIds) {
-        const list = this.#studentBase.get(id) ?? []
-        const a = this.#activityOfBooking(b, true, id)
-        const logged = a.startMs < this.nowMs && (loggedFlights.get(id) ?? []).some(([s, e]) => e > s && overlaps(s, e, a.startMs, a.endMs))
-        list.push(logged ? { ...a, flightMinutes: 0 } : a)
-        this.#studentBase.set(id, list)
-      }
-    }
-    for (const [id, flights] of Object.entries(snapshot.studentFlights ?? {})) {
-      const list = this.#studentBase.get(id) ?? []
-      for (const f of flights) {
-        const s = toMs(f.start)
-        const e = toMs(f.end)
-        if (s >= this.nowMs || !(e > s)) continue
-        list.push({ date: localParts(s, this.tz).date, startMs: s, endMs: e, flightMinutes: (e - s) / MINUTE_MS, simulator: f.simulator, task: false, duty: false })
-      }
-      this.#studentBase.set(id, list)
-    }
-    this.#instructorLedger = new LimitLedger(this.#instructorBase)
-    // A növendékek limitje az első elhelyezés előtt is a FlightLogger-foglalásokkal és a korábbi
-    // repülésekkel számol (LIM-03, LIM-06); a `#rebuild` ugyanezt bővíti a tervezettekkel.
-    this.#studentLedgers = new Map([...this.#studentBase].map(([id, list]) => [id, new LimitLedger(list)]))
+    this.limits = new LimitBook(snapshot, settings, this.calendar, this.catalog, this.bookings)
   }
 
   // ---------- gépóra-keret (SZB-06) ----------
@@ -266,61 +227,6 @@ export class PlanningContext {
 
   resourceKind(id: string): ResourceKind {
     return this.catalog.resourceKind(id)
-  }
-
-  #bookingIsSimulator(b: ExistingBooking): boolean {
-    return b.resourceId !== undefined && this.resourceKind(b.resourceId) === 'simulator'
-  }
-
-  /**
-   * Egy FlightLogger-foglalás a limitekhez. Az oktatónál (`studentId` nélkül) a teljes repülési
-   * ablak repült idő. A növendéknél a saját szakasza: a többnövendékes foglalásban a növendékek
-   * egymás után repülnek (KBR-10), a megfigyelő pedig nem repül, neki csak szolgálati idő.
-   */
-  #activityOfBooking(b: ExistingBooking, duty: boolean, studentId?: string): LimitActivity {
-    const start = toMs(b.start)
-    const fs = b.flightStart ? toMs(b.flightStart) : undefined
-    const fe = b.flightEnd ? toMs(b.flightEnd) : undefined
-    const isFlight = fs !== undefined && fe !== undefined && b.resourceId !== undefined && (studentId === undefined || !isObserver(b, studentId))
-    const segment = isFlight && studentId !== undefined && b.type === 'multiStudent' ? studentFlightSegment(b, studentId) : undefined
-    return {
-      date: localParts(start, this.tz).date,
-      startMs: start,
-      endMs: toMs(b.end),
-      flightMinutes: isFlight ? ((segment?.end ?? fe) - (segment?.start ?? fs)) / MINUTE_MS : 0,
-      simulator: this.#bookingIsSimulator(b),
-      task: isFlight,
-      duty,
-    }
-  }
-
-  #buildInstructorBase(): LimitActivity[] {
-    const me = this.snapshot.instructorId
-    const list: LimitActivity[] = []
-    // Múltbeli repült idő: a repülésekből (block time) és a kézi korrekciókból (8.3, K37).
-    for (const f of this.snapshot.instructorFlights) {
-      const s = toMs(f.start)
-      const e = toMs(f.end)
-      list.push({ date: localParts(s, this.tz).date, startMs: s, endMs: e, flightMinutes: (e - s) / MINUTE_MS, simulator: f.simulator, task: true, duty: false })
-    }
-    for (const m of this.settings.limits.manualFlightTime) {
-      const s = localToMs(m.date, 12 * 60, this.tz)
-      list.push({ date: m.date, startMs: s, endMs: s, flightMinutes: m.minutes, simulator: m.simulator, task: false, duty: false })
-    }
-    // Foglalások: szolgálati idő mindig; repült idő csak a jövőbelieknél (a múlt a repülésekből jön).
-    // A múltbeli foglalás feladatként sem számít, ha a repülése már a repülések között van (HJ-040).
-    const logged = this.snapshot.instructorFlights.map((f) => [toMs(f.start), toMs(f.end)] as const)
-    for (const b of this.bookings) {
-      if (b.instructorId !== me && !b.participantIds.includes(me)) continue
-      const a = this.#activityOfBooking(b, true)
-      if (a.startMs >= this.nowMs) {
-        list.push(a)
-        continue
-      }
-      const counted = a.task && logged.some(([s, e]) => e > s && overlaps(s, e, a.startMs, a.endMs))
-      list.push({ ...a, flightMinutes: 0, ...(counted ? { task: false } : {}) })
-    }
-    return list
   }
 
   // ---------- közös briefing csapatok (KBR-01) ----------
@@ -496,7 +402,7 @@ export class PlanningContext {
       list.push(iv)
       this.#occupancy.set(key, list)
     }
-    const extras: Array<{ readonly id: string; readonly activity: LimitActivity; readonly studentIds: readonly string[] }> = []
+    const extras: LimitExtra[] = []
     // A limitekbe nem számít a fix időpontok ideiglenes lefoglalása és a vállalt limitek nélküli (régebbi) döntés.
     const uncountedIds = new Set(this.#reserved.filter((p) => !p.counted || p.exemptLimits === 'all').map((p) => p.request.id))
     for (const p of [...this.#placements, ...this.#reserved]) {
@@ -521,55 +427,11 @@ export class PlanningContext {
       if (uncountedIds.has(p.request.id)) continue
       extras.push({ id: p.request.id, activity: this.activityOf(p.request, t), studentIds: p.request.studentIds })
     }
-    const ledgers = (skip: ReadonlySet<string>): LimitLedgers => {
-      const instructorExtra: LimitActivity[] = []
-      const studentExtra = new Map<string, LimitActivity[]>()
-      for (const x of extras) {
-        if (skip.has(x.id)) continue
-        instructorExtra.push({ ...x.activity, duty: true })
-        for (const id of x.studentIds) {
-          const list = studentExtra.get(id) ?? []
-          list.push(x.activity)
-          studentExtra.set(id, list)
-        }
-      }
-      const students = new Map<string, LimitLedger>()
-      for (const id of new Set([...this.#studentBase.keys(), ...studentExtra.keys()])) students.set(id, new LimitLedger([...(this.#studentBase.get(id) ?? []), ...(studentExtra.get(id) ?? [])]))
-      return { instructor: new LimitLedger([...this.#instructorBase, ...instructorExtra]), students }
-    }
-    const main = ledgers(new Set())
-    this.#instructorLedger = main.instructor
-    this.#studentLedgers = main.students
-    // A vállalt limitben a vállalt repülés a vállaláskori tervvel együtt értendő: abban a szabályban kimarad (HJ-012).
-    const exemptByRule = new Map<string, Set<string>>()
-    for (const p of this.#reserved) {
-      if (!p.counted || p.exemptLimits === 'all') continue
-      for (const rule of p.exemptLimits) exemptByRule.set(rule, (exemptByRule.get(rule) ?? new Set()).add(p.request.id))
-    }
-    this.#limitVariants = new Map()
-    const byKey = new Map<string, LimitLedgers>()
-    for (const [rule, ids] of exemptByRule) {
-      const key = [...ids].sort().join('|')
-      let variant = byKey.get(key)
-      if (!variant) {
-        variant = ledgers(ids)
-        byKey.set(key, variant)
-      }
-      this.#limitVariants.set(rule, variant)
-    }
+    this.limits.rebuild(extras, this.#reserved)
   }
 
   activityOf(request: BookingRequest, t: Times): LimitActivity {
-    const isTask = request.kind !== 'theory'
-    return {
-      date: localParts(t.startMs, this.tz).date,
-      startMs: t.startMs,
-      endMs: t.endMs,
-      flightMinutes: isTask ? (t.flightEndMs - t.flightStartMs) / MINUTE_MS : 0,
-      simulator: request.kind === 'simulator',
-      task: isTask,
-      duty: true,
-    }
+    return this.limits.activityOf(request, t)
   }
 
   // ---------- időablak, időjárás ----------
@@ -847,35 +709,6 @@ export class PlanningContext {
     return this.#evaluate(request, times, mode, options, true)
   }
 
-  /** A limit-figyelmeztetések (LIM-01–06): túllépés csak jóváhagyással. */
-  #limitWarnings(request: BookingRequest, t: Times): { warnings: PlanWarning[]; exceeded: boolean } {
-    const warnings: PlanWarning[] = []
-    let exceeded = false
-    const activity = this.activityOf(request, t)
-    const report = (rules: readonly LimitRule[], c: { ruleId: string; value: number; limit: number; status: 'ok' | 'approach' | 'exceeded' }): void => {
-      const rule = rules.find((r) => r.id === c.ruleId)
-      warnings.push({ kind: c.status === 'exceeded' ? 'limitExceeded' : 'limitApproach', message: limitMessage(rule, c.ruleId, c.value, c.limit, c.status), requestId: request.id, ruleId: c.ruleId })
-      if (c.status === 'exceeded') exceeded = true
-    }
-    // A vállalt limitek szabályai a saját naplójukkal (HJ-012); szabályonként, hogy a sorrend megmaradjon.
-    const check = (rules: readonly LimitRule[], subject: 'instructor' | 'student', ledgerOf: (l: LimitLedgers) => LimitLedger | undefined, fallback: LimitLedger): void => {
-      if (this.#limitVariants.size === 0) {
-        for (const c of checkLimitsWith(rules, subject, fallback, activity, this.horizonEnd)) report(rules, c)
-        return
-      }
-      for (const rule of rules) {
-        const variant = this.#limitVariants.get(rule.id)
-        const ledger = (variant ? ledgerOf(variant) : undefined) ?? fallback
-        for (const c of checkLimitsWith([rule], subject, ledger, activity, this.horizonEnd)) report(rules, c)
-      }
-    }
-    check(this.settings.limits.rules, 'instructor', (l) => l.instructor, this.#instructorLedger)
-    for (const id of request.studentIds) {
-      check(this.catalog.studentRules(id), 'student', (l) => l.students.get(id) ?? new LimitLedger([]), this.#studentLedgers.get(id) ?? new LimitLedger([]))
-    }
-    return { warnings, exceeded }
-  }
-
   // ---------- jelöltek gyorsítótára (H04) ----------
   // A mohó kör minden elhelyezés után minden hátralévő igény minden jelöltjét újra megnézi.
   // Egy elhelyezés csak az azonos napra, gépre (teremre) vagy növendékre eső jelölteket
@@ -928,7 +761,7 @@ export class PlanningContext {
       }
       const limitKey = `${request.id}|${times.startMs}|${times.endMs}|${times.flightStartMs}|${times.flightEndMs}`
       let limits = this.#limitCache.get(limitKey)
-      if (!limits) this.#limitCache.set(limitKey, (limits = this.#limitWarnings(request, times)))
+      if (!limits) this.#limitCache.set(limitKey, (limits = this.limits.warnings(request, times)))
       const base = hit.base
       hit.full = limits.warnings.length === 0 ? base : { ...base, subScores: { ...base.subScores }, warnings: [...base.warnings, ...limits.warnings], needsApproval: base.needsApproval || limits.exceeded }
       hit.lv = this.#limitsVersion
@@ -1110,7 +943,7 @@ export class PlanningContext {
 
     // Limitek (LIM-01–06): túllépés csak jóváhagyással. A standby a repülés idejét váltja ki.
     if (mode !== 'standby' && withLimits) {
-      const limits = this.#limitWarnings(request, t)
+      const limits = this.limits.warnings(request, t)
       for (const w of limits.warnings) warn(w, w.kind === 'limitExceeded')
     }
 
