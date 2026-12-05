@@ -1181,7 +1181,7 @@ nem jött ráéréseket, és a motor figyelmeztetése erre külön szöveget adj
 veszi”), az oktatóra is. Az oktató saját ráérésének hibája lehetne végzetes is (a felhasználó dönt).
 **Döntés / állapot:** javítva (d292732, 2026-12-05; a felhasználó döntése: a 6.5-ben a HJ-074/075 után). Minden hibás ráérés külön sort kap a személy nevével; a pillanatkép `availabilityFailed` mezője jelöli őket; a motor figyelmeztetése („A ráérése nem jött le a FlightLoggerből, ezért a motor szabadnak veszi: frissítsd újra az adatokat.”) a meg nem adottól külön, az oktatóra is (ha van igény). A motor továbbra is szabadnak veszi őket; az oktató saját ráérésének hibája nem végzetes (ez a javaslat nyitott változata, a felhasználó kérheti). Koncepció: SZB-03 pontosítva.
 
-### HJ-077 · S4 · időjárás-pontosság (a mérés tárolója, main/skillStore) · megerősítve
+### HJ-077 · S4 · időjárás-pontosság (a mérés tárolója, main/skillStore) · javítva
 **Mi a hiba:** a modellpontosság mérése (ADT-07) hetek alatt gyűlik, és nem gyorsítótár. Ha a fájlja megvan, de épp nem
 olvasható (jogosultság, zárolás, átmeneti lemezhiba), a tároló ezt a hiányzó fájllal azonos módon kezeli: a következő
 frissítés üres mérésből indul, és a mentés felülírja a felgyűlt mérést. A tervezés időjárás-súlyai az induló értékekre
@@ -1195,7 +1195,7 @@ indul elölről a mérés; a beállítások, a tervek és a kulcs tárolója is 
 **Érintett követelmény:** ADT-07
 **Javaslat:** a tároló csak az ENOENT-et nyelje el (mint a `configStore`/`planStore`); a többi olvasási hiba kerüljön a
 mérés hibái közé („Időjárás – modellpontosság: …”), és ilyenkor a frissítés ne mentsen.
-**Döntés / állapot:** megerősítve; a javítás sorrendjéről a felhasználó dönt.
+**Döntés / állapot:** javítva (50808f6, 2026-12-05; a felhasználó döntése: a 6.5-ben a HJ-076 után). A tároló csak az ENOENT-et veszi üres mérésnek (a sérült fájl szándékosan továbbra is elölről indít); a többi olvasási hibánál az `updateModelSkill` nem kér METAR-t és nem ment, az induló súlyokkal számol, és „Időjárás – modellpontosság: A korábbi mérés nem olvasható …” hibát ad.
 
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
