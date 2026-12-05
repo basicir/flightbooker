@@ -2,7 +2,6 @@ import type { Settings } from '../config/schema'
 import type {
   BookingRequest,
   Decision,
-  DilemmaOption,
   PlannedTeam,
   PlanResult,
   PlanWarning,
@@ -15,13 +14,14 @@ import { addDays, localToMs, MINUTE_MS, overlaps, toIso, toMs } from '../time/zo
 import type { PlannedChange, RecordedEntry } from './bookingLink'
 import { acceptedLimitsOf, hoursText, type Evaluation, type PlanOptions } from './context'
 import { advantage, criteriaFor, topFactors } from './scoring'
-import { betterTeamCandidate, teamCandidates, teamUnits, type ActiveTeam, type TeamCandidate } from './teams'
+import { teamUnits, type ActiveTeam } from './teams'
 import { createPlanEnv } from './pipeline/env'
-import { commit, createPlanState, keepTeam, type Placed } from './pipeline/state'
+import { commit, createPlanState, type Placed } from './pipeline/state'
 import { placeRecorded } from './pipeline/stages/recorded'
 import { applyDecisions } from './pipeline/stages/decisions'
 import { applyTeamDecisions } from './pipeline/stages/teamDecisions'
 import { resolveFixedConflicts } from './pipeline/stages/fixedTimes'
+import { placeTeamsOf } from './pipeline/stages/teamPlacement'
 import {
   advantageText,
   alternativesCount,
@@ -32,7 +32,6 @@ import {
   differences,
   explainNoSlot,
   finalEvaluation,
-  fixedSpan,
   instructorOverlap,
   keepFor,
   label,
@@ -40,7 +39,6 @@ import {
   option,
   ORDER_INDEPENDENT,
   orderDilemmas,
-  placeTeam,
   priorityOf,
   req,
   SAME_PLACE_TOLERANCE_MS,
@@ -51,7 +49,6 @@ import {
   slotLabel,
   standbyTimes,
   thresholdFor,
-  unplaceTeam,
   warningSeverity,
 } from './pipeline/helpers'
 
@@ -119,59 +116,10 @@ type PlanRun = { readonly kind: 'done'; readonly result: PlanResult } | { readon
 function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // A futás környezete (FlightLogger-párosítás, kontextus, igények, csapatok) és menet közbeni állapota (3.1).
   const env = createPlanEnv(input, firm)
-  const { linked, ctx, requests, byId, teamSetup, teamsById, teamOf, swapMinutes } = env
+  const { linked, ctx, requests, byId, teamSetup, teamsById, teamOf } = env
   const state = createPlanState()
   const { placed, deferred, comments, avoided, noStandby, dilemmas, unplaced, issues, blockedFromLoop } = state
   const { recordedInFlightLogger, recordedIds, teamLayouts, acceptedLater, provisional, standbyDecisions, standbys, anchorCache, resourceCache } = state
-
-  /**
-   * A csapat a héten nem fér be együtt tisztán (KBR-07): dilemma. Lehetőségek: a legenyhébb
-   * figyelmeztetéses hely vállalása, a tagok egyéni tervezése ezen a héten, vagy halasztás.
-   */
-  const teamDilemma = (team: ActiveTeam, candidates: readonly TeamCandidate[]): void => {
-    const ids = team.members.map((m) => m.id)
-    const names = ids.map(req).join(', ')
-    const dId = `csapat:${team.id}`
-    const severity = (c: TeamCandidate): number => Math.max(0, ...c.evaluations.map(warningSeverity))
-    const warn = candidates
-      .filter((c) => !c.clean)
-      .reduce<TeamCandidate | undefined>((x, c) => (!x || severity(c) < severity(x) || (severity(c) === severity(x) && betterTeamCandidate(c, x)) ? c : x), undefined)
-    const approvalKinds = new Set(['limitExceeded', 'doubleBooking', 'outsideAvailability'])
-    const reasons = warn ? [...new Set(warn.evaluations.flatMap((e) => e.warnings.filter((w) => approvalKinds.has(w.kind)).map((w) => w.message)))] : []
-    const where = warn ? `${label(env, warn.layout.startMs)}${warn.resources[0] ? `, ${callSign(env, warn.resources[0])}` : ''}` : ''
-    const why = warn
-      ? `Együtt csak figyelmeztetéssel fér be (${where}): ${reasons.join('; ') || 'figyelmeztetés'}.`
-      : 'Egyik napon sem fér el együtt: a közös briefing, az egymás utáni repülések és a közös debriefing nem fér a munkaidőbe, vagy valamelyik tag minden időpontban akadályba ütközik.'
-    for (const id of ids) unplaced.push({ requestId: id, reason: `A közös briefing csapat a héten nem fér be együtt. ${why}` })
-    const each = (make: (id: string) => Decision): { decision: Decision; also: Decision[] } => ({ decision: make(ids[0]!), also: ids.slice(1).map(make) })
-    const options: DilemmaOption[] = []
-    if (warn) {
-      const accepted = acceptedLimitsOf(warn.evaluations.flatMap((e) => e.warnings))
-      const accept = each((id) => ({ kind: 'assign', requestId: id, slot: ctx.slotOf(warn.layout.times.get(id)!, byId.get(id)!), acceptWarnings: true, acceptedLimits: accepted, team: team.id }))
-      options.push({ ...option(`${dId}:accept`, `Együtt, ${where}, a figyelmeztetés vállalásával`, ['A csapat együtt marad, a közös briefing megvan.'], reasons, 'A csapat a figyelmeztetéssel együtt kerül a tervezetbe.', accept.decision), also: accept.also })
-    }
-    const solo = each((id) => ({ kind: 'teamOff', requestId: id }))
-    options.push({
-      ...option(`${dId}:solo`, 'Ezen a héten egyénileg', ['Mindenki a saját legjobb helyére kerül.'], ['Nincs közös briefing: több oktatói idő.'], 'A tagok ezen a héten egyénileg kerülnek a tervbe; a csapat megmarad.', solo.decision),
-      also: solo.also,
-    })
-    const later = each((id) => ({ kind: 'defer', requestId: id }))
-    options.push({
-      ...option(`${dId}:defer`, 'Halasztás mindenkinek a következő hétre', ['A többi foglalás változatlan marad.'], ['A csapat egy héttel később repül.'], 'A tagok igényei a következő heti listába kerülnek.', later.decision),
-      also: later.also,
-    })
-    dilemmas.push({
-      id: dId,
-      type: 'team',
-      requestIds: ids,
-      question: 'Mi legyen a közös briefing csapattal?',
-      summary: `A közös briefing csapat (${names}) a héten nem fér be együtt. ${why}`,
-      headline: `A közös briefing csapat (${names}) a héten nem fér be együtt.`,
-      recommendedOptionId: warn && severity(warn) <= 1 ? `${dId}:accept` : `${dId}:solo`,
-      options,
-      impact: 250,
-    })
-  }
 
   // 0. A FlightLoggerben már meglévő igények (H02, 9.6)
   placeRecorded(env, state)
@@ -198,43 +146,6 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // vegye el. Jelöltek: közös kezdés × gépkiosztás; a legjobb tiszta jelöltek közül az első,
   // amely a csapattársakkal együtt (limitek) is tiszta marad.
   const fixedReserved = requests.filter((r) => r.timing?.kind === 'fixed' && !placed.has(r.id) && !deferred.has(r.id) && !recordedIds.has(r.id) && !blockedFromLoop.has(r.id) && !teamOf.has(r.id))
-  /**
-   * A réteg közös briefing csapatai (ELS-04: a csapat elsőbbsége a legfontosabb tagjáé). Az első
-   * rétegnél a fix időpontú igények ideje addig le van foglalva, amíg a csapatok helyet kapnak.
-   */
-  const placeTeamsOf = (tier: number, first: boolean): void => {
-    if (first) {
-      for (const r of fixedReserved) {
-        const [s, e] = fixedSpan(env, r)
-        ctx.reserve({ request: r, times: { startMs: s, endMs: e, flightStartMs: s, flightEndMs: e, resourceId: undefined, classroomId: undefined }, standby: false })
-      }
-    }
-    const teamOrder = teamSetup.teams.filter((t) => teamTier(t) === tier).sort((a, b) => b.members.length - a.members.length || a.id.localeCompare(b.id))
-    for (const team of teamOrder) {
-      if (team.members.length > 0 && team.members.every((m) => placed.has(m.id))) continue
-      const candidates = teamCandidates(ctx, team, swapMinutes)
-      const clean = candidates.filter((c) => c.clean).sort((a, b) => (betterTeamCandidate(a, b) ? -1 : betterTeamCandidate(b, a) ? 1 : 0))
-      let done = false
-      // Ami tagonként tiszta, de a csapattársakkal együtt figyelmeztetéses (például az oktató napi
-      // repült ideje), az a dilemmában vállalható helyként jön szóba.
-      const together: TeamCandidate[] = []
-      for (const c of clean.slice(0, 5)) {
-        const v = placeTeam(env, team, c.layout)
-        if (!v.hard && !v.approval) {
-          keepTeam(state, team, c.layout, v.evaluations, 'engine')
-          done = true
-          break
-        }
-        if (!v.hard) together.push({ ...c, evaluations: v.evaluations, clean: false })
-        unplaceTeam(env, team)
-      }
-      if (done) continue
-      for (const m of team.members) blockedFromLoop.add(m.id)
-      teamDilemma(team, [...candidates.filter((c) => !c.clean), ...together])
-    }
-    if (first) for (const r of fixedReserved) ctx.release(r.id)
-  }
-
   // ---------- 3. Mohó elhelyezés dilemma-felismeréssel (7.1, 9.1) ----------
   const evaluateAll = (request: BookingRequest): Evaluation[] => {
     let anchors = anchorCache.get(request.id)
@@ -377,7 +288,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // helyén sem változtat (a helyi javítás és az ismétlő kör is csak a saját rétegét mozgatja).
   // Az első réteg a fix időpontú igényeket is elhelyezi, elsőbbségtől függetlenül.
   for (const [pass, tier] of tiers.entries()) {
-    placeTeamsOf(tier, pass === 0)
+    placeTeamsOf(env, state, tier, pass === 0, teamTier, fixedReserved)
     const remaining = new Set(
       requests
         .filter((r) => !placed.has(r.id) && !deferred.has(r.id) && !blockedFromLoop.has(r.id) && !recordedIds.has(r.id) && !teamOf.has(r.id))
