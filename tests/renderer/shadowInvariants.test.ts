@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { createPlanEnv } from '../../src/core/engine/pipeline/env'
 import { checkStage } from '../../src/core/engine/pipeline/invariants'
-import { createPlanState } from '../../src/core/engine/pipeline/state'
+import { createPlanState, defer } from '../../src/core/engine/pipeline/state'
+import { endStage, observeTrace } from '../../src/core/engine/pipeline/trace'
 import { invariantFindings, MAX_INVARIANT_ITEMS } from '../../src/renderer/src/shadow/invariantFindings'
+import { traceLines } from '../../src/renderer/src/shadow/traceLines'
 import { baseSettings, baseSnapshot, flight } from '../fixtures/syntheticWeek'
 
 /**
@@ -41,5 +43,39 @@ describe('az árnyékszál invariáns-gyűjtése (3.4)', () => {
     ).toThrow('a futás elszállt')
     // A tesztek figyelője (tests/setupInvariants.ts) hibát dob a sértésnél.
     expect(() => checkStage('final', env, createPlanState())).toThrow('A motor invariánsa sérült')
+  })
+})
+
+describe('az árnyékszál lépésnaplója (3.6)', () => {
+  /** Egy kész futás: minden igény halasztva (a döntés sorszámával), a szakaszok végével. */
+  const finished = (ids: readonly string[]): (() => void) => {
+    const env = createPlanEnv({ snapshot: baseSnapshot(), settings: baseSettings(), requests: ids.map((id) => flight(id, 'n1')), decisions: [] }, new Set())
+    const state = createPlanState()
+    return () => {
+      ids.forEach((id, i) => defer(state, id, i))
+      endStage('decisions', env, state)
+      endStage('final', env, state)
+    }
+  }
+
+  it('a futás utolsó kész tervének bejegyzései soronként, a szakasszal', () => {
+    const first = finished(['a'])
+    const second = finished(['b', 'c'])
+    const lines = traceLines(() => {
+      first()
+      second()
+    })
+    expect(lines).toEqual(['decisions: deferred b döntés #0', 'decisions: deferred c döntés #1'])
+  })
+
+  it('kész terv nélkül üres, és utána – hiba után is – az előző figyelő áll vissza', () => {
+    expect(traceLines(() => undefined)).toEqual([])
+    expect(() =>
+      traceLines(() => {
+        throw new Error('a futás elszállt')
+      }),
+    ).toThrow('a futás elszállt')
+    // A tesztekben nincs lépésnapló-figyelő.
+    expect(observeTrace(undefined)).toBeUndefined()
   })
 })

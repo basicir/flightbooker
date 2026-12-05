@@ -9,15 +9,15 @@ import type { ShadowRequest, ShadowResponse } from './shadowWorker'
  * `@dev-tools/shadow` alias a shadowEngineDisabled.ts-re mutat (electron.vite.config.ts).
  *
  * Minden tervezés után külön szálon a befagyasztott (refaktor előtti) motorral is tervez, és összeveti a
- * két eredményt, és az új motor invariánsait is ellenőrzi (3.4). Sem a tervező szálat, sem a felületet nem
+ * két eredményt, az új motor invariánsait is ellenőrzi (3.4), és elkéri a lépésnaplóját (3.6). Sem a tervező szálat, sem a felületet nem
  * akasztja; ha közben újabb terv jön, csak a legutóbbit veti össze. Az állapotot a DEV-jelvény mutatja
  * (`ShadowBadge`).
  */
 export type ShadowState =
   | { readonly kind: 'idle' }
   | { readonly kind: 'running' }
-  | { readonly kind: 'match'; readonly invariants: InvariantFindings }
-  | { readonly kind: 'mismatch'; readonly differences: PlanDifferences; readonly invariants: InvariantFindings }
+  | { readonly kind: 'match'; readonly invariants: InvariantFindings; readonly trace: readonly string[] }
+  | { readonly kind: 'mismatch'; readonly differences: PlanDifferences; readonly invariants: InvariantFindings; readonly trace: readonly string[] }
   /** A befagyasztott motor hibát dobott, vagy a szál nem indult el. */
   | { readonly kind: 'failed' }
 
@@ -62,7 +62,12 @@ function startWorker(): Worker {
       return
     }
     if (r.kind === 'hiba') setState({ kind: 'failed' })
-    else setState(r.differences.count === 0 ? { kind: 'match', invariants: r.invariants } : { kind: 'mismatch', differences: r.differences, invariants: r.invariants })
+    else
+      setState(
+        r.differences.count === 0
+          ? { kind: 'match', invariants: r.invariants, trace: r.trace }
+          : { kind: 'mismatch', differences: r.differences, invariants: r.invariants, trace: r.trace },
+      )
   }
   w.onerror = () => {
     w.terminate()

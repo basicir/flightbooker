@@ -24,12 +24,13 @@ export function DevBadge(props: { readonly version: string }) {
  * Az árnyékfutás jelvénye (refaktor-terv 3.0): a legutóbbi tervezésnél ugyanazt adta-e az átalakított és a
  * befagyasztott (refaktor előtti) motor. Eltérésnél a részletek – csak mezőnevek és azonosítók – kinyithatók
  * és kimásolhatók, hogy a hibát szintetikus héten reprodukálni lehessen. Ha az átalakított motor futás közben
- * megsértette egy invariánsát (3.4), mellette külön jelvény mutatja.
+ * megsértette egy invariánsát (3.4), mellette külön jelvény mutatja. A lépésnapló (3.6) gombnyomásra kimásolható.
  */
 export function ShadowBadge() {
   const state = useSyncExternalStore(shadowStore.subscribe, shadowStore.get)
   if (state.kind === 'idle') return null
-  const invariants = state.kind === 'match' || state.kind === 'mismatch' ? state.invariants : undefined
+  const done = state.kind === 'match' || state.kind === 'mismatch' ? state : undefined
+  const invariants = done?.invariants
   return (
     <>
       {state.kind === 'mismatch' ? (
@@ -52,7 +53,31 @@ export function ShadowBadge() {
           count={invariants.count}
         />
       )}
+      {done && done.trace.length > 0 && <TraceCopy lines={done.trace} />}
     </>
+  )
+}
+
+/**
+ * A legutóbbi tervezés lépésnaplójának kimásolása (refaktor-terv 3.6): melyik szakaszban hova került egy igény, és
+ * miért. Csak azonosítók és idő; hibabejelentéshez.
+ */
+function TraceCopy(props: { readonly lines: readonly string[] }) {
+  const { lines } = props
+  const [copied, setCopied] = useState<readonly string[] | null>(null)
+  const copy = async (): Promise<void> => {
+    await api.copyText([`Lépésnapló – a legutóbbi tervezés, ${lines.length} lépés`, ...lines].join('\n'))
+    setCopied(lines)
+  }
+  return (
+    <button
+      type="button"
+      className="shadow-flag"
+      onClick={() => void copy()}
+      title="A legutóbbi tervezés lépésnaplója: melyik szakaszban hova került egy igény, ki döntött, melyik döntés vagy dilemma alapján. Csak azonosítók és idő. Kattintásra kimásolja."
+    >
+      {copied === lines ? 'Lépésnapló kimásolva' : `Lépésnapló (${lines.length})`}
+    </button>
   )
 }
 
