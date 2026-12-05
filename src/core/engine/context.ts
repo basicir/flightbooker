@@ -1,4 +1,4 @@
-import { effectiveResource, effectiveStudent, matchesRef, requestPriorityOf } from '../config/operations'
+import { requestPriorityOf } from '../config/operations'
 import type { Settings } from '../config/schema'
 import { bookingStudentIds, flyingParticipantIds, isObserver, studentFlightSegment } from '../model/bookingStudents'
 import type { LimitRule } from '../model/limits'
@@ -9,7 +9,6 @@ import type { FlightRoute } from '../model/route'
 import type { Snapshot } from '../model/snapshot'
 import type { LocalDate } from '../model/time'
 import { LimitLedger, checkLimitsWith, type LimitActivity } from '../limits/evaluate'
-import { phaseLimitRule } from '../config/trainingManual'
 import { limitMessage } from '../limits/labels'
 import { addDays, daysBetween, HOUR_MS, localParts, localToMs, MINUTE_MS, overlaps, toIso, toMs, weekdayIndex } from '../time/zoned'
 import { isRouteFlight, routePointTimes } from '../route/timing'
@@ -38,6 +37,7 @@ import { hoursText, shortDate } from './context/format'
 import { severityOf } from './context/hardCodes'
 import type { Evaluation, EvaluateOptions, EvaluationMode, Interval, Placement, PlanOptions, Times } from './context/types'
 import { WeekCalendar } from './context/calendar'
+import { Catalog } from './context/catalog'
 
 export { hoursText, shortDate } from './context/format'
 export { HARD_CODE_LABELS, HARD_CODE_SEVERITY, acceptedLimitsOf, severityOf } from './context/hardCodes'
@@ -74,8 +74,9 @@ export class PlanningContext {
   readonly bookings: readonly ExistingBooking[]
   /** A hét naptára (4.2): idő, munkaidő-ablak, tiltott időszak, napkelte és szürkület, jelölt kezdőidők. */
   readonly calendar: WeekCalendar
+  /** Törzsadat (4.3): növendékek, erőforrások, flotta, limitszabályok, a kérés lehetséges gépei és termei. */
+  readonly catalog: Catalog
 
-  readonly #students = new Map<string, EffectiveStudent>()
   readonly #weather = new Map<number, HourValues>()
   /** Az útvonal-repülőterek órái ICAO-kód szerint (K27, SZB-19); a bázis a `#weather`. */
   readonly #routeWeather = new Map<string, { readonly hours: Map<number, HourValues>; readonly latitude: number; readonly longitude: number }>()
@@ -131,6 +132,7 @@ export class PlanningContext {
     this.settings = settings
     this.requests = requests
     this.calendar = new WeekCalendar(snapshot, settings, options)
+    this.catalog = new Catalog(snapshot, settings)
     this.tz = this.calendar.tz
     this.nowMs = this.calendar.nowMs
     this.today = this.calendar.today
@@ -141,7 +143,6 @@ export class PlanningContext {
     this.bookings = snapshot.bookings.filter((b) => b.status !== 'CANCELLED')
     this.#runways = settings.airport?.runways.map((r) => r.trueHeadingDeg) ?? []
 
-    for (const s of settings.students) this.#students.set(s.userId, effectiveStudent(settings, s))
     for (const hour of snapshot.weather) this.#weather.set(Math.floor(toMs(hour.time) / HOUR_MS) * HOUR_MS, hourValues(hour, this.#runways))
     this.#baseIcao = settings.airport?.icaoCode
     for (const [icao, aw] of Object.entries(snapshot.routeWeather ?? {})) {
@@ -284,24 +285,16 @@ export class PlanningContext {
   // ---------- alapadatok ----------
 
   student(id: string): EffectiveStudent | undefined {
-    return this.#students.get(id)
+    return this.catalog.student(id)
   }
 
   /** Az erőforrás beállításai a géptípussal együtt (ERF-08, ERF-10). */
-  readonly #resourceCache = new Map<string, EffectiveResource>()
   resource(id: string): EffectiveResource {
-    let r = this.#resourceCache.get(id)
-    if (!r) {
-      r = effectiveResource(this.settings, id, this.resourceKind(id), this.#fleetEntry(id)?.model)
-      this.#resourceCache.set(id, r)
-    }
-    return r
+    return this.catalog.resource(id)
   }
 
   resourceKind(id: string): ResourceKind {
-    const own = this.settings.resources[id]?.kind
-    if (own) return own
-    return this.#fleetEntry(id)?.aircraftClass === 'SIMULATOR' ? 'simulator' : 'aircraft'
+    return this.catalog.resourceKind(id)
   }
 
   /** Az oktató saját foglalása: ő az oktatója, vagy résztvevője. */
@@ -704,7 +697,7 @@ export class PlanningContext {
     const key = `${icao === this.#baseIcao ? '' : (icao ?? '')}|${studentId ?? '-'}|${hourMs}`
     let a = this.#assessments.get(key)
     if (!a) {
-      const limits = studentId ? (this.#students.get(studentId)?.weatherLimits ?? {}) : {}
+      const limits = studentId ? (this.catalog.student(studentId)?.weatherLimits ?? {}) : {}
       a = assessHour(values, this.settings.weather.schoolMinima, limits)
       this.#assessments.set(key, a)
     }
@@ -951,15 +944,7 @@ export class PlanningContext {
    * típusú, az „azonos típus” (közel olyan jó, mint a preferált).
    */
   familiarity(student: EffectiveStudent | undefined, resourceId: string): Familiarity {
-    const prefs = student?.preferredResources ?? []
-    if (prefs.length === 0) return 'noPreference'
-    const aircraft = this.snapshot.fleet.find((a) => a.id === resourceId)
-    if (!aircraft) return 'other'
-    if (prefs.some((ref) => matchesRef(ref, aircraft))) return 'preferred'
-    const preferredTypes = new Set(
-      prefs.map((ref) => ('aircraftType' in ref ? ref.aircraftType : this.snapshot.fleet.find((a) => a.id === ref.aircraftId)?.model)).filter((m): m is string => m !== undefined),
-    )
-    return preferredTypes.has(aircraft.model) ? 'sameType' : 'other'
+    return this.catalog.familiarity(student, resourceId)
   }
 
   #daysSinceLastFlight(studentId: string, date: LocalDate, beforeMs: number, requestId: string): number | undefined {
@@ -982,14 +967,14 @@ export class PlanningContext {
   #dayOrderOffset(student: EffectiveStudent | undefined, date: LocalDate, flightStartMs: number, requestId: string): number | undefined {
     if (student?.dayOrder === undefined) return undefined
     const others: Array<{ order: number | undefined; start: number }> = (this.#ownFlightsByDay.get(date) ?? []).map((o) => ({
-      order: o.studentId ? this.#students.get(o.studentId)?.dayOrder : undefined,
+      order: o.studentId ? this.catalog.student(o.studentId)?.dayOrder : undefined,
       start: o.start,
     }))
     for (const p of this.#placements) {
       if (p.standby || p.request.kind === 'theory' || p.request.id === requestId) continue
       if (localParts(p.times.flightStartMs, this.tz).date !== date) continue
       const sid = p.request.studentIds[0]
-      others.push({ order: sid ? this.#students.get(sid)?.dayOrder : undefined, start: p.times.flightStartMs })
+      others.push({ order: sid ? this.catalog.student(sid)?.dayOrder : undefined, start: p.times.flightStartMs })
     }
     const expected = others.filter((o) => o.order !== undefined && o.order < student.dayOrder!).length
     const actual = others.filter((o) => o.start < flightStartMs).length
@@ -1061,7 +1046,7 @@ export class PlanningContext {
     }
     check(this.settings.limits.rules, 'instructor', (l) => l.instructor, this.#instructorLedger)
     for (const id of request.studentIds) {
-      check(this.#studentRules(id), 'student', (l) => l.students.get(id) ?? new LimitLedger([]), this.#studentLedgers.get(id) ?? new LimitLedger([]))
+      check(this.catalog.studentRules(id), 'student', (l) => l.students.get(id) ?? new LimitLedger([]), this.#studentLedgers.get(id) ?? new LimitLedger([]))
     }
     return { warnings, exceeded }
   }
@@ -1170,14 +1155,14 @@ export class PlanningContext {
     if (blocked) fail('blocked', `tiltott időszakra esik (${blocked})`)
 
     const studentId = request.studentIds[0]
-    const student = studentId ? this.#students.get(studentId) : undefined
+    const student = studentId ? this.catalog.student(studentId) : undefined
 
     // Erőforrás és terem
     if (request.kind !== 'theory') {
       if (!t.resourceId) fail('resource', 'nincs gép megadva')
       else {
         const kind = this.resourceKind(t.resourceId)
-        const fleet = this.#fleetEntry(t.resourceId)
+        const fleet = this.catalog.fleetEntry(t.resourceId)
         if (!fleet || fleet.disabled) fail('resource', 'a gép inaktív')
         if (request.kind === 'flight' && kind !== 'aircraft') fail('resource', 'repüléshez repülőgép kell')
         if (request.kind === 'simulator' && kind !== 'simulator') fail('resource', 'szimulátor kell')
@@ -1338,10 +1323,10 @@ export class PlanningContext {
       subScores.dayOrder = dayOrderScore(this.#dayOrderOffset(student, date, t.flightStartMs, request.id))
       subScores.scarcity = 0
     } else if (t.classroomId) {
-      subScores.preferredClassroom = preferredClassroomScore(this.#isPreferredClassroom(request, t.classroomId))
+      subScores.preferredClassroom = preferredClassroomScore(this.catalog.isPreferredClassroom(request, t.classroomId))
       // Kézzel megadott terem esetén az oktató döntése számít, nem a méret.
       if (!request.preferredClassroomId) {
-        subScores.classroomSize = classroomSizeScore(this.settings.classrooms[t.classroomId]?.capacity, this.#smallestFittingCapacity(request))
+        subScores.classroomSize = classroomSizeScore(this.settings.classrooms[t.classroomId]?.capacity, this.catalog.smallestFittingCapacity(request))
       }
     }
     const previous = this.snapshot.previousPlan?.[request.id]
@@ -1381,66 +1366,15 @@ export class PlanningContext {
     }
   }
 
-  readonly #fleetById = new Map<string, Snapshot['fleet'][number]>()
-  #fleetEntry(id: string): Snapshot['fleet'][number] | undefined {
-    if (this.#fleetById.size === 0) for (const a of this.snapshot.fleet) this.#fleetById.set(a.id, a)
-    return this.#fleetById.get(id)
-  }
-
-  readonly #studentRulesCache = new Map<string, readonly LimitRule[]>()
-  /** A növendékre vonatkozó szabályok: a közösek és a képzési fázis szabálya. */
-  #studentRules(id: string): readonly LimitRule[] {
-    let rules = this.#studentRulesCache.get(id)
-    if (!rules) {
-      const phaseRule = phaseLimitRule(this.settings.students.find((s) => s.userId === id)?.trainingPhase)
-      rules = phaseRule ? [...this.settings.limits.rules, phaseRule] : this.settings.limits.rules
-      this.#studentRulesCache.set(id, rules)
-    }
-    return rules
-  }
-
   setScarcity(e: Evaluation, scarcity: number): void {
     if (e.request.kind === 'theory') return
     e.subScores.scarcity = scarcity
     e.weighted = weigh(e.subScores, criteriaFor(e.request.kind, this.replanning), this.settings.weights)
   }
 
-  /** A legkisebb ismert férőhely, amelybe az elmélet résztvevői beférnek. */
-  #smallestFittingCapacity(request: BookingRequest): number | undefined {
-    const fitting = this.snapshot.classroomIds
-      .map((id) => this.settings.classrooms[id]?.capacity)
-      .filter((c): c is number => c !== undefined && c >= theoryHeadcount(request))
-    return fitting.length > 0 ? Math.min(...fitting) : undefined
-  }
-
-  #isPreferredClassroom(request: BookingRequest, classroomId: string): boolean {
-    if (request.preferredClassroomId) return request.preferredClassroomId === classroomId
-    const ranks = Object.values(this.settings.classrooms).map((c) => c.preferenceRank)
-    if (ranks.length === 0) return true
-    return this.settings.classrooms[classroomId]?.preferenceRank === Math.min(...ranks)
-  }
-
   /** A kérés lehetséges erőforrásai (NOV-03) vagy termei (ERF-07). */
   resourcesFor(request: BookingRequest): Array<{ resourceId?: string; classroomId?: string }> {
-    if (request.kind === 'theory') {
-      return [...this.snapshot.classroomIds]
-        .filter((id) => {
-          const c = this.settings.classrooms[id]
-          return c === undefined || c.capacity >= theoryHeadcount(request)
-        })
-        .sort()
-        .map((classroomId) => ({ classroomId }))
-    }
-    const wanted: ResourceKind = request.kind === 'flight' ? 'aircraft' : 'simulator'
-    const ofKind = this.snapshot.fleet.filter((a) => !a.disabled && this.resourceKind(a.id) === wanted)
-    const sid = request.studentIds[0]
-    const settingsStudent = this.settings.students.find((s) => s.userId === sid)
-    // A preferált gép egyben engedélyezett is (NOV-04).
-    const refs = [...(settingsStudent?.allowedResources ?? []), ...(settingsStudent?.preferredResources ?? [])]
-    const allowed = ofKind.filter((a) => refs.some((ref) => matchesRef(ref, a)))
-    // Szimulátornál, ha a növendéknek nincs engedélyezett szimulátora, bármelyik használható.
-    const list = request.kind === 'simulator' && allowed.length === 0 ? ofKind : allowed
-    return list.map((a) => a.id).sort().map((resourceId) => ({ resourceId }))
+    return this.catalog.resourcesFor(request)
   }
 
   /**
