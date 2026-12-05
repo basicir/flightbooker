@@ -105,7 +105,8 @@ Terv és haladás: `docs/refaktor-terv.md`; feltárt hibák: `docs/hibajegyzek.m
   ugyanaz a javítás ide is bekerül (a `tests/core/engineLegacy` ezt ellenőrzi). A 4. fázis végén törlődik.
 - A motor invariánsai (refaktor-terv 3.4, `src/core/engine/pipeline/invariants.ts`) a tesztekben minden szakasz után
   ellenőrizve (`tests/setupInvariants.ts`): az „A motor invariánsa sérült” hiba motorhiba (HJ-bejegyzés), nem a teszt
-  hibája. Az igények helyét (`placed`, `deferred`, `unplaced` …) csak a `pipeline/state.ts` műveletei írhatják.
+  hibája. Az igények helyét (`placed`, `deferred`, `unplaced` …) csak a `pipeline/state.ts` műveletei írhatják; minden
+  helyváltozás a lépésnaplóba (`pipeline/trace.ts`, 3.6) is bekerül, ezt a `traceMismatch` invariáns ellenőrzi.
 
 ## Konvenciók
 
