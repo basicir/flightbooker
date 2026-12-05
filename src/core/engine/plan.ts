@@ -21,6 +21,7 @@ import { commit, createPlanState, keepTeam, type Placed } from './pipeline/state
 import { placeRecorded } from './pipeline/stages/recorded'
 import { applyDecisions } from './pipeline/stages/decisions'
 import { applyTeamDecisions } from './pipeline/stages/teamDecisions'
+import { resolveFixedConflicts } from './pipeline/stages/fixedTimes'
 import {
   advantageText,
   alternativesCount,
@@ -181,47 +182,8 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // 1b. Csapatdöntések (KBR-07)
   applyTeamDecisions(env, state)
 
-  // ---------- 2. Fix időpontok ütközése (9.1) ----------
-  const fixed = requests.filter((r) => r.timing?.kind === 'fixed' && !placed.has(r.id) && !deferred.has(r.id) && !recordedIds.has(r.id))
-  for (let i = 0; i < fixed.length; i++) {
-    for (let j = i + 1; j < fixed.length; j++) {
-      const a = fixed[i]!
-      const b = fixed[j]!
-      if (blockedFromLoop.has(a.id) || blockedFromLoop.has(b.id)) continue
-      const [as, ae] = fixedSpan(env, a)
-      const [bs, be] = fixedSpan(env, b)
-      if (!overlaps(as, ae, bs, be)) continue
-      const id = `fix:${a.id}:${b.id}`
-      // Érvek a két igény saját fix helyén (9.2): melyik a jobb hely, és miért.
-      const atFixed = (r: BookingRequest): Evaluation | undefined => {
-        const resource = ctx.resourcesFor(r)[0]
-        if (!resource) return undefined
-        return ctx.evaluate(r, ctx.timesAt(r, ctx.anchorsFor(r)[0]!, resource.resourceId, resource.classroomId), 'forced')
-      }
-      const ea = atFixed(a)
-      const eb = atFixed(b)
-      const keepB = ea && eb && a.kind === b.kind ? eb.weighted.weightedSum > ea.weighted.weightedSum : false
-      // A döntésig az ajánlott igény áll a helyén, a másik foglalatlan (HJ-034).
-      const moved = keepB ? a : b
-      blockedFromLoop.add(moved.id)
-      unplaced.push({ requestId: moved.id, reason: 'Fix időpontja ütközik egy másik fix időponttal.' })
-      const prosA = ea && eb && a.kind === b.kind ? differences(ea, eb, criteriaFor(a.kind, ctx.replanning), input.settings.weights) : { pros: [], cons: [] }
-      const prosB = ea && eb && a.kind === b.kind ? differences(eb, ea, criteriaFor(b.kind, ctx.replanning), input.settings.weights) : { pros: [], cons: [] }
-      dilemmas.push({
-        id,
-        type: 'fixedConflict',
-        requestIds: [a.id, b.id],
-        question: 'Melyik mozduljon?',
-        summary: `${req(a.id)} és ${req(b.id)} fix időpontja ütközik (${label(env, as)}).`,
-        recommendedOptionId: keepB ? `${id}:b` : `${id}:a`,
-        options: [
-          option(`${id}:a`, `${req(a.id)} marad, ${req(b.id)} halasztódik`, prosA.pros, prosA.cons, `${req(b.id)} a következő heti listába kerül; másik időpontra a térképről teheted.`, { kind: 'defer', requestId: b.id }),
-          option(`${id}:b`, `${req(b.id)} marad, ${req(a.id)} halasztódik`, prosB.pros, prosB.cons, `${req(a.id)} a következő heti listába kerül; másik időpontra a térképről teheted.`, { kind: 'defer', requestId: a.id }),
-        ],
-        impact: 300,
-      })
-    }
-  }
+  // 2. Fix időpontok ütközése (9.1)
+  resolveFixedConflicts(env, state)
 
   // Elsőbbség (ELS-01, ELS-02): 1 a legfontosabb. A rétegek a legfontosabbal kezdve sorra kerülnek;
   // ha minden igény azonos elsőbbségű (alapeset), egyetlen réteg van, és a terv a korábbival azonos.
