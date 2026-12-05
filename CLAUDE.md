@@ -103,6 +103,9 @@ Terv és haladás: `docs/refaktor-terv.md`; feltárt hibák: `docs/hibajegyzek.m
 - A 3–4. fázis alatt a `src/core/engineLegacy/` a motor befagyasztott másolata (`motor-elotte`), a Foglalástervező
   DEV árnyékfutásához (refaktor-terv 3.0, `src/renderer/src/shadow/`). Átalakítani tilos; ha viselkedés-commit kell,
   ugyanaz a javítás ide is bekerül (a `tests/core/engineLegacy` ezt ellenőrzi). A 4. fázis végén törlődik.
+- A motor invariánsai (refaktor-terv 3.4, `src/core/engine/pipeline/invariants.ts`) a tesztekben minden szakasz után
+  ellenőrizve (`tests/setupInvariants.ts`): az „A motor invariánsa sérült” hiba motorhiba (HJ-bejegyzés), nem a teszt
+  hibája. Az igények helyét (`placed`, `deferred`, `unplaced` …) csak a `pipeline/state.ts` műveletei írhatják.
 
 ## Konvenciók
 
