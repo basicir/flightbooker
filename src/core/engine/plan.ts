@@ -14,16 +14,14 @@ import { addDays, localToMs, MINUTE_MS, overlaps, toIso, toMs } from '../time/zo
 import type { PlannedChange, RecordedEntry } from './bookingLink'
 import { hoursText, type Evaluation, type PlanOptions } from './context'
 import { topFactors } from './scoring'
-import { teamUnits, type ActiveTeam } from './teams'
+import { teamUnits } from './teams'
 import { createPlanEnv } from './pipeline/env'
 import { commit, createPlanState } from './pipeline/state'
 import { placeRecorded } from './pipeline/stages/recorded'
 import { applyDecisions } from './pipeline/stages/decisions'
 import { applyTeamDecisions } from './pipeline/stages/teamDecisions'
 import { resolveFixedConflicts } from './pipeline/stages/fixedTimes'
-import { placeGreedy } from './pipeline/stages/greedy'
-import { repairLocally, retryUnplaced } from './pipeline/stages/localRepair'
-import { placeTeamsOf } from './pipeline/stages/teamPlacement'
+import { placeByTiers } from './pipeline/stages/tiers'
 import {
   assumptionsFor,
   dedupe,
@@ -31,7 +29,6 @@ import {
   label,
   option,
   orderDilemmas,
-  priorityOf,
   req,
   SAME_PLACE_TOLERANCE_MS,
   samePlaceAs,
@@ -104,8 +101,8 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   const env = createPlanEnv(input, firm)
   const { linked, ctx, requests, byId, teamSetup, teamsById, teamOf } = env
   const state = createPlanState()
-  const { placed, deferred, comments, avoided, noStandby, dilemmas, unplaced, issues } = state
-  const { blockedFromLoop, recordedInFlightLogger, recordedIds, teamLayouts, acceptedLater, provisional, standbyDecisions, standbys } = state
+  const { placed, deferred, comments, avoided, noStandby, dilemmas, unplaced } = state
+  const { issues, recordedInFlightLogger, recordedIds, teamLayouts, acceptedLater, provisional, standbyDecisions, standbys } = state
 
   // 0. A FlightLoggerben már meglévő igények (H02, 9.6)
   placeRecorded(env, state)
@@ -119,45 +116,8 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // 2. Fix időpontok ütközése (9.1)
   resolveFixedConflicts(env, state)
 
-  // Elsőbbség (ELS-01, ELS-02): 1 a legfontosabb. A rétegek a legfontosabbal kezdve sorra kerülnek;
-  // ha minden igény azonos elsőbbségű (alapeset), egyetlen réteg van, és a terv a korábbival azonos.
-  const requestTiers = [...new Set(requests.map((r) => priorityOf(env, r)))].sort((a, b) => a - b)
-  /** A csapat elsőbbsége a legfontosabb tagjáé (ELS-04). */
-  const teamTier = (team: ActiveTeam): number => (team.members.length > 0 ? Math.min(...team.members.map((m) => priorityOf(env, m))) : (requestTiers[0] ?? input.settings.defaults.requestPriority))
-  const tiers = [...new Set([...requestTiers, ...teamSetup.teams.map(teamTier)])].sort((a, b) => a - b)
-
-  // ---------- 2b. Közös briefing csapatok (KBR-07) ----------
-  // A csapat a legnagyobb tétel, ezért a fix időpontok után, a réteg többi igénye előtt kerül helyre. A
-  // fix időpontú igények ideje addig le van foglalva (az oktató és a növendék), hogy a csapat ne
-  // vegye el. Jelöltek: közös kezdés × gépkiosztás; a legjobb tiszta jelöltek közül az első,
-  // amely a csapattársakkal együtt (limitek) is tiszta marad.
-  const fixedReserved = requests.filter((r) => r.timing?.kind === 'fixed' && !placed.has(r.id) && !deferred.has(r.id) && !recordedIds.has(r.id) && !blockedFromLoop.has(r.id) && !teamOf.has(r.id))
-
-  // ---------- Elsőbbségi rétegek (ELS-02) ----------
-  // Rétegenként, a legfontosabbal kezdve: a réteg csapatai, mohó elhelyezése, helyi javítása és
-  // ismétlő köre. Egy kevésbé fontos réteg így nem veheti el egy fontosabb igény helyét, és a
-  // helyén sem változtat (a helyi javítás és az ismétlő kör is csak a saját rétegét mozgatja).
-  // Az első réteg a fix időpontú igényeket is elhelyezi, elsőbbségtől függetlenül.
-  for (const [pass, tier] of tiers.entries()) {
-    placeTeamsOf(env, state, tier, pass === 0, teamTier, fixedReserved)
-    const remaining = new Set(
-      requests
-        .filter((r) => !placed.has(r.id) && !deferred.has(r.id) && !blockedFromLoop.has(r.id) && !recordedIds.has(r.id) && !teamOf.has(r.id))
-        .filter((r) => (r.timing?.kind === 'fixed' ? pass === 0 : priorityOf(env, r) === tier))
-        .map((r) => r.id),
-    )
-    /** A réteg igényei: a helyi javítás és az ismétlő kör csak ezeket mozgatja. */
-    const members = new Set(remaining)
-
-    // 3. Mohó elhelyezés dilemma-felismeréssel (7.1, 9.1)
-    placeGreedy(env, state, remaining)
-
-    // Helyi javítás (7.1)
-    repairLocally(env, state, members)
-
-    // Ismétlő kör (A1)
-    retryUnplaced(env, state, members)
-  }
+  // 2b–3. Elsőbbségi rétegek (ELS-02): csapatok, mohó elhelyezés, helyi javítás, ismétlő kör
+  placeByTiers(env, state)
 
   // A vállalt figyelmeztetéses döntések elhelyezése (LIM-02, 8.4)
   for (const { decision, request } of acceptedLater) {
