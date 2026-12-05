@@ -1,0 +1,2098 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`felület: heti igények > mindenki felkerül, plusz igény, levétel és visszavonás > Heti igények 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Heti igények"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 5:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "Kattints egy növendékre: felkerül a hétre a soron következő feladatával. A feladat, az idők és az időpont igényenként átírhatók. A halasztott igények maguktól bekerülnek. A kiemelt idők kellenek a tervezéshez; az „Egyéb” rész (komment) csak a FlightLogger-foglalásba kerül."
+      div.page-actions
+        button.btn.btn-secondary[title=Megkeresi, melyik növendék melyik feladata fér még be a héten a mostani terv mellett (a kézi igényeidet nem szorítja ki)][type=button]
+          "Van még hely?"
+        button.btn.btn-secondary[title=Feladatonként: kinek tartanád együtt a briefinget (közös kezdés, egymás utáni repülés, közös debriefing)][type=button]
+          "Közös briefing szervezése"
+        button.btn.btn-primary[type=button]
+          "Tovább: elméletek →"
+    div.stats.req-stats[aria-label=Heti összesítés az igények alapján]
+      div.stat
+        span.stat-value
+          "5:30"
+        span.stat-label
+          "heti repült idő ·"
+          "5"
+          "repülés"
+      div.stat
+        span.stat-value
+          "1:00"
+        span.stat-label
+          "szimulátor ·"
+          "1"
+          "alkalom"
+      div.stat[title=Briefinggel és debriefinggel együtt; a napi első repülés motorpróbája nélkül]
+        span.stat-value
+          "14:00"
+        span.stat-label
+          "oktatói idő összesen"
+      div.stat
+        span.stat-value
+          "6"
+        span.stat-label
+          "növendék a héten"
+    div.req-layout
+      section.card.req-roster
+        header.card-header
+          h3
+            "Növendékek"
+        ul.roster
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Anna"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "2 napja repült · I./2. Demó gurulás és…"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Bence"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "5 napja repült · I./3. Demó egyenes re…"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Csilla"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "8 napja repült · I./4. Demó forduló"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Dávid"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "11 napja repült · I./5. Demó iskolakör"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:30"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Eszter"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "14 napja repült · I./6. Demó kényszerhe…"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Ferenc"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "17 napja repült · I./7. Demó éjszakai k…"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+      div.req-groups
+        section.req-group[aria-label=Demó Anna]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n1][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DA"
+              span.req-who
+                span.req-name
+                  "Demó Anna"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./3. Demó egyenes repülés]
+                    "⟳"
+                    "I./3."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Bence]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n2][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DB"
+              span.req-who
+                span.req-name
+                  "Demó Bence"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./4. Demó forduló]
+                    "⟳"
+                    "I./4."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Csilla]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n3][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DC"
+              span.req-who
+                span.req-name
+                  "Demó Csilla"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./5. Demó iskolakör]
+                    "⟳"
+                    "I./5."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Dávid]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n4][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DD"
+              span.req-who
+                span.req-name
+                  "Demó Dávid"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./6. Demó kényszerhelyzetek]
+                    "⟳"
+                    "I./6."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:30"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Eszter]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n5][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DE"
+              span.req-who
+                span.req-name
+                  "Demó Eszter"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./7. Demó éjszakai kör · éjszakai repülés]
+                    "⟳"
+                    "I./7."
+                    "☾"
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Ferenc]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n6][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DF"
+              span.req-who
+                span.req-name
+                  "Demó Ferenc"
+                span.req-summary
+                  span.req-pill.kind-simulator[title=I./8. Demó műszeres alapok (FNPT)]
+                    "⟳"
+                    "I./8."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "szimulátor"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek""
+`;
+
+exports[`felület: heti igények > mindenki felkerül, plusz igény, levétel és visszavonás > levétel után 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Heti igények"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 6:30 · szimulátor 0:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "Kattints egy növendékre: felkerül a hétre a soron következő feladatával. A feladat, az idők és az időpont igényenként átírhatók. A halasztott igények maguktól bekerülnek. A kiemelt idők kellenek a tervezéshez; az „Egyéb” rész (komment) csak a FlightLogger-foglalásba kerül."
+      div.page-actions
+        button.btn.btn-secondary[title=Megkeresi, melyik növendék melyik feladata fér még be a héten a mostani terv mellett (a kézi igényeidet nem szorítja ki)][type=button]
+          "Van még hely?"
+        button.btn.btn-secondary[title=Feladatonként: kinek tartanád együtt a briefinget (közös kezdés, egymás utáni repülés, közös debriefing)][type=button]
+          "Közös briefing szervezése"
+        button.btn.btn-primary[type=button]
+          "Tovább: elméletek →"
+    div.stats.req-stats[aria-label=Heti összesítés az igények alapján]
+      div.stat
+        span.stat-value
+          "6:30"
+        span.stat-label
+          "heti repült idő ·"
+          "6"
+          "repülés"
+      div.stat
+        span.stat-value
+          "0:00"
+        span.stat-label
+          "szimulátor ·"
+          "0"
+          "alkalom"
+      div.stat[title=Briefinggel és debriefinggel együtt; a napi első repülés motorpróbája nélkül]
+        span.stat-value
+          "14:00"
+        span.stat-label
+          "oktatói idő összesen"
+      div.stat
+        span.stat-value
+          "5"
+        span.stat-label
+          "növendék a héten"
+    div.req-layout
+      section.card.req-roster
+        header.card-header
+          h3
+            "Növendékek"
+          div.card-actions
+            button.btn.btn-secondary.btn-small[title=Mindenki felkerül a hétre, aki még nincs rajta, egy-egy igénnyel][type=button]
+              "Mindenki"
+        ul.roster
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Anna"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "2 napja repült · I./2. Demó gurulás és…"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "2:00"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Bence"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "5 napja repült · I./3. Demó egyenes re…"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Csilla"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "8 napja repült · I./4. Demó forduló"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Dávid"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "11 napja repült · I./5. Demó iskolakör"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:30"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Eszter"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "14 napja repült · I./6. Demó kényszerhe…"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+          li
+            label.roster-item[title=Felvétel a hétre a soron következő feladattal]
+              input[type=checkbox]{value=on}{checked=false}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Ferenc"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "17 napja repült · I./7. Demó éjszakai k…"
+      div.req-groups
+        section.req-group.open[aria-label=Demó Anna]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n1][aria-expanded=true][title=Becsukás][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DA"
+              span.req-who
+                span.req-name
+                  "Demó Anna"
+                span.muted.small
+                  "2 napja repült · utolsó: I./2. Demó gurulás és kör"
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "2:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+          div
+            ol.req-list
+              li.req-row.kind-flight
+                div.req-line
+                  span.req-index[aria-hidden=true]
+                    "1"
+                  div.segmented[aria-label=Igény típusa][role=radiogroup]
+                    button.active[aria-checked=true][role=radio][type=button]
+                      "Repülés"
+                    button[aria-checked=false][role=radio][type=button]
+                      "Szimulátor"
+                  div.lecture-pick
+                    select.input[aria-label=Feladat][title=I./3. Demó egyenes repülés]{value=__auto__}
+                      option
+                        "⟳ Automatikus"
+                        ": I./3. Demó egyenes repülés"
+                      option
+                        "– feladat nélkül –"
+                      optgroup
+                        option
+                          "✓ I./1. Demó ismerkedő repülés (30 p)"
+                        option
+                          "✓ I./2. Demó gurulás és kör (30 p)"
+                        option
+                          "I./3. Demó egyenes repülés ← következő (60 p)"
+                        option
+                          "I./4. Demó forduló (60 p)"
+                        option
+                          "I./5. Demó iskolakör (60 p)"
+                        option
+                          "I./6. Demó kényszerhelyzetek (90 p)"
+                        option
+                          "I./7. Demó éjszakai kör (60 p)"
+                        option
+                          "I./8. Demó műszeres alapok (FNPT) (60 p)"
+                        option
+                          "I./9. Demó útvonal (120 p)"
+                        option
+                          "II./1. Demó első egyedül (30 p)"
+                  button.icon-btn[aria-label=Igény törlése][title=Igény törlése (visszavonható)][type=button]
+                    "×"
+                div.req-line.req-details
+                  div.durations.plan-key[aria-label=Időtartamok percben][role=group][title=A tervezéshez szükséges: ennyi időt foglal a briefing, a repülés és a debriefing]
+                    label.dur
+                      span
+                        "Briefing"
+                      input.input[aria-label=Briefing (perc)][type=number]{value=45}
+                    label.dur.main
+                      span
+                        "Repülés"
+                      input.input[aria-label=Fő rész (perc)][type=number]{value=60}
+                    label.dur
+                      span
+                        "Debriefing"
+                      input.input[aria-label=Debriefing (perc)][type=number]{value=30}
+                    span.muted.small
+                      "perc"
+                  div.briefing-source
+                    span.muted.small
+                      "Briefing:"
+                    div.segmented[aria-label=A briefing és a debriefing ideje][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A beállítások alapértéke: 45 + 30 perc][type=button]
+                        "Alap"
+                      button[aria-checked=false][role=radio][title=A feladat ideje: 45 + 30 perc][type=button]
+                        "Feladat szerint"
+                      button[aria-checked=false][role=radio][title=A beírt érték marad, a frissítés nem írja felül][type=button]
+                        "Kézi"
+                  div.briefing-source
+                    span.muted.small
+                      "Napszak:"
+                    div.segmented[aria-label=A repülés napszaka][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A repülés napkelte és napnyugta közé kerül][type=button]
+                        "Nappali"
+                      button[aria-checked=false][role=radio][title=A repülés az esti polgári szürkület vége után kezdődik; a briefing előtte is lehet][type=button]
+                        "Éjszakai"
+                  div.route-editor
+                    div.briefing-source
+                      span.muted.small
+                        "Repülés típusa:"
+                      div.segmented[aria-label=Helyi vagy útvonalas repülés][role=radiogroup]
+                        button.active[aria-checked=true][role=radio][title=Csak a bázis időjárása számít, a teljes repülés alatt][type=button]
+                          "Helyi"
+                        button[aria-checked=false][role=radio][title=Az érintett repülőterek időjárása is számít, abban az időben, amikor a gép ott lehet][type=button]
+                          "Útvonal"
+                  div.timing-editor
+                    div.segmented[aria-label=Időpont módja][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A motor választ időpontot][type=button]
+                        "Bármikor"
+                      button[aria-checked=false][role=radio][title=Egy vagy több idősáv, amelyben a foglalás lehetőleg (vagy csak abban) kezdődjön][type=button]
+                        "Időablak"
+                      button[aria-checked=false][role=radio][title=Pontosan erre az időpontra][type=button]
+                        "Fix"
+                  label.row.small.priority-select[title=Elsőbbség (1 = először): a motor a fontosabb igényeket helyezi el előbb, a kevésbé fontos nem veheti el a helyüket. Azonos elsőbbségen belül a súlyok döntenek.]
+                    span.muted.small
+                      "Elsőbbség:"
+                    select.input[aria-label=Elsőbbség (1 = legfontosabb)]{value=1}
+                      option
+                        "1 – legfontosabb"
+                        "(alap)"
+                      option
+                        "2"
+                      option
+                        "3"
+                      option
+                        "4"
+                      option
+                        "5 – legkevésbé fontos"
+                  div.team-control
+                    span.muted.small
+                      "Közös briefing:"
+                    button.btn.btn-secondary.btn-small[title=A legutóbb létrehozott kézi csapatba kerül; ha még nincs kézi csapat, újat nyit][type=button]
+                      "Csapatba"
+                div.req-line.req-details
+                  details.fl-only
+                    summary
+                      svg.fl-only-chevron[aria-hidden=true]
+                      span.fl-only-head
+                        span.fl-only-heading
+                          span.fl-only-title
+                            "Egyéb"
+                          span.fl-only-note
+                            "a FlightLogger-foglalás adatai – a tervet nem befolyásolják"
+                        span.fl-only-values
+                          span.fl-only-summary
+                            "nincs komment"
+                    div.fl-only-body
+                      div.fl-field
+                        span.fl-field-label
+                          "Komment"
+                        div.fl-field-control
+                          input.input[aria-label=Komment a FlightLoggerbe][placeholder=a foglalás megjegyzése (a növendék is látja)][type=text]{value=}
+              li.req-row.kind-flight
+                div.req-line
+                  span.req-index[aria-hidden=true]
+                    "2"
+                  div.segmented[aria-label=Igény típusa][role=radiogroup]
+                    button.active[aria-checked=true][role=radio][type=button]
+                      "Repülés"
+                    button[aria-checked=false][role=radio][type=button]
+                      "Szimulátor"
+                  div.lecture-pick
+                    select.input[aria-label=Feladat][title=I./4. Demó forduló]{value=__auto__}
+                      option
+                        "⟳ Automatikus"
+                        ": I./4. Demó forduló"
+                      option
+                        "– feladat nélkül –"
+                      optgroup
+                        option
+                          "✓ I./1. Demó ismerkedő repülés (30 p)"
+                        option
+                          "✓ I./2. Demó gurulás és kör (30 p)"
+                        option
+                          "I./3. Demó egyenes repülés ← következő (60 p)"
+                        option
+                          "I./4. Demó forduló (60 p)"
+                        option
+                          "I./5. Demó iskolakör (60 p)"
+                        option
+                          "I./6. Demó kényszerhelyzetek (90 p)"
+                        option
+                          "I./7. Demó éjszakai kör (60 p)"
+                        option
+                          "I./8. Demó műszeres alapok (FNPT) (60 p)"
+                        option
+                          "I./9. Demó útvonal (120 p)"
+                        option
+                          "II./1. Demó első egyedül (30 p)"
+                  button.icon-btn[aria-label=Igény törlése][title=Igény törlése (visszavonható)][type=button]
+                    "×"
+                div.req-line.req-details
+                  div.durations.plan-key[aria-label=Időtartamok percben][role=group][title=A tervezéshez szükséges: ennyi időt foglal a briefing, a repülés és a debriefing]
+                    label.dur
+                      span
+                        "Briefing"
+                      input.input[aria-label=Briefing (perc)][type=number]{value=45}
+                    label.dur.main
+                      span
+                        "Repülés"
+                      input.input[aria-label=Fő rész (perc)][type=number]{value=60}
+                    label.dur
+                      span
+                        "Debriefing"
+                      input.input[aria-label=Debriefing (perc)][type=number]{value=30}
+                    span.muted.small
+                      "perc"
+                  div.briefing-source
+                    span.muted.small
+                      "Briefing:"
+                    div.segmented[aria-label=A briefing és a debriefing ideje][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A beállítások alapértéke: 45 + 30 perc][type=button]
+                        "Alap"
+                      button[aria-checked=false][role=radio][title=A feladat ideje: 45 + 30 perc][type=button]
+                        "Feladat szerint"
+                      button[aria-checked=false][role=radio][title=A beírt érték marad, a frissítés nem írja felül][type=button]
+                        "Kézi"
+                  div.briefing-source
+                    span.muted.small
+                      "Napszak:"
+                    div.segmented[aria-label=A repülés napszaka][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A repülés napkelte és napnyugta közé kerül][type=button]
+                        "Nappali"
+                      button[aria-checked=false][role=radio][title=A repülés az esti polgári szürkület vége után kezdődik; a briefing előtte is lehet][type=button]
+                        "Éjszakai"
+                  div.route-editor
+                    div.briefing-source
+                      span.muted.small
+                        "Repülés típusa:"
+                      div.segmented[aria-label=Helyi vagy útvonalas repülés][role=radiogroup]
+                        button.active[aria-checked=true][role=radio][title=Csak a bázis időjárása számít, a teljes repülés alatt][type=button]
+                          "Helyi"
+                        button[aria-checked=false][role=radio][title=Az érintett repülőterek időjárása is számít, abban az időben, amikor a gép ott lehet][type=button]
+                          "Útvonal"
+                  div.timing-editor
+                    div.segmented[aria-label=Időpont módja][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A motor választ időpontot][type=button]
+                        "Bármikor"
+                      button[aria-checked=false][role=radio][title=Egy vagy több idősáv, amelyben a foglalás lehetőleg (vagy csak abban) kezdődjön][type=button]
+                        "Időablak"
+                      button[aria-checked=false][role=radio][title=Pontosan erre az időpontra][type=button]
+                        "Fix"
+                  label.row.small.priority-select[title=Elsőbbség (1 = először): a motor a fontosabb igényeket helyezi el előbb, a kevésbé fontos nem veheti el a helyüket. Azonos elsőbbségen belül a súlyok döntenek.]
+                    span.muted.small
+                      "Elsőbbség:"
+                    select.input[aria-label=Elsőbbség (1 = legfontosabb)]{value=1}
+                      option
+                        "1 – legfontosabb"
+                        "(alap)"
+                      option
+                        "2"
+                      option
+                        "3"
+                      option
+                        "4"
+                      option
+                        "5 – legkevésbé fontos"
+                  div.team-control
+                    span.muted.small
+                      "Közös briefing:"
+                    button.btn.btn-secondary.btn-small[title=A legutóbb létrehozott kézi csapatba kerül; ha még nincs kézi csapat, újat nyit][type=button]
+                      "Csapatba"
+                div.req-line.req-details
+                  details.fl-only
+                    summary
+                      svg.fl-only-chevron[aria-hidden=true]
+                      span.fl-only-head
+                        span.fl-only-heading
+                          span.fl-only-title
+                            "Egyéb"
+                          span.fl-only-note
+                            "a FlightLogger-foglalás adatai – a tervet nem befolyásolják"
+                        span.fl-only-values
+                          span.fl-only-summary
+                            "nincs komment"
+                    div.fl-only-body
+                      div.fl-field
+                        span.fl-field-label
+                          "Komment"
+                        div.fl-field-control
+                          input.input[aria-label=Komment a FlightLoggerbe][placeholder=a foglalás megjegyzése (a növendék is látja)][type=text]{value=}
+        section.req-group[aria-label=Demó Bence]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n2][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DB"
+              span.req-who
+                span.req-name
+                  "Demó Bence"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./4. Demó forduló]
+                    "⟳"
+                    "I./4."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Csilla]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n3][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DC"
+              span.req-who
+                span.req-name
+                  "Demó Csilla"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./5. Demó iskolakör]
+                    "⟳"
+                    "I./5."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Dávid]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n4][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DD"
+              span.req-who
+                span.req-name
+                  "Demó Dávid"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./6. Demó kényszerhelyzetek]
+                    "⟳"
+                    "I./6."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:30"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Eszter]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n5][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DE"
+              span.req-who
+                span.req-name
+                  "Demó Eszter"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./7. Demó éjszakai kör · éjszakai repülés]
+                    "⟳"
+                    "I./7."
+                    "☾"
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+    div.toast[role=status]
+      span
+        "Demó Ferenc kikerült a hétről (1 igény törölve)."
+      button.link[type=button]
+        "Visszavonás"
+      button.chip-x[aria-label=Bezárás][type=button]
+        "×""
+`;
+
+exports[`felület: heti igények > mindenki felkerül, plusz igény, levétel és visszavonás > oldalsáv 1`] = `
+"nav.sidebar[aria-label=Fő navigáció]
+  div.brand
+    span.demo-flag[title=Böngészős fejlesztői előnézet, szintetikus adattal]
+      "előnézet"
+  div
+    ul
+      li
+        button.nav-item.home
+          svg.nav-icon[aria-hidden=true]
+          span
+            "Indítópult"
+  div
+    div.nav-section
+      "Heti tervezés"
+    ul
+      li
+        button.nav-item.active[aria-current=page]
+          span.nav-step
+            "1"
+          span
+            "Heti igények"
+      li
+        button.nav-item
+          span.nav-step
+            "2"
+          span
+            "Elméletek"
+      li
+        button.nav-item
+          span.nav-step
+            "3"
+          span
+            "Dilemmák"
+          span.nav-count
+            "1"
+      li
+        button.nav-item
+          span.nav-step
+            "4"
+          span
+            "Tervezet"
+      li
+        button.nav-item
+          span.nav-step
+            "5"
+          span
+            "Rögzítési lista"
+  div
+    div.nav-section
+      "Egyéb"
+    ul
+      li
+        button.nav-item
+          span
+            "Figyelmeztetések"
+          span.nav-count
+            "6"
+      li
+        button.nav-item
+          span
+            "Beállítások"
+  button.nav-item.help-toggle[aria-expanded=false][title=Súgó az épp nyitott képernyőhöz (F1)][type=button]
+    svg.nav-icon[aria-hidden=true]
+    span
+      "Súgó"
+    kbd.nav-kbd
+      "F1"
+  div.freshness[aria-live=polite]
+    span
+      "Adatok: most"
+    button.btn.btn-secondary.btn-small[title=Friss adatok a FlightLoggerből és az Open-Meteóból][type=button]
+      "Adatok frissítése""
+`;
+
+exports[`felület: heti igények > mindenki felkerül, plusz igény, levétel és visszavonás > plusz igény 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Heti igények"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 6:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "7:30"
+                "ó"
+        p.lead
+          "Kattints egy növendékre: felkerül a hétre a soron következő feladatával. A feladat, az idők és az időpont igényenként átírhatók. A halasztott igények maguktól bekerülnek. A kiemelt idők kellenek a tervezéshez; az „Egyéb” rész (komment) csak a FlightLogger-foglalásba kerül."
+      div.page-actions
+        button.btn.btn-secondary[title=Megkeresi, melyik növendék melyik feladata fér még be a héten a mostani terv mellett (a kézi igényeidet nem szorítja ki)][type=button]
+          "Van még hely?"
+        button.btn.btn-secondary[title=Feladatonként: kinek tartanád együtt a briefinget (közös kezdés, egymás utáni repülés, közös debriefing)][type=button]
+          "Közös briefing szervezése"
+        button.btn.btn-primary[type=button]
+          "Tovább: elméletek →"
+    div.stats.req-stats[aria-label=Heti összesítés az igények alapján]
+      div.stat
+        span.stat-value
+          "6:30"
+        span.stat-label
+          "heti repült idő ·"
+          "6"
+          "repülés"
+      div.stat
+        span.stat-value
+          "1:00"
+        span.stat-label
+          "szimulátor ·"
+          "1"
+          "alkalom"
+      div.stat[title=Briefinggel és debriefinggel együtt; a napi első repülés motorpróbája nélkül]
+        span.stat-value
+          "16:15"
+        span.stat-label
+          "oktatói idő összesen"
+      div.stat
+        span.stat-value
+          "6"
+        span.stat-label
+          "növendék a héten"
+    div.req-layout
+      section.card.req-roster
+        header.card-header
+          h3
+            "Növendékek"
+        ul.roster
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Anna"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "2 napja repült · I./2. Demó gurulás és…"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "2:00"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Bence"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "5 napja repült · I./3. Demó egyenes re…"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Csilla"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "8 napja repült · I./4. Demó forduló"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Dávid"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "11 napja repült · I./5. Demó iskolakör"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:30"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Eszter"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "14 napja repült · I./6. Demó kényszerhe…"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Ferenc"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "17 napja repült · I./7. Demó éjszakai k…"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+      div.req-groups
+        section.req-group.open[aria-label=Demó Anna]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n1][aria-expanded=true][title=Becsukás][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DA"
+              span.req-who
+                span.req-name
+                  "Demó Anna"
+                span.muted.small
+                  "2 napja repült · utolsó: I./2. Demó gurulás és kör"
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "2:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+          div
+            ol.req-list
+              li.req-row.kind-flight
+                div.req-line
+                  span.req-index[aria-hidden=true]
+                    "1"
+                  div.segmented[aria-label=Igény típusa][role=radiogroup]
+                    button.active[aria-checked=true][role=radio][type=button]
+                      "Repülés"
+                    button[aria-checked=false][role=radio][type=button]
+                      "Szimulátor"
+                  div.lecture-pick
+                    select.input[aria-label=Feladat][title=I./3. Demó egyenes repülés]{value=__auto__}
+                      option
+                        "⟳ Automatikus"
+                        ": I./3. Demó egyenes repülés"
+                      option
+                        "– feladat nélkül –"
+                      optgroup
+                        option
+                          "✓ I./1. Demó ismerkedő repülés (30 p)"
+                        option
+                          "✓ I./2. Demó gurulás és kör (30 p)"
+                        option
+                          "I./3. Demó egyenes repülés ← következő (60 p)"
+                        option
+                          "I./4. Demó forduló (60 p)"
+                        option
+                          "I./5. Demó iskolakör (60 p)"
+                        option
+                          "I./6. Demó kényszerhelyzetek (90 p)"
+                        option
+                          "I./7. Demó éjszakai kör (60 p)"
+                        option
+                          "I./8. Demó műszeres alapok (FNPT) (60 p)"
+                        option
+                          "I./9. Demó útvonal (120 p)"
+                        option
+                          "II./1. Demó első egyedül (30 p)"
+                  button.icon-btn[aria-label=Igény törlése][title=Igény törlése (visszavonható)][type=button]
+                    "×"
+                div.req-line.req-details
+                  div.durations.plan-key[aria-label=Időtartamok percben][role=group][title=A tervezéshez szükséges: ennyi időt foglal a briefing, a repülés és a debriefing]
+                    label.dur
+                      span
+                        "Briefing"
+                      input.input[aria-label=Briefing (perc)][type=number]{value=45}
+                    label.dur.main
+                      span
+                        "Repülés"
+                      input.input[aria-label=Fő rész (perc)][type=number]{value=60}
+                    label.dur
+                      span
+                        "Debriefing"
+                      input.input[aria-label=Debriefing (perc)][type=number]{value=30}
+                    span.muted.small
+                      "perc"
+                  div.briefing-source
+                    span.muted.small
+                      "Briefing:"
+                    div.segmented[aria-label=A briefing és a debriefing ideje][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A beállítások alapértéke: 45 + 30 perc][type=button]
+                        "Alap"
+                      button[aria-checked=false][role=radio][title=A feladat ideje: 45 + 30 perc][type=button]
+                        "Feladat szerint"
+                      button[aria-checked=false][role=radio][title=A beírt érték marad, a frissítés nem írja felül][type=button]
+                        "Kézi"
+                  div.briefing-source
+                    span.muted.small
+                      "Napszak:"
+                    div.segmented[aria-label=A repülés napszaka][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A repülés napkelte és napnyugta közé kerül][type=button]
+                        "Nappali"
+                      button[aria-checked=false][role=radio][title=A repülés az esti polgári szürkület vége után kezdődik; a briefing előtte is lehet][type=button]
+                        "Éjszakai"
+                  div.route-editor
+                    div.briefing-source
+                      span.muted.small
+                        "Repülés típusa:"
+                      div.segmented[aria-label=Helyi vagy útvonalas repülés][role=radiogroup]
+                        button.active[aria-checked=true][role=radio][title=Csak a bázis időjárása számít, a teljes repülés alatt][type=button]
+                          "Helyi"
+                        button[aria-checked=false][role=radio][title=Az érintett repülőterek időjárása is számít, abban az időben, amikor a gép ott lehet][type=button]
+                          "Útvonal"
+                  div.timing-editor
+                    div.segmented[aria-label=Időpont módja][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A motor választ időpontot][type=button]
+                        "Bármikor"
+                      button[aria-checked=false][role=radio][title=Egy vagy több idősáv, amelyben a foglalás lehetőleg (vagy csak abban) kezdődjön][type=button]
+                        "Időablak"
+                      button[aria-checked=false][role=radio][title=Pontosan erre az időpontra][type=button]
+                        "Fix"
+                  label.row.small.priority-select[title=Elsőbbség (1 = először): a motor a fontosabb igényeket helyezi el előbb, a kevésbé fontos nem veheti el a helyüket. Azonos elsőbbségen belül a súlyok döntenek.]
+                    span.muted.small
+                      "Elsőbbség:"
+                    select.input[aria-label=Elsőbbség (1 = legfontosabb)]{value=1}
+                      option
+                        "1 – legfontosabb"
+                        "(alap)"
+                      option
+                        "2"
+                      option
+                        "3"
+                      option
+                        "4"
+                      option
+                        "5 – legkevésbé fontos"
+                  div.team-control
+                    span.muted.small
+                      "Közös briefing:"
+                    button.btn.btn-secondary.btn-small[title=A legutóbb létrehozott kézi csapatba kerül; ha még nincs kézi csapat, újat nyit][type=button]
+                      "Csapatba"
+                div.req-line.req-details
+                  details.fl-only
+                    summary
+                      svg.fl-only-chevron[aria-hidden=true]
+                      span.fl-only-head
+                        span.fl-only-heading
+                          span.fl-only-title
+                            "Egyéb"
+                          span.fl-only-note
+                            "a FlightLogger-foglalás adatai – a tervet nem befolyásolják"
+                        span.fl-only-values
+                          span.fl-only-summary
+                            "nincs komment"
+                    div.fl-only-body
+                      div.fl-field
+                        span.fl-field-label
+                          "Komment"
+                        div.fl-field-control
+                          input.input[aria-label=Komment a FlightLoggerbe][placeholder=a foglalás megjegyzése (a növendék is látja)][type=text]{value=}
+              li.req-row.kind-flight
+                div.req-line
+                  span.req-index[aria-hidden=true]
+                    "2"
+                  div.segmented[aria-label=Igény típusa][role=radiogroup]
+                    button.active[aria-checked=true][role=radio][type=button]
+                      "Repülés"
+                    button[aria-checked=false][role=radio][type=button]
+                      "Szimulátor"
+                  div.lecture-pick
+                    select.input[aria-label=Feladat][title=I./4. Demó forduló]{value=__auto__}
+                      option
+                        "⟳ Automatikus"
+                        ": I./4. Demó forduló"
+                      option
+                        "– feladat nélkül –"
+                      optgroup
+                        option
+                          "✓ I./1. Demó ismerkedő repülés (30 p)"
+                        option
+                          "✓ I./2. Demó gurulás és kör (30 p)"
+                        option
+                          "I./3. Demó egyenes repülés ← következő (60 p)"
+                        option
+                          "I./4. Demó forduló (60 p)"
+                        option
+                          "I./5. Demó iskolakör (60 p)"
+                        option
+                          "I./6. Demó kényszerhelyzetek (90 p)"
+                        option
+                          "I./7. Demó éjszakai kör (60 p)"
+                        option
+                          "I./8. Demó műszeres alapok (FNPT) (60 p)"
+                        option
+                          "I./9. Demó útvonal (120 p)"
+                        option
+                          "II./1. Demó első egyedül (30 p)"
+                  button.icon-btn[aria-label=Igény törlése][title=Igény törlése (visszavonható)][type=button]
+                    "×"
+                div.req-line.req-details
+                  div.durations.plan-key[aria-label=Időtartamok percben][role=group][title=A tervezéshez szükséges: ennyi időt foglal a briefing, a repülés és a debriefing]
+                    label.dur
+                      span
+                        "Briefing"
+                      input.input[aria-label=Briefing (perc)][type=number]{value=45}
+                    label.dur.main
+                      span
+                        "Repülés"
+                      input.input[aria-label=Fő rész (perc)][type=number]{value=60}
+                    label.dur
+                      span
+                        "Debriefing"
+                      input.input[aria-label=Debriefing (perc)][type=number]{value=30}
+                    span.muted.small
+                      "perc"
+                  div.briefing-source
+                    span.muted.small
+                      "Briefing:"
+                    div.segmented[aria-label=A briefing és a debriefing ideje][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A beállítások alapértéke: 45 + 30 perc][type=button]
+                        "Alap"
+                      button[aria-checked=false][role=radio][title=A feladat ideje: 45 + 30 perc][type=button]
+                        "Feladat szerint"
+                      button[aria-checked=false][role=radio][title=A beírt érték marad, a frissítés nem írja felül][type=button]
+                        "Kézi"
+                  div.briefing-source
+                    span.muted.small
+                      "Napszak:"
+                    div.segmented[aria-label=A repülés napszaka][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A repülés napkelte és napnyugta közé kerül][type=button]
+                        "Nappali"
+                      button[aria-checked=false][role=radio][title=A repülés az esti polgári szürkület vége után kezdődik; a briefing előtte is lehet][type=button]
+                        "Éjszakai"
+                  div.route-editor
+                    div.briefing-source
+                      span.muted.small
+                        "Repülés típusa:"
+                      div.segmented[aria-label=Helyi vagy útvonalas repülés][role=radiogroup]
+                        button.active[aria-checked=true][role=radio][title=Csak a bázis időjárása számít, a teljes repülés alatt][type=button]
+                          "Helyi"
+                        button[aria-checked=false][role=radio][title=Az érintett repülőterek időjárása is számít, abban az időben, amikor a gép ott lehet][type=button]
+                          "Útvonal"
+                  div.timing-editor
+                    div.segmented[aria-label=Időpont módja][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A motor választ időpontot][type=button]
+                        "Bármikor"
+                      button[aria-checked=false][role=radio][title=Egy vagy több idősáv, amelyben a foglalás lehetőleg (vagy csak abban) kezdődjön][type=button]
+                        "Időablak"
+                      button[aria-checked=false][role=radio][title=Pontosan erre az időpontra][type=button]
+                        "Fix"
+                  label.row.small.priority-select[title=Elsőbbség (1 = először): a motor a fontosabb igényeket helyezi el előbb, a kevésbé fontos nem veheti el a helyüket. Azonos elsőbbségen belül a súlyok döntenek.]
+                    span.muted.small
+                      "Elsőbbség:"
+                    select.input[aria-label=Elsőbbség (1 = legfontosabb)]{value=1}
+                      option
+                        "1 – legfontosabb"
+                        "(alap)"
+                      option
+                        "2"
+                      option
+                        "3"
+                      option
+                        "4"
+                      option
+                        "5 – legkevésbé fontos"
+                  div.team-control
+                    span.muted.small
+                      "Közös briefing:"
+                    button.btn.btn-secondary.btn-small[title=A legutóbb létrehozott kézi csapatba kerül; ha még nincs kézi csapat, újat nyit][type=button]
+                      "Csapatba"
+                div.req-line.req-details
+                  details.fl-only
+                    summary
+                      svg.fl-only-chevron[aria-hidden=true]
+                      span.fl-only-head
+                        span.fl-only-heading
+                          span.fl-only-title
+                            "Egyéb"
+                          span.fl-only-note
+                            "a FlightLogger-foglalás adatai – a tervet nem befolyásolják"
+                        span.fl-only-values
+                          span.fl-only-summary
+                            "nincs komment"
+                    div.fl-only-body
+                      div.fl-field
+                        span.fl-field-label
+                          "Komment"
+                        div.fl-field-control
+                          input.input[aria-label=Komment a FlightLoggerbe][placeholder=a foglalás megjegyzése (a növendék is látja)][type=text]{value=}
+        section.req-group[aria-label=Demó Bence]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n2][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DB"
+              span.req-who
+                span.req-name
+                  "Demó Bence"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./4. Demó forduló]
+                    "⟳"
+                    "I./4."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Csilla]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n3][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DC"
+              span.req-who
+                span.req-name
+                  "Demó Csilla"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./5. Demó iskolakör]
+                    "⟳"
+                    "I./5."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Dávid]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n4][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DD"
+              span.req-who
+                span.req-name
+                  "Demó Dávid"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./6. Demó kényszerhelyzetek]
+                    "⟳"
+                    "I./6."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:30"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Eszter]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n5][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DE"
+              span.req-who
+                span.req-name
+                  "Demó Eszter"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./7. Demó éjszakai kör · éjszakai repülés]
+                    "⟳"
+                    "I./7."
+                    "☾"
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Ferenc]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n6][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DF"
+              span.req-who
+                span.req-name
+                  "Demó Ferenc"
+                span.req-summary
+                  span.req-pill.kind-simulator[title=I./8. Demó műszeres alapok (FNPT)]
+                    "⟳"
+                    "I./8."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "szimulátor"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek""
+`;
+
+exports[`felület: heti igények > mindenki felkerül, plusz igény, levétel és visszavonás > visszavonás után 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Heti igények"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 6:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "7:30"
+                "ó"
+        p.lead
+          "Kattints egy növendékre: felkerül a hétre a soron következő feladatával. A feladat, az idők és az időpont igényenként átírhatók. A halasztott igények maguktól bekerülnek. A kiemelt idők kellenek a tervezéshez; az „Egyéb” rész (komment) csak a FlightLogger-foglalásba kerül."
+      div.page-actions
+        button.btn.btn-secondary[title=Megkeresi, melyik növendék melyik feladata fér még be a héten a mostani terv mellett (a kézi igényeidet nem szorítja ki)][type=button]
+          "Van még hely?"
+        button.btn.btn-secondary[title=Feladatonként: kinek tartanád együtt a briefinget (közös kezdés, egymás utáni repülés, közös debriefing)][type=button]
+          "Közös briefing szervezése"
+        button.btn.btn-primary[type=button]
+          "Tovább: elméletek →"
+    div.stats.req-stats[aria-label=Heti összesítés az igények alapján]
+      div.stat
+        span.stat-value
+          "6:30"
+        span.stat-label
+          "heti repült idő ·"
+          "6"
+          "repülés"
+      div.stat
+        span.stat-value
+          "1:00"
+        span.stat-label
+          "szimulátor ·"
+          "1"
+          "alkalom"
+      div.stat[title=Briefinggel és debriefinggel együtt; a napi első repülés motorpróbája nélkül]
+        span.stat-value
+          "16:15"
+        span.stat-label
+          "oktatói idő összesen"
+      div.stat
+        span.stat-value
+          "6"
+        span.stat-label
+          "növendék a héten"
+    div.req-layout
+      section.card.req-roster
+        header.card-header
+          h3
+            "Növendékek"
+        ul.roster
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Anna"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "2 napja repült · I./2. Demó gurulás és…"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "2:00"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Bence"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "5 napja repült · I./3. Demó egyenes re…"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Csilla"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "8 napja repült · I./4. Demó forduló"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Dávid"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "11 napja repült · I./5. Demó iskolakör"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:30"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Eszter"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "14 napja repült · I./6. Demó kényszerhe…"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+          li
+            label.roster-item.on[title=Levétel a hétről (visszavonható)]
+              input[type=checkbox]{value=on}{checked=true}
+              span.roster-check[aria-hidden=true]
+              span.roster-text
+                span.roster-name
+                  "Demó Ferenc"
+                  span.dot-warn[title=Nincs feladatsor – válassz revíziót a Beállítások → Növendékek alatt]
+                    "!"
+                span.roster-meta
+                  "17 napja repült · I./7. Demó éjszakai k…"
+              span.roster-total[title=A növendék igényeinek gépideje a héten]
+                "1:00"
+      div.req-groups
+        section.req-group.open[aria-label=Demó Anna]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n1][aria-expanded=true][title=Becsukás][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DA"
+              span.req-who
+                span.req-name
+                  "Demó Anna"
+                span.muted.small
+                  "2 napja repült · utolsó: I./2. Demó gurulás és kör"
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "2:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+          div
+            ol.req-list
+              li.req-row.kind-flight
+                div.req-line
+                  span.req-index[aria-hidden=true]
+                    "1"
+                  div.segmented[aria-label=Igény típusa][role=radiogroup]
+                    button.active[aria-checked=true][role=radio][type=button]
+                      "Repülés"
+                    button[aria-checked=false][role=radio][type=button]
+                      "Szimulátor"
+                  div.lecture-pick
+                    select.input[aria-label=Feladat][title=I./3. Demó egyenes repülés]{value=__auto__}
+                      option
+                        "⟳ Automatikus"
+                        ": I./3. Demó egyenes repülés"
+                      option
+                        "– feladat nélkül –"
+                      optgroup
+                        option
+                          "✓ I./1. Demó ismerkedő repülés (30 p)"
+                        option
+                          "✓ I./2. Demó gurulás és kör (30 p)"
+                        option
+                          "I./3. Demó egyenes repülés ← következő (60 p)"
+                        option
+                          "I./4. Demó forduló (60 p)"
+                        option
+                          "I./5. Demó iskolakör (60 p)"
+                        option
+                          "I./6. Demó kényszerhelyzetek (90 p)"
+                        option
+                          "I./7. Demó éjszakai kör (60 p)"
+                        option
+                          "I./8. Demó műszeres alapok (FNPT) (60 p)"
+                        option
+                          "I./9. Demó útvonal (120 p)"
+                        option
+                          "II./1. Demó első egyedül (30 p)"
+                  button.icon-btn[aria-label=Igény törlése][title=Igény törlése (visszavonható)][type=button]
+                    "×"
+                div.req-line.req-details
+                  div.durations.plan-key[aria-label=Időtartamok percben][role=group][title=A tervezéshez szükséges: ennyi időt foglal a briefing, a repülés és a debriefing]
+                    label.dur
+                      span
+                        "Briefing"
+                      input.input[aria-label=Briefing (perc)][type=number]{value=45}
+                    label.dur.main
+                      span
+                        "Repülés"
+                      input.input[aria-label=Fő rész (perc)][type=number]{value=60}
+                    label.dur
+                      span
+                        "Debriefing"
+                      input.input[aria-label=Debriefing (perc)][type=number]{value=30}
+                    span.muted.small
+                      "perc"
+                  div.briefing-source
+                    span.muted.small
+                      "Briefing:"
+                    div.segmented[aria-label=A briefing és a debriefing ideje][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A beállítások alapértéke: 45 + 30 perc][type=button]
+                        "Alap"
+                      button[aria-checked=false][role=radio][title=A feladat ideje: 45 + 30 perc][type=button]
+                        "Feladat szerint"
+                      button[aria-checked=false][role=radio][title=A beírt érték marad, a frissítés nem írja felül][type=button]
+                        "Kézi"
+                  div.briefing-source
+                    span.muted.small
+                      "Napszak:"
+                    div.segmented[aria-label=A repülés napszaka][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A repülés napkelte és napnyugta közé kerül][type=button]
+                        "Nappali"
+                      button[aria-checked=false][role=radio][title=A repülés az esti polgári szürkület vége után kezdődik; a briefing előtte is lehet][type=button]
+                        "Éjszakai"
+                  div.route-editor
+                    div.briefing-source
+                      span.muted.small
+                        "Repülés típusa:"
+                      div.segmented[aria-label=Helyi vagy útvonalas repülés][role=radiogroup]
+                        button.active[aria-checked=true][role=radio][title=Csak a bázis időjárása számít, a teljes repülés alatt][type=button]
+                          "Helyi"
+                        button[aria-checked=false][role=radio][title=Az érintett repülőterek időjárása is számít, abban az időben, amikor a gép ott lehet][type=button]
+                          "Útvonal"
+                  div.timing-editor
+                    div.segmented[aria-label=Időpont módja][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A motor választ időpontot][type=button]
+                        "Bármikor"
+                      button[aria-checked=false][role=radio][title=Egy vagy több idősáv, amelyben a foglalás lehetőleg (vagy csak abban) kezdődjön][type=button]
+                        "Időablak"
+                      button[aria-checked=false][role=radio][title=Pontosan erre az időpontra][type=button]
+                        "Fix"
+                  label.row.small.priority-select[title=Elsőbbség (1 = először): a motor a fontosabb igényeket helyezi el előbb, a kevésbé fontos nem veheti el a helyüket. Azonos elsőbbségen belül a súlyok döntenek.]
+                    span.muted.small
+                      "Elsőbbség:"
+                    select.input[aria-label=Elsőbbség (1 = legfontosabb)]{value=1}
+                      option
+                        "1 – legfontosabb"
+                        "(alap)"
+                      option
+                        "2"
+                      option
+                        "3"
+                      option
+                        "4"
+                      option
+                        "5 – legkevésbé fontos"
+                  div.team-control
+                    span.muted.small
+                      "Közös briefing:"
+                    button.btn.btn-secondary.btn-small[title=A legutóbb létrehozott kézi csapatba kerül; ha még nincs kézi csapat, újat nyit][type=button]
+                      "Csapatba"
+                div.req-line.req-details
+                  details.fl-only
+                    summary
+                      svg.fl-only-chevron[aria-hidden=true]
+                      span.fl-only-head
+                        span.fl-only-heading
+                          span.fl-only-title
+                            "Egyéb"
+                          span.fl-only-note
+                            "a FlightLogger-foglalás adatai – a tervet nem befolyásolják"
+                        span.fl-only-values
+                          span.fl-only-summary
+                            "nincs komment"
+                    div.fl-only-body
+                      div.fl-field
+                        span.fl-field-label
+                          "Komment"
+                        div.fl-field-control
+                          input.input[aria-label=Komment a FlightLoggerbe][placeholder=a foglalás megjegyzése (a növendék is látja)][type=text]{value=}
+              li.req-row.kind-flight
+                div.req-line
+                  span.req-index[aria-hidden=true]
+                    "2"
+                  div.segmented[aria-label=Igény típusa][role=radiogroup]
+                    button.active[aria-checked=true][role=radio][type=button]
+                      "Repülés"
+                    button[aria-checked=false][role=radio][type=button]
+                      "Szimulátor"
+                  div.lecture-pick
+                    select.input[aria-label=Feladat][title=I./4. Demó forduló]{value=__auto__}
+                      option
+                        "⟳ Automatikus"
+                        ": I./4. Demó forduló"
+                      option
+                        "– feladat nélkül –"
+                      optgroup
+                        option
+                          "✓ I./1. Demó ismerkedő repülés (30 p)"
+                        option
+                          "✓ I./2. Demó gurulás és kör (30 p)"
+                        option
+                          "I./3. Demó egyenes repülés ← következő (60 p)"
+                        option
+                          "I./4. Demó forduló (60 p)"
+                        option
+                          "I./5. Demó iskolakör (60 p)"
+                        option
+                          "I./6. Demó kényszerhelyzetek (90 p)"
+                        option
+                          "I./7. Demó éjszakai kör (60 p)"
+                        option
+                          "I./8. Demó műszeres alapok (FNPT) (60 p)"
+                        option
+                          "I./9. Demó útvonal (120 p)"
+                        option
+                          "II./1. Demó első egyedül (30 p)"
+                  button.icon-btn[aria-label=Igény törlése][title=Igény törlése (visszavonható)][type=button]
+                    "×"
+                div.req-line.req-details
+                  div.durations.plan-key[aria-label=Időtartamok percben][role=group][title=A tervezéshez szükséges: ennyi időt foglal a briefing, a repülés és a debriefing]
+                    label.dur
+                      span
+                        "Briefing"
+                      input.input[aria-label=Briefing (perc)][type=number]{value=45}
+                    label.dur.main
+                      span
+                        "Repülés"
+                      input.input[aria-label=Fő rész (perc)][type=number]{value=60}
+                    label.dur
+                      span
+                        "Debriefing"
+                      input.input[aria-label=Debriefing (perc)][type=number]{value=30}
+                    span.muted.small
+                      "perc"
+                  div.briefing-source
+                    span.muted.small
+                      "Briefing:"
+                    div.segmented[aria-label=A briefing és a debriefing ideje][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A beállítások alapértéke: 45 + 30 perc][type=button]
+                        "Alap"
+                      button[aria-checked=false][role=radio][title=A feladat ideje: 45 + 30 perc][type=button]
+                        "Feladat szerint"
+                      button[aria-checked=false][role=radio][title=A beírt érték marad, a frissítés nem írja felül][type=button]
+                        "Kézi"
+                  div.briefing-source
+                    span.muted.small
+                      "Napszak:"
+                    div.segmented[aria-label=A repülés napszaka][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A repülés napkelte és napnyugta közé kerül][type=button]
+                        "Nappali"
+                      button[aria-checked=false][role=radio][title=A repülés az esti polgári szürkület vége után kezdődik; a briefing előtte is lehet][type=button]
+                        "Éjszakai"
+                  div.route-editor
+                    div.briefing-source
+                      span.muted.small
+                        "Repülés típusa:"
+                      div.segmented[aria-label=Helyi vagy útvonalas repülés][role=radiogroup]
+                        button.active[aria-checked=true][role=radio][title=Csak a bázis időjárása számít, a teljes repülés alatt][type=button]
+                          "Helyi"
+                        button[aria-checked=false][role=radio][title=Az érintett repülőterek időjárása is számít, abban az időben, amikor a gép ott lehet][type=button]
+                          "Útvonal"
+                  div.timing-editor
+                    div.segmented[aria-label=Időpont módja][role=radiogroup]
+                      button.active[aria-checked=true][role=radio][title=A motor választ időpontot][type=button]
+                        "Bármikor"
+                      button[aria-checked=false][role=radio][title=Egy vagy több idősáv, amelyben a foglalás lehetőleg (vagy csak abban) kezdődjön][type=button]
+                        "Időablak"
+                      button[aria-checked=false][role=radio][title=Pontosan erre az időpontra][type=button]
+                        "Fix"
+                  label.row.small.priority-select[title=Elsőbbség (1 = először): a motor a fontosabb igényeket helyezi el előbb, a kevésbé fontos nem veheti el a helyüket. Azonos elsőbbségen belül a súlyok döntenek.]
+                    span.muted.small
+                      "Elsőbbség:"
+                    select.input[aria-label=Elsőbbség (1 = legfontosabb)]{value=1}
+                      option
+                        "1 – legfontosabb"
+                        "(alap)"
+                      option
+                        "2"
+                      option
+                        "3"
+                      option
+                        "4"
+                      option
+                        "5 – legkevésbé fontos"
+                  div.team-control
+                    span.muted.small
+                      "Közös briefing:"
+                    button.btn.btn-secondary.btn-small[title=A legutóbb létrehozott kézi csapatba kerül; ha még nincs kézi csapat, újat nyit][type=button]
+                      "Csapatba"
+                div.req-line.req-details
+                  details.fl-only
+                    summary
+                      svg.fl-only-chevron[aria-hidden=true]
+                      span.fl-only-head
+                        span.fl-only-heading
+                          span.fl-only-title
+                            "Egyéb"
+                          span.fl-only-note
+                            "a FlightLogger-foglalás adatai – a tervet nem befolyásolják"
+                        span.fl-only-values
+                          span.fl-only-summary
+                            "nincs komment"
+                    div.fl-only-body
+                      div.fl-field
+                        span.fl-field-label
+                          "Komment"
+                        div.fl-field-control
+                          input.input[aria-label=Komment a FlightLoggerbe][placeholder=a foglalás megjegyzése (a növendék is látja)][type=text]{value=}
+        section.req-group[aria-label=Demó Bence]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n2][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DB"
+              span.req-who
+                span.req-name
+                  "Demó Bence"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./4. Demó forduló]
+                    "⟳"
+                    "I./4."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Csilla]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n3][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DC"
+              span.req-who
+                span.req-name
+                  "Demó Csilla"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./5. Demó iskolakör]
+                    "⟳"
+                    "I./5."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Dávid]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n4][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DD"
+              span.req-who
+                span.req-name
+                  "Demó Dávid"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./6. Demó kényszerhelyzetek]
+                    "⟳"
+                    "I./6."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:30"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Eszter]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n5][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DE"
+              span.req-who
+                span.req-name
+                  "Demó Eszter"
+                span.req-summary
+                  span.req-pill.kind-flight[title=I./7. Demó éjszakai kör · éjszakai repülés]
+                    "⟳"
+                    "I./7."
+                    "☾"
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "repülés"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek"
+        section.req-group[aria-label=Demó Ferenc]
+          header.req-group-head
+            button.req-toggle[aria-controls=req-body-demo-n6][aria-expanded=false][title=Lenyitás: az igények szerkesztése][type=button]
+              span.req-chevron[aria-hidden=true]
+              span.req-avatar[aria-hidden=true]
+                "DF"
+              span.req-who
+                span.req-name
+                  "Demó Ferenc"
+                span.req-summary
+                  span.req-pill.kind-simulator[title=I./8. Demó műszeres alapok (FNPT)]
+                    "⟳"
+                    "I./8."
+            div.req-group-total[title=A növendék igényeinek gépideje a héten]
+              strong
+                "1:00"
+              span
+                "szimulátor"
+            div.req-group-actions
+              button.btn.btn-secondary.btn-small[title=Még egy igény a rákövetkező feladattal][type=button]
+                "+ Igény"
+              button.btn.btn-ghost.btn-small[title=A növendék és az igényei lekerülnek a hétről (visszavonható)][type=button]
+                "Levétel"
+          div.req-issues
+            span.warn-text.small
+              "Nincs feladatsor: válassz revíziót."
+            button.link.small[type=button]
+              "Beállítások → Növendékek""
+`;

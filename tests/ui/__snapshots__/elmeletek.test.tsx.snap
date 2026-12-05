@@ -1,0 +1,110 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`felület: elméletek és figyelmeztetések > a kitöltött hét elméletei és figyelmeztetései > Elméletek 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Elméletek"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 5:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "Fix időpontot vagy időablakot adhatsz; ezek nélkül az elmélet a repülésre alkalmatlan órákra kerül, megfelelő teremmel. A „Tervezéshez” rész kell a tervhez; az „Egyéb” rész csak a FlightLogger-foglalásba kerül (típus, program, tárgy, komment)."
+      div.page-actions
+        button.btn.btn-secondary[type=button]
+          "+ Elmélet"
+        button.btn.btn-primary[type=button]
+          "Tovább: dilemmák →"
+    section.card
+      p.empty
+        "Ezen a héten még nincs elméleti igény.""
+`;
+
+exports[`felület: elméletek és figyelmeztetések > a kitöltött hét elméletei és figyelmeztetései > Figyelmeztetések 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Figyelmeztetések"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 5:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "Összesen 6 figyelmeztetés. A FlightLogger saját figyelmeztetéseit ez nem helyettesíti."
+    section.card
+      header.card-header
+        h3
+          "Általános (6)"
+      ul.plain
+        li
+          span.badge.badge-warn
+            "régen repült"
+          "Demó Ferenc:"
+          "Régen repült növendék: 16 napja repült, és a héten nincs repülése."
+        li
+          span.badge.badge-warn
+            "hiányzó adat"
+          "Demó Anna:"
+          "Nincs megadva ráérés a hétre: a motor szabadnak veszi."
+        li
+          span.badge.badge-warn
+            "hiányzó adat"
+          "Demó Bence:"
+          "Nincs megadva ráérés a hétre: a motor szabadnak veszi."
+        li
+          span.badge.badge-warn
+            "hiányzó adat"
+          "Demó Dávid:"
+          "Nincs megadva ráérés a hétre: a motor szabadnak veszi."
+        li
+          span.badge.badge-warn
+            "hiányzó adat"
+          "Demó Eszter:"
+          "Nincs megadva ráérés a hétre: a motor szabadnak veszi."
+        li
+          span.badge.badge-warn
+            "hiányzó adat"
+          "Demó Ferenc:"
+          "Nincs megadva ráérés a hétre: a motor szabadnak veszi."
+    p.small.muted
+      "Nincs:"
+      "limit-túllépés és jóváhagyott figyelmeztetés, limit-közelítés, zivatarveszély"
+      ".""
+`;

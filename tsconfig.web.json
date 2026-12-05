@@ -19,6 +19,7 @@
     "src/renderer/**/*",
     "src/preload/*.d.ts",
     "src/core/**/*",
-    "src/shared/**/*"
+    "src/shared/**/*",
+    "tests/ui/**/*"
   ]
 }

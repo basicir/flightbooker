@@ -18,12 +18,21 @@ import type { FlightbookerApi, SettingsLoad, UpdateState } from '../../../shared
 /** Az előnézetben is látszanak a projekt `feladatsorok/` mappájának fájljai (revízióválasztás). */
 const SYLLABUS_FILES = import.meta.glob('../../../../feladatsorok/*.json', { import: 'default' })
 
-async function demoSyllabi(): Promise<Syllabus[]> {
-  const result: Syllabus[] = []
-  for (const [path, load] of Object.entries(SYLLABUS_FILES)) {
-    result.push(...parseSyllabusFile(await load(), `beépített/${path.split('/').pop()}`).syllabi)
-  }
-  return result
+/**
+ * A feladatsorok egyszer töltődnek be: az előnézet futása alatt a fájlok nem változnak (módosításkor a Vite újratölt).
+ * A felületi háló (`tests/ui/`) is erre épít: a betöltés utáni frissítés így nem vár fájlra.
+ */
+let syllabi: Promise<Syllabus[]> | undefined
+
+function demoSyllabi(): Promise<Syllabus[]> {
+  syllabi ??= (async () => {
+    const result: Syllabus[] = []
+    for (const [path, load] of Object.entries(SYLLABUS_FILES)) {
+      result.push(...parseSyllabusFile(await load(), `beépített/${path.split('/').pop()}`).syllabi)
+    }
+    return result
+  })()
+  return syllabi
 }
 
 export function createBrowserDemoApi(): FlightbookerApi {

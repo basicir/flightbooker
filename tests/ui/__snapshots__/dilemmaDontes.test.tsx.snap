@@ -1,0 +1,1599 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a döntés visszavonása > Dilemmák 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Dilemmák"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 5:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "1 nyitott dilemma, 0 döntés. A legnagyobb hatásúak jönnek előre, az összefüggők egymás után; minden döntés után a terv újraszámolódik."
+      div.page-actions
+        button.btn.btn-secondary[title=A versenyeknél az ajánlást alkalmazza, addig ismételve, amíg ilyen dilemma van; a fix ütközést, a figyelmeztetéses, a „nincs hely”, a csapat- és a kevés résztvevős dilemmát neked hagyja][type=button]
+          "Versenyek eldöntése az ajánlás szerint"
+        button.btn.btn-primary[type=button]
+          "Tovább: tervezet →"
+    div.dilemma-layout
+      aside.dilemma-side
+        section.card
+          header.card-header
+            h3
+              "Nyitott (1)"
+          ol.queue
+            li
+              button.queue-item.active[aria-current=true][type=button]
+                span.badge.badge-info
+                  "Verseny"
+                span.queue-title
+                  "Demó Csilla – I./5. Demó iskolakör · Demó Anna – I./3. Demó egyenes repülés"
+        section.card
+          header.card-header
+            h3
+              "Döntések (0 döntés)"
+          p.empty
+            "Még nincs döntés."
+        p.small.muted.kbd-help
+          kbd
+            "1"
+          "–"
+          kbd
+            "9"
+          "lehetőség ·"
+          kbd
+            "Enter"
+          "ajánlott ·"
+          kbd
+            "H"
+          "halasztás ·"
+          kbd
+            "↑"
+          kbd
+            "↓"
+          "másik dilemma"
+      section.dilemma-main
+        section.card.dilemma
+          div.dilemma-head
+            span.badge.badge-info
+              "Verseny"
+            h2
+              "Melyik kapja a helyet?"
+          p.dilemma-summary
+            "Demó Csilla – I./5. Demó iskolakör és Demó Anna – I./3. Demó egyenes repülés ugyanarra a helyre pályázik: péntek 11.20. 12:55–15:30 (repülés 14:00). Ajánlás: Demó Csilla – I./5. Demó iskolakör (előny 1.9 pont)."
+          div.options
+            button.option.recommended[type=button]
+              span.option-head
+                kbd
+                  "1"
+                strong
+                  "Demó Csilla – I./5. Demó iskolakör kapja: péntek 11.20. 12:55–15:30 (repülés 14:00)"
+                span.badge.badge-info
+                  "ajánlott · Enter"
+              span.option-args
+                span.pro
+                  "Szűkösség: jobb (+5,4 pont)"
+                span.pro
+                  "Régen repült növendék: jobb (+4,7 pont)"
+                span.con
+                  "Kevesebb motorpróba: rosszabb (−7,7 pont)"
+                span.con
+                  "Oktató napi terhelése: rosszabb (−0,5 pont)"
+              span.small.muted
+                "Demó Anna – I./3. Demó egyenes repülés a következő legjobb helyre kerül."
+            button.option[type=button]
+              span.option-head
+                kbd
+                  "2"
+                strong
+                  "Demó Anna – I./3. Demó egyenes repülés kapja: péntek 11.20. 13:15–15:30 (repülés 14:00)"
+              span.option-args
+                span.pro
+                  "Kevesebb motorpróba: jobb (+7,7 pont)"
+                span.pro
+                  "Oktató napi terhelése: jobb (+0,5 pont)"
+                span.con
+                  "Szűkösség: rosszabb (−5,4 pont)"
+                span.con
+                  "Régen repült növendék: rosszabb (−4,7 pont)"
+              span.small.muted
+                "Demó Csilla – I./5. Demó iskolakör a következő legjobb helyre kerül."
+          div.picker-wrap
+            div.row.between.wrap
+              h3
+                "Időpont választása a térképen"
+              div.row[role=tablist]
+                button.tab.active[aria-selected=true][role=tab][type=button]
+                  "Demó Csilla – I./5. Demó iskolakör"
+                button.tab[aria-selected=false][role=tab][type=button]
+                  "Demó Anna – I./3. Demó egyenes repülés"
+            div.picker
+              div.row.wrap
+                span.small.muted
+                  "Gép"
+                  ":"
+                button.tab.active[type=button]
+                  "bármelyik"
+                button.tab[type=button]
+                  "HA-DCA"
+                button.tab[type=button]
+                  "HA-DCB"
+                button.tab[type=button]
+                  "HA-DPA"
+                button.tab[type=button]
+                  "HA-DPB"
+                button.tab[type=button]
+                  "HA-DPC"
+              div.row.wrap.best-row
+                span.small.muted
+                  "Legjobb helyek:"
+                button.best-chip.st-free[title=szabad][type=button]
+                  "péntek 11.20."
+                  "repülés"
+                  "13:30"
+                  "·"
+                  "HA-DCB"
+                button.best-chip.st-free[title=szabad][type=button]
+                  "hétfő 11.16."
+                  "repülés"
+                  "15:00"
+                  "·"
+                  "HA-DPA"
+                button.best-chip.st-warning[title=Kettős foglalás: oktató][type=button]
+                  "kedd 11.17."
+                  "repülés"
+                  "09:05"
+                  "·"
+                  "HA-DCA"
+                button.best-chip.st-warning[title=Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  "csütörtök 11.19."
+                  "repülés"
+                  "13:00"
+                  "·"
+                  "HA-DCB"
+              div.row.wrap.best-row
+                span.small.muted
+                  "Csak felülbírálással:"
+                button.best-chip.st-blocked[title=aznap nincs operáció vagy munkaidő][type=button]
+                  "szombat 11.21."
+                  "repülés"
+                  "07:30"
+                  "·"
+                  "HA-DCA"
+              div.slot-grid[aria-label=Időpont-térkép][role=grid]
+                span
+                span.sg-hour
+                  "06"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "08"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "10"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "12"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "14"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "16"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "18"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "20"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "22"
+                span.sg-hour
+                div.sg-row[role=row]
+                  span.sg-day
+                    "hétfő 11.16."
+                  button.sg-cell.st-past.dark[aria-label=hétfő 11.16. 06:00, HA-DCA: elmúlt][disabled][role=gridcell][title=hétfő 11.16. 06:00 · HA-DCA – felülbírálással a tervezés pillanata előtti időpont az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-past.dusk[aria-label=hétfő 11.16. 06:30, HA-DCA: elmúlt][disabled][role=gridcell][title=hétfő 11.16. 06:30 · HA-DCA – felülbírálással a tervezés pillanata előtti időpont az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-past[aria-label=hétfő 11.16. 07:00, HA-DCA: elmúlt][disabled][role=gridcell][title=hétfő 11.16. 07:00 · HA-DCA – felülbírálással a tervezés pillanata előtti időpont az operációs időn vagy a munkaidő-ablakon kívül][type=button]
+                  button.sg-cell.st-past[aria-label=hétfő 11.16. 07:30, HA-DCA: elmúlt][disabled][role=gridcell][title=hétfő 11.16. 07:30 · HA-DCA – felülbírálással a tervezés pillanata előtti időpont az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-past[aria-label=hétfő 11.16. 08:00, HA-DCA: elmúlt][disabled][role=gridcell][title=hétfő 11.16. 08:00 · HA-DCA – felülbírálással a tervezés pillanata előtti időpont az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-past[aria-label=hétfő 11.16. 08:30, HA-DCA: elmúlt][disabled][role=gridcell][title=hétfő 11.16. 08:30 · HA-DCA – felülbírálással a tervezés pillanata előtti időpont az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-past[aria-label=hétfő 11.16. 09:00, HA-DPA: elmúlt][disabled][role=gridcell][title=hétfő 11.16. 09:00 · HA-DPA – felülbírálással a tervezés pillanata előtti időpont ütközik a tervezett foglalással (oktató) Kettős foglalás: gép][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 09:30, HA-DPA: felülbírálással][role=gridcell][title=hétfő 11.16. 09:30 · HA-DPA – felülbírálással ütközik a tervezett foglalással (oktató) Kettős foglalás: gép][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 10:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 10:00 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 10:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 10:30 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 11:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 11:00 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 11:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 11:30 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 12:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 12:00 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 12:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 12:30 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 13:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 13:00 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 13:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 13:30 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 14:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 14:00 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 14:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 14:30 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-free[aria-label=hétfő 11.16. 15:00, HA-DPA: szabad, pont 53][role=gridcell][title=hétfő 11.16. 15:00 · HA-DPA – szabad, pont 53][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 15:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 15:30 · HA-DCA – felülbírálással nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 16:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 16:00 · HA-DCA – felülbírálással nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=hétfő 11.16. 16:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 16:30 · HA-DCA – felülbírálással nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 17:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 17:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 17:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 17:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 18:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 18:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 18:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 18:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 19:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 19:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 19:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 19:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 12 óra pihenő, legalább 12,4 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 20:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 20:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11,5 óra pihenő, legalább 12,9 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 20:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 20:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11 óra pihenő, legalább 13,4 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 21:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 21:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 10,5 óra pihenő, legalább 13,9 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 21:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 21:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 10 óra pihenő, legalább 14,4 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 22:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 22:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 9,5 óra pihenő, legalább 14,9 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 22:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 22:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 9 óra pihenő, legalább 15,4 óra kell][type=button]
+                div.sg-row[role=row]
+                  span.sg-day
+                    "kedd 11.17."
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 06:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 06:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=kedd 11.17. 06:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 06:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-soft[aria-label=kedd 11.17. 07:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 07:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
+                  button.sg-cell.st-soft[aria-label=kedd 11.17. 07:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 07:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
+                  button.sg-cell.st-soft[aria-label=kedd 11.17. 08:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 08:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül Kettős foglalás: oktató][type=button]
+                  button.sg-cell.st-soft[aria-label=kedd 11.17. 08:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 08:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül Kettős foglalás: oktató][type=button]
+                  button.sg-cell.st-warning[aria-label=kedd 11.17. 09:00, HA-DPA: figyelmeztetéssel][role=gridcell][title=kedd 11.17. 09:00 · HA-DPA – figyelmeztetéssel Kettős foglalás: oktató Kettős foglalás: gép][type=button]
+                  button.sg-cell.st-warning[aria-label=kedd 11.17. 09:30, HA-DCA: figyelmeztetéssel][role=gridcell][title=kedd 11.17. 09:30 · HA-DCA – figyelmeztetéssel Kettős foglalás: oktató][type=button]
+                  button.sg-cell.st-warning[aria-label=kedd 11.17. 10:00, HA-DCA: figyelmeztetéssel][role=gridcell][title=kedd 11.17. 10:00 · HA-DCA – figyelmeztetéssel Kettős foglalás: oktató][type=button]
+                  button.sg-cell.st-warning[aria-label=kedd 11.17. 10:30, HA-DCA: figyelmeztetéssel][role=gridcell][title=kedd 11.17. 10:30 · HA-DCA – figyelmeztetéssel Kettős foglalás: oktató][type=button]
+                  button.sg-cell.st-warning[aria-label=kedd 11.17. 11:00, HA-DCA: figyelmeztetéssel][role=gridcell][title=kedd 11.17. 11:00 · HA-DCA – figyelmeztetéssel Kettős foglalás: oktató][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 11:30, HA-DPA: felülbírálással][role=gridcell][title=kedd 11.17. 11:30 · HA-DPA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 12:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 12:00 · HA-DCA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 12:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 12:30 · HA-DCA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 13:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 13:00 · HA-DCA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 13:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 13:30 · HA-DCA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 14:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 14:00 · HA-DCA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 14:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 14:30 · HA-DCA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 15:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 15:00 · HA-DCA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 15:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 15:30 · HA-DCA – felülbírálással nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 16:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 16:00 · HA-DCA – felülbírálással nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=kedd 11.17. 16:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 16:30 · HA-DCA – felülbírálással nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 17:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 17:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 17:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 17:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 18:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 18:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 18:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 18:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 19:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 19:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11,8 óra pihenő, legalább 12 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 19:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 19:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11,3 óra pihenő, legalább 12 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 20:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 20:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 10,8 óra pihenő, legalább 12,5 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 20:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 20:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 10,3 óra pihenő, legalább 13 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 21:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 21:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 9,8 óra pihenő, legalább 13,5 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 21:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 21:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 9,3 óra pihenő, legalább 14 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 22:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 22:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 8,8 óra pihenő, legalább 14,5 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 22:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 22:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 8,3 óra pihenő, legalább 15 óra kell][type=button]
+                div.sg-row[role=row]
+                  span.sg-day
+                    "szerda 11.18."
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 06:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 06:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=szerda 11.18. 06:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 06:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 07:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 07:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 07:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 07:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 08:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 08:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 08:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 08:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 09:00, HA-DPA: felülbírálással][role=gridcell][title=szerda 11.18. 09:00 · HA-DPA – felülbírálással ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül Kettős foglalás: gép][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 09:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 09:30 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 10:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 10:00 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 10:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 10:30 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 11:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 11:00 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 11:30, HA-DPA: felülbírálással][role=gridcell][title=szerda 11.18. 11:30 · HA-DPA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 12:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 12:00 · HA-DCB – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 12:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 12:30 · HA-DCB – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 13:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 13:00 · HA-DCB – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 13:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 13:30 · HA-DCB – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 14:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 14:00 · HA-DCB – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 14:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 14:30 · HA-DCB – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 15:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 15:00 · HA-DCB – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 15:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 15:30 · HA-DCB – felülbírálással nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 16:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 16:00 · HA-DCB – felülbírálással nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 16:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 16:30 · HA-DCB – felülbírálással nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 17:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 17:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 17:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 17:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 18:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 18:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 18:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 18:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 19:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 19:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 19:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 19:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 12,3 óra pihenő, legalább 12,8 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 20:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 20:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11,8 óra pihenő, legalább 13,3 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 20:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 20:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11,3 óra pihenő, legalább 13,8 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 21:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 21:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 10,8 óra pihenő, legalább 14,3 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 21:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 21:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 10,3 óra pihenő, legalább 14,8 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 22:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 22:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 9,8 óra pihenő, legalább 15,3 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 22:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 22:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 9,3 óra pihenő, legalább 15,8 óra kell][type=button]
+                div.sg-row[role=row]
+                  span.sg-day
+                    "csütörtök 11.19."
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 06:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 06:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=csütörtök 11.19. 06:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 06:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-soft[aria-label=csütörtök 11.19. 07:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 07:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-soft[aria-label=csütörtök 11.19. 07:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 07:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 08:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 08:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 08:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 08:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 09:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 09:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 09:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 09:30 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 10:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 10:00 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 10:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 10:30 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 11:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 11:00 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 11:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 11:30 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 12:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 12:00 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-warning[aria-label=csütörtök 11.19. 12:30, HA-DPA: figyelmeztetéssel][role=gridcell][title=csütörtök 11.19. 12:30 · HA-DPA – figyelmeztetéssel Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-warning[aria-label=csütörtök 11.19. 13:00, HA-DCB: figyelmeztetéssel][role=gridcell][title=csütörtök 11.19. 13:00 · HA-DCB – figyelmeztetéssel Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-warning[aria-label=csütörtök 11.19. 13:30, HA-DCB: figyelmeztetéssel][role=gridcell][title=csütörtök 11.19. 13:30 · HA-DCB – figyelmeztetéssel Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-warning[aria-label=csütörtök 11.19. 14:00, HA-DCB: figyelmeztetéssel][role=gridcell][title=csütörtök 11.19. 14:00 · HA-DCB – figyelmeztetéssel Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-warning[aria-label=csütörtök 11.19. 14:30, HA-DCB: figyelmeztetéssel][role=gridcell][title=csütörtök 11.19. 14:30 · HA-DCB – figyelmeztetéssel Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-warning[aria-label=csütörtök 11.19. 15:00, HA-DCB: figyelmeztetéssel][role=gridcell][title=csütörtök 11.19. 15:00 · HA-DCB – figyelmeztetéssel Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 15:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 15:30 · HA-DCB – felülbírálással nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 16:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 16:00 · HA-DCB – felülbírálással nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 16:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 16:30 · HA-DCB – felülbírálással nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 17:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 17:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 17:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 17:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 18:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 18:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 18:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 18:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 19:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 19:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 19:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 19:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 20:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 20:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 20:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 20:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 21:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 21:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 21:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 21:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 22:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 22:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 22:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 22:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                div.sg-row[role=row]
+                  span.sg-day
+                    "péntek 11.20."
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 06:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 06:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=péntek 11.20. 06:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 06:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-soft[aria-label=péntek 11.20. 07:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 07:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
+                  button.sg-cell.st-soft[aria-label=péntek 11.20. 07:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 07:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
+                  button.sg-cell.st-soft[aria-label=péntek 11.20. 08:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 08:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
+                  button.sg-cell.st-soft[aria-label=péntek 11.20. 08:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 08:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
+                  button.sg-cell.st-warning[aria-label=péntek 11.20. 09:00, HA-DPA: figyelmeztetéssel][role=gridcell][title=péntek 11.20. 09:00 · HA-DPA – figyelmeztetéssel Kettős foglalás: gép][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 09:30, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 09:30 · HA-DCB – szabad, pont 51][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 10:00, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 10:00 · HA-DCB – szabad, pont 51][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 10:30, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 10:30 · HA-DCB – szabad, pont 51][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 11:00, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 11:00 · HA-DCB – szabad, pont 51][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 11:30, HA-DCB: szabad, pont 52][role=gridcell][title=péntek 11.20. 11:30 · HA-DCB – szabad, pont 52][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 12:00, HA-DCB: szabad, pont 53][role=gridcell][title=péntek 11.20. 12:00 · HA-DCB – szabad, pont 53][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 12:30, HA-DCB: szabad, pont 54][role=gridcell][title=péntek 11.20. 12:30 · HA-DCB – szabad, pont 54][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 13:00, HA-DCB: szabad, pont 55][role=gridcell][title=péntek 11.20. 13:00 · HA-DCB – szabad, pont 55][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 13:30, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 13:30 · HA-DCB – szabad, pont 57][type=button]
+                  button.sg-cell.st-free.selected[aria-label=péntek 11.20. 14:00, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 14:00 · HA-DCB – szabad, pont 57][type=button]
+                  button.sg-cell.st-blocked[aria-label=péntek 11.20. 14:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 14:30 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=péntek 11.20. 15:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 15:00 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=péntek 11.20. 15:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 15:30 · HA-DCB – felülbírálással nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=péntek 11.20. 16:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 16:00 · HA-DCB – felülbírálással nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 16:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 16:30 · HA-DCB – felülbírálással nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 17:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 17:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 17:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 17:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 18:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 18:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 18:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 18:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 19:00, HA-DPA: felülbírálással][role=gridcell][title=péntek 11.20. 19:00 · HA-DPA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 19:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 19:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 20:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 20:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 20:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 20:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 21:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 21:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 21:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 21:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 22:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 22:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 22:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 22:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                div.sg-row[role=row]
+                  span.sg-day
+                    "szombat 11.21."
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 06:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 06:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 10,9 óra pihenő, legalább 12 óra kell][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=szombat 11.21. 06:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 06:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11,4 óra pihenő, legalább 12 óra kell][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 07:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 07:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11,9 óra pihenő, legalább 12 óra kell][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 07:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 07:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 08:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 08:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 08:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 08:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 09:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 09:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 09:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 09:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 10:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 10:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 10:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 10:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 11:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 11:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 11:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 11:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 12:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 12:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 12:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 12:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 13:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 13:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 13:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 13:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 14:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 14:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 14:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 14:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 15:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 15:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-blocked[aria-label=szombat 11.21. 15:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 15:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked[aria-label=szombat 11.21. 16:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 16:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 16:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 16:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 17:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 17:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 17:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 17:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 18:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 18:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 18:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 18:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 19:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 19:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 19:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 19:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 20:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 20:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 20:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 20:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 21:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 21:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 21:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 21:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 22:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 22:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 22:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 22:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                div.sg-row[role=row]
+                  span.sg-day
+                    "vasárnap 11.22."
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 06:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 06:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=vasárnap 11.22. 06:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 06:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 07:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 07:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 07:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 07:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 08:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 08:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 08:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 08:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 09:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 09:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 09:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 09:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 10:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 10:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 10:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 10:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 11:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 11:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 11:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 11:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 12:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 12:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 12:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 12:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 13:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 13:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 13:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 13:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 14:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 14:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 14:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 14:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 15:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 15:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-blocked[aria-label=vasárnap 11.22. 15:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 15:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked[aria-label=vasárnap 11.22. 16:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 16:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 16:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 16:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 17:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 17:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 17:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 17:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 18:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 18:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 18:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 18:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 19:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 19:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 19:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 19:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 20:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 20:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 20:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 20:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 21:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 21:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 21:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 21:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 22:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 22:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 22:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 22:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+              p.legend.small.muted
+                span.swatch.st-free
+                "szabad (minél erősebb, annál jobb)"
+                span.swatch.st-warning
+                "figyelmeztetéssel"
+                span.swatch.st-soft
+                "csak munkaidőn kívül"
+                span.swatch.st-blocked
+                "szabályt sért vagy ütközik"
+                span.swatch.dusk
+                "szürkület"
+                span.swatch.dark
+                "éjszaka · dupla kattintás: azonnali foglalás"
+              div.pick-detail.st-free
+                div.row.between.wrap
+                  strong
+                    "péntek 11.20."
+                    "·"
+                    "repülés"
+                    "14:00"
+                    "–"
+                    "15:00"
+                  span.badge.badge-ok
+                    "szabad"
+                div.small.muted
+                  "Teljes foglalás"
+                  "12:55"
+                  "–"
+                  "15:30"
+                  "(briefinggel, debriefinggel) · pont:"
+                  "57"
+                div.row.wrap
+                  label.row.small
+                    "Repülés kezdete"
+                    input.input[aria-label=A fő rész kezdete][type=time]{value=14:00}
+                  label.row.small
+                    "Gép"
+                    select.input[aria-label=Gép]{value=demo-c2}
+                      option
+                        "HA-DCA"
+                        "–"
+                        "felülbírálással"
+                      option
+                        "HA-DCB"
+                        "–"
+                        "szabad"
+                      option
+                        "HA-DPA"
+                        "–"
+                        "szabad"
+                      option
+                        "HA-DPB"
+                        "–"
+                        "szabad"
+                      option
+                        "HA-DPC"
+                        "–"
+                        "szabad"
+                div.row
+                  button.btn.btn-primary[type=button]
+                    "Foglalás ide"
+          div.row.wrap.dilemma-foot
+            input.input[aria-label=Megjegyzés][placeholder=megjegyzés a döntéshez (opcionális)][type=text]{value=}
+            button.btn.btn-defer.btn-small[type=button]
+              "Halasztás:"
+              "Demó Csilla – I./5. Demó iskolakör"
+            button.btn.btn-defer.btn-small[type=button]
+              "Halasztás:"
+              "Demó Anna – I./3. Demó egyenes repülés""
+`;
+
+exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a döntés visszavonása > Dilemmák a döntés után 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Dilemmák"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 5:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "Nincs nyitott dilemma."
+      div.page-actions
+        button.btn.btn-secondary[disabled][title=A versenyeknél az ajánlást alkalmazza, addig ismételve, amíg ilyen dilemma van; a fix ütközést, a figyelmeztetéses, a „nincs hely”, a csapat- és a kevés résztvevős dilemmát neked hagyja][type=button]
+          "Versenyek eldöntése az ajánlás szerint"
+        button.btn.btn-primary[type=button]
+          "Tovább: tervezet →"
+    div.dilemma-layout
+      aside.dilemma-side
+        section.card
+          header.card-header
+            h3
+              "Nyitott (0)"
+          p.empty
+            "Minden dilemma eldőlt."
+        section.card
+          header.card-header
+            h3
+              "Döntések (1 döntés)"
+          ol.decisions
+            li
+              span
+                "Demó Anna – I./3. Demó egyenes repülés: péntek 13:15–15:30 (repülés 14:00), HA-DPA"
+              button.link.small[type=button]
+                "visszavonás"
+        p.small.muted.kbd-help
+          kbd
+            "1"
+          "–"
+          kbd
+            "9"
+          "lehetőség ·"
+          kbd
+            "Enter"
+          "ajánlott ·"
+          kbd
+            "H"
+          "halasztás ·"
+          kbd
+            "↑"
+          kbd
+            "↓"
+          "másik dilemma"
+      section.dilemma-main
+        section.card
+          p.empty
+            "Minden dilemma eldőlt. A tervezeten szabadon mozgathatod a foglalásokat.""
+`;
+
+exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a döntés visszavonása > Dilemmák a visszavonás után 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Dilemmák"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 5:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "1 nyitott dilemma, 0 döntés. A legnagyobb hatásúak jönnek előre, az összefüggők egymás után; minden döntés után a terv újraszámolódik."
+      div.page-actions
+        button.btn.btn-secondary[title=A versenyeknél az ajánlást alkalmazza, addig ismételve, amíg ilyen dilemma van; a fix ütközést, a figyelmeztetéses, a „nincs hely”, a csapat- és a kevés résztvevős dilemmát neked hagyja][type=button]
+          "Versenyek eldöntése az ajánlás szerint"
+        button.btn.btn-primary[type=button]
+          "Tovább: tervezet →"
+    div.dilemma-layout
+      aside.dilemma-side
+        section.card
+          header.card-header
+            h3
+              "Nyitott (1)"
+          ol.queue
+            li
+              button.queue-item.active[aria-current=true][type=button]
+                span.badge.badge-info
+                  "Verseny"
+                span.queue-title
+                  "Demó Csilla – I./5. Demó iskolakör · Demó Anna – I./3. Demó egyenes repülés"
+        section.card
+          header.card-header
+            h3
+              "Döntések (0 döntés)"
+          p.empty
+            "Még nincs döntés."
+        p.small.muted.kbd-help
+          kbd
+            "1"
+          "–"
+          kbd
+            "9"
+          "lehetőség ·"
+          kbd
+            "Enter"
+          "ajánlott ·"
+          kbd
+            "H"
+          "halasztás ·"
+          kbd
+            "↑"
+          kbd
+            "↓"
+          "másik dilemma"
+      section.dilemma-main
+        section.card.dilemma
+          div.dilemma-head
+            span.badge.badge-info
+              "Verseny"
+            h2
+              "Melyik kapja a helyet?"
+          p.dilemma-summary
+            "Demó Csilla – I./5. Demó iskolakör és Demó Anna – I./3. Demó egyenes repülés ugyanarra a helyre pályázik: péntek 11.20. 12:55–15:30 (repülés 14:00). Ajánlás: Demó Csilla – I./5. Demó iskolakör (előny 1.9 pont)."
+          div.options
+            button.option.recommended[type=button]
+              span.option-head
+                kbd
+                  "1"
+                strong
+                  "Demó Csilla – I./5. Demó iskolakör kapja: péntek 11.20. 12:55–15:30 (repülés 14:00)"
+                span.badge.badge-info
+                  "ajánlott · Enter"
+              span.option-args
+                span.pro
+                  "Szűkösség: jobb (+5,4 pont)"
+                span.pro
+                  "Régen repült növendék: jobb (+4,7 pont)"
+                span.con
+                  "Kevesebb motorpróba: rosszabb (−7,7 pont)"
+                span.con
+                  "Oktató napi terhelése: rosszabb (−0,5 pont)"
+              span.small.muted
+                "Demó Anna – I./3. Demó egyenes repülés a következő legjobb helyre kerül."
+            button.option[type=button]
+              span.option-head
+                kbd
+                  "2"
+                strong
+                  "Demó Anna – I./3. Demó egyenes repülés kapja: péntek 11.20. 13:15–15:30 (repülés 14:00)"
+              span.option-args
+                span.pro
+                  "Kevesebb motorpróba: jobb (+7,7 pont)"
+                span.pro
+                  "Oktató napi terhelése: jobb (+0,5 pont)"
+                span.con
+                  "Szűkösség: rosszabb (−5,4 pont)"
+                span.con
+                  "Régen repült növendék: rosszabb (−4,7 pont)"
+              span.small.muted
+                "Demó Csilla – I./5. Demó iskolakör a következő legjobb helyre kerül."
+          div.picker-wrap
+            div.row.between.wrap
+              h3
+                "Időpont választása a térképen"
+              div.row[role=tablist]
+                button.tab.active[aria-selected=true][role=tab][type=button]
+                  "Demó Csilla – I./5. Demó iskolakör"
+                button.tab[aria-selected=false][role=tab][type=button]
+                  "Demó Anna – I./3. Demó egyenes repülés"
+            div.picker
+              div.row.wrap
+                span.small.muted
+                  "Gép"
+                  ":"
+                button.tab.active[type=button]
+                  "bármelyik"
+                button.tab[type=button]
+                  "HA-DCA"
+                button.tab[type=button]
+                  "HA-DCB"
+                button.tab[type=button]
+                  "HA-DPA"
+                button.tab[type=button]
+                  "HA-DPB"
+                button.tab[type=button]
+                  "HA-DPC"
+              div.row.wrap.best-row
+                span.small.muted
+                  "Legjobb helyek:"
+                button.best-chip.st-free[title=szabad][type=button]
+                  "péntek 11.20."
+                  "repülés"
+                  "13:30"
+                  "·"
+                  "HA-DCB"
+                button.best-chip.st-free[title=szabad][type=button]
+                  "hétfő 11.16."
+                  "repülés"
+                  "15:00"
+                  "·"
+                  "HA-DPA"
+                button.best-chip.st-warning[title=Kettős foglalás: oktató][type=button]
+                  "kedd 11.17."
+                  "repülés"
+                  "09:05"
+                  "·"
+                  "HA-DCA"
+                button.best-chip.st-warning[title=Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  "csütörtök 11.19."
+                  "repülés"
+                  "13:00"
+                  "·"
+                  "HA-DCB"
+              div.row.wrap.best-row
+                span.small.muted
+                  "Csak felülbírálással:"
+                button.best-chip.st-blocked[title=aznap nincs operáció vagy munkaidő][type=button]
+                  "szombat 11.21."
+                  "repülés"
+                  "07:30"
+                  "·"
+                  "HA-DCA"
+              div.slot-grid[aria-label=Időpont-térkép][role=grid]
+                span
+                span.sg-hour
+                  "06"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "08"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "10"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "12"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "14"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "16"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "18"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "20"
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                span.sg-hour
+                  "22"
+                span.sg-hour
+                div.sg-row[role=row]
+                  span.sg-day
+                    "hétfő 11.16."
+                  button.sg-cell.st-past.dark[aria-label=hétfő 11.16. 06:00, HA-DCA: elmúlt][disabled][role=gridcell][title=hétfő 11.16. 06:00 · HA-DCA – felülbírálással a tervezés pillanata előtti időpont az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-past.dusk[aria-label=hétfő 11.16. 06:30, HA-DCA: elmúlt][disabled][role=gridcell][title=hétfő 11.16. 06:30 · HA-DCA – felülbírálással a tervezés pillanata előtti időpont az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-past[aria-label=hétfő 11.16. 07:00, HA-DCA: elmúlt][disabled][role=gridcell][title=hétfő 11.16. 07:00 · HA-DCA – felülbírálással a tervezés pillanata előtti időpont az operációs időn vagy a munkaidő-ablakon kívül][type=button]
+                  button.sg-cell.st-past[aria-label=hétfő 11.16. 07:30, HA-DCA: elmúlt][disabled][role=gridcell][title=hétfő 11.16. 07:30 · HA-DCA – felülbírálással a tervezés pillanata előtti időpont az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-past[aria-label=hétfő 11.16. 08:00, HA-DCA: elmúlt][disabled][role=gridcell][title=hétfő 11.16. 08:00 · HA-DCA – felülbírálással a tervezés pillanata előtti időpont az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-past[aria-label=hétfő 11.16. 08:30, HA-DCA: elmúlt][disabled][role=gridcell][title=hétfő 11.16. 08:30 · HA-DCA – felülbírálással a tervezés pillanata előtti időpont az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-past[aria-label=hétfő 11.16. 09:00, HA-DPA: elmúlt][disabled][role=gridcell][title=hétfő 11.16. 09:00 · HA-DPA – felülbírálással a tervezés pillanata előtti időpont ütközik a tervezett foglalással (oktató) Kettős foglalás: gép][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 09:30, HA-DPA: felülbírálással][role=gridcell][title=hétfő 11.16. 09:30 · HA-DPA – felülbírálással ütközik a tervezett foglalással (oktató) Kettős foglalás: gép][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 10:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 10:00 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 10:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 10:30 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 11:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 11:00 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 11:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 11:30 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 12:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 12:00 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 12:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 12:30 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 13:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 13:00 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 13:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 13:30 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 14:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 14:00 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 14:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 14:30 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-free[aria-label=hétfő 11.16. 15:00, HA-DPA: szabad, pont 53][role=gridcell][title=hétfő 11.16. 15:00 · HA-DPA – szabad, pont 53][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 15:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 15:30 · HA-DCA – felülbírálással nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked[aria-label=hétfő 11.16. 16:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 16:00 · HA-DCA – felülbírálással nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=hétfő 11.16. 16:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 16:30 · HA-DCA – felülbírálással nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 17:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 17:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 17:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 17:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 18:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 18:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 18:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 18:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 19:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 19:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 19:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 19:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 12 óra pihenő, legalább 12,4 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 20:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 20:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11,5 óra pihenő, legalább 12,9 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 20:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 20:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11 óra pihenő, legalább 13,4 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 21:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 21:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 10,5 óra pihenő, legalább 13,9 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 21:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 21:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 10 óra pihenő, legalább 14,4 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 22:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 22:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 9,5 óra pihenő, legalább 14,9 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=hétfő 11.16. 22:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 22:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 9 óra pihenő, legalább 15,4 óra kell][type=button]
+                div.sg-row[role=row]
+                  span.sg-day
+                    "kedd 11.17."
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 06:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 06:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=kedd 11.17. 06:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 06:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-soft[aria-label=kedd 11.17. 07:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 07:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
+                  button.sg-cell.st-soft[aria-label=kedd 11.17. 07:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 07:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
+                  button.sg-cell.st-soft[aria-label=kedd 11.17. 08:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 08:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül Kettős foglalás: oktató][type=button]
+                  button.sg-cell.st-soft[aria-label=kedd 11.17. 08:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 08:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül Kettős foglalás: oktató][type=button]
+                  button.sg-cell.st-warning[aria-label=kedd 11.17. 09:00, HA-DPA: figyelmeztetéssel][role=gridcell][title=kedd 11.17. 09:00 · HA-DPA – figyelmeztetéssel Kettős foglalás: oktató Kettős foglalás: gép][type=button]
+                  button.sg-cell.st-warning[aria-label=kedd 11.17. 09:30, HA-DCA: figyelmeztetéssel][role=gridcell][title=kedd 11.17. 09:30 · HA-DCA – figyelmeztetéssel Kettős foglalás: oktató][type=button]
+                  button.sg-cell.st-warning[aria-label=kedd 11.17. 10:00, HA-DCA: figyelmeztetéssel][role=gridcell][title=kedd 11.17. 10:00 · HA-DCA – figyelmeztetéssel Kettős foglalás: oktató][type=button]
+                  button.sg-cell.st-warning[aria-label=kedd 11.17. 10:30, HA-DCA: figyelmeztetéssel][role=gridcell][title=kedd 11.17. 10:30 · HA-DCA – figyelmeztetéssel Kettős foglalás: oktató][type=button]
+                  button.sg-cell.st-warning[aria-label=kedd 11.17. 11:00, HA-DCA: figyelmeztetéssel][role=gridcell][title=kedd 11.17. 11:00 · HA-DCA – figyelmeztetéssel Kettős foglalás: oktató][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 11:30, HA-DPA: felülbírálással][role=gridcell][title=kedd 11.17. 11:30 · HA-DPA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 12:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 12:00 · HA-DCA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 12:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 12:30 · HA-DCA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 13:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 13:00 · HA-DCA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 13:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 13:30 · HA-DCA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 14:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 14:00 · HA-DCA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 14:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 14:30 · HA-DCA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 15:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 15:00 · HA-DCA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 15:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 15:30 · HA-DCA – felülbírálással nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=kedd 11.17. 16:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 16:00 · HA-DCA – felülbírálással nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=kedd 11.17. 16:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 16:30 · HA-DCA – felülbírálással nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 17:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 17:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 17:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 17:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 18:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 18:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 18:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 18:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 19:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 19:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11,8 óra pihenő, legalább 12 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 19:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 19:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11,3 óra pihenő, legalább 12 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 20:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 20:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 10,8 óra pihenő, legalább 12,5 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 20:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 20:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 10,3 óra pihenő, legalább 13 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 21:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 21:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 9,8 óra pihenő, legalább 13,5 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 21:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 21:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 9,3 óra pihenő, legalább 14 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 22:00, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 22:00 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 8,8 óra pihenő, legalább 14,5 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=kedd 11.17. 22:30, HA-DCA: felülbírálással][role=gridcell][title=kedd 11.17. 22:30 · HA-DCA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 8,3 óra pihenő, legalább 15 óra kell][type=button]
+                div.sg-row[role=row]
+                  span.sg-day
+                    "szerda 11.18."
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 06:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 06:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=szerda 11.18. 06:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 06:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 07:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 07:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 07:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 07:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 08:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 08:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 08:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 08:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 09:00, HA-DPA: felülbírálással][role=gridcell][title=szerda 11.18. 09:00 · HA-DPA – felülbírálással ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül Kettős foglalás: gép][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 09:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 09:30 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 10:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 10:00 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 10:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 10:30 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 11:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 11:00 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 11:30, HA-DPA: felülbírálással][role=gridcell][title=szerda 11.18. 11:30 · HA-DPA – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 12:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 12:00 · HA-DCB – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 12:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 12:30 · HA-DCB – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 13:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 13:00 · HA-DCB – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 13:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 13:30 · HA-DCB – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 14:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 14:00 · HA-DCB – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 14:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 14:30 · HA-DCB – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 15:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 15:00 · HA-DCB – felülbírálással az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 15:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 15:30 · HA-DCB – felülbírálással nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked[aria-label=szerda 11.18. 16:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 16:00 · HA-DCB – felülbírálással nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 16:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 16:30 · HA-DCB – felülbírálással nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 17:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 17:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 17:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 17:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 18:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 18:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 18:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 18:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 19:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 19:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 19:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 19:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 12,3 óra pihenő, legalább 12,8 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 20:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 20:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11,8 óra pihenő, legalább 13,3 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 20:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 20:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11,3 óra pihenő, legalább 13,8 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 21:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 21:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 10,8 óra pihenő, legalább 14,3 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 21:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 21:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 10,3 óra pihenő, legalább 14,8 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 22:00, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 22:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 9,8 óra pihenő, legalább 15,3 óra kell][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szerda 11.18. 22:30, HA-DCB: felülbírálással][role=gridcell][title=szerda 11.18. 22:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben az iskolai időjárási minimumon kívül Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 9,3 óra pihenő, legalább 15,8 óra kell][type=button]
+                div.sg-row[role=row]
+                  span.sg-day
+                    "csütörtök 11.19."
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 06:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 06:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=csütörtök 11.19. 06:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 06:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-soft[aria-label=csütörtök 11.19. 07:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 07:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-soft[aria-label=csütörtök 11.19. 07:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 07:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 08:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 08:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 08:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 08:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 09:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 09:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 09:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 09:30 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 10:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 10:00 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 10:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 10:30 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 11:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 11:00 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 11:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 11:30 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 12:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 12:00 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató) Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-warning[aria-label=csütörtök 11.19. 12:30, HA-DPA: figyelmeztetéssel][role=gridcell][title=csütörtök 11.19. 12:30 · HA-DPA – figyelmeztetéssel Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-warning[aria-label=csütörtök 11.19. 13:00, HA-DCB: figyelmeztetéssel][role=gridcell][title=csütörtök 11.19. 13:00 · HA-DCB – figyelmeztetéssel Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-warning[aria-label=csütörtök 11.19. 13:30, HA-DCB: figyelmeztetéssel][role=gridcell][title=csütörtök 11.19. 13:30 · HA-DCB – figyelmeztetéssel Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-warning[aria-label=csütörtök 11.19. 14:00, HA-DCB: figyelmeztetéssel][role=gridcell][title=csütörtök 11.19. 14:00 · HA-DCB – figyelmeztetéssel Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-warning[aria-label=csütörtök 11.19. 14:30, HA-DCB: figyelmeztetéssel][role=gridcell][title=csütörtök 11.19. 14:30 · HA-DCB – figyelmeztetéssel Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-warning[aria-label=csütörtök 11.19. 15:00, HA-DCB: figyelmeztetéssel][role=gridcell][title=csütörtök 11.19. 15:00 · HA-DCB – figyelmeztetéssel Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 15:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 15:30 · HA-DCB – felülbírálással nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked[aria-label=csütörtök 11.19. 16:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 16:00 · HA-DCB – felülbírálással nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 16:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 16:30 · HA-DCB – felülbírálással nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 17:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 17:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 17:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 17:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 18:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 18:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 18:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 18:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 19:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 19:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 19:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 19:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 20:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 20:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 20:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 20:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 21:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 21:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 21:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 21:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 22:00, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 22:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=csütörtök 11.19. 22:30, HA-DCB: felülbírálással][role=gridcell][title=csütörtök 11.19. 22:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben Ráérésen kívül: növendék, nem elérhetőnek jelölt időszak][type=button]
+                div.sg-row[role=row]
+                  span.sg-day
+                    "péntek 11.20."
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 06:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 06:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=péntek 11.20. 06:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 06:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-soft[aria-label=péntek 11.20. 07:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 07:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
+                  button.sg-cell.st-soft[aria-label=péntek 11.20. 07:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 07:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
+                  button.sg-cell.st-soft[aria-label=péntek 11.20. 08:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 08:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
+                  button.sg-cell.st-soft[aria-label=péntek 11.20. 08:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 08:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
+                  button.sg-cell.st-warning[aria-label=péntek 11.20. 09:00, HA-DPA: figyelmeztetéssel][role=gridcell][title=péntek 11.20. 09:00 · HA-DPA – figyelmeztetéssel Kettős foglalás: gép][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 09:30, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 09:30 · HA-DCB – szabad, pont 51][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 10:00, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 10:00 · HA-DCB – szabad, pont 51][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 10:30, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 10:30 · HA-DCB – szabad, pont 51][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 11:00, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 11:00 · HA-DCB – szabad, pont 51][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 11:30, HA-DCB: szabad, pont 52][role=gridcell][title=péntek 11.20. 11:30 · HA-DCB – szabad, pont 52][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 12:00, HA-DCB: szabad, pont 53][role=gridcell][title=péntek 11.20. 12:00 · HA-DCB – szabad, pont 53][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 12:30, HA-DCB: szabad, pont 54][role=gridcell][title=péntek 11.20. 12:30 · HA-DCB – szabad, pont 54][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 13:00, HA-DCB: szabad, pont 55][role=gridcell][title=péntek 11.20. 13:00 · HA-DCB – szabad, pont 55][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 13:30, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 13:30 · HA-DCB – szabad, pont 57][type=button]
+                  button.sg-cell.st-free.selected[aria-label=péntek 11.20. 14:00, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 14:00 · HA-DCB – szabad, pont 57][type=button]
+                  button.sg-cell.st-blocked[aria-label=péntek 11.20. 14:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 14:30 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=péntek 11.20. 15:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 15:00 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=péntek 11.20. 15:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 15:30 · HA-DCB – felülbírálással nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked[aria-label=péntek 11.20. 16:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 16:00 · HA-DCB – felülbírálással nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 16:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 16:30 · HA-DCB – felülbírálással nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 17:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 17:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 17:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 17:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 18:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 18:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 18:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 18:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 19:00, HA-DPA: felülbírálással][role=gridcell][title=péntek 11.20. 19:00 · HA-DPA – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 19:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 19:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 20:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 20:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 20:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 20:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 21:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 21:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 21:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 21:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 22:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 22:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=péntek 11.20. 22:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 22:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül nappali feladat sötétben][type=button]
+                div.sg-row[role=row]
+                  span.sg-day
+                    "szombat 11.21."
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 06:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 06:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 10,9 óra pihenő, legalább 12 óra kell][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=szombat 11.21. 06:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 06:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11,4 óra pihenő, legalább 12 óra kell][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 07:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 07:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő Limit túllépés – oktató: legrövidebb pihenőidő két szolgálat között: 11,9 óra pihenő, legalább 12 óra kell][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 07:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 07:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 08:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 08:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 08:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 08:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 09:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 09:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 09:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 09:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 10:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 10:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 10:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 10:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 11:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 11:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 11:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 11:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 12:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 12:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 12:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 12:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 13:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 13:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 13:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 13:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 14:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 14:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 14:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 14:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=szombat 11.21. 15:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 15:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-blocked[aria-label=szombat 11.21. 15:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 15:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked[aria-label=szombat 11.21. 16:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 16:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 16:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 16:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 17:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 17:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 17:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 17:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 18:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 18:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 18:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 18:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 19:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 19:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 19:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 19:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 20:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 20:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 20:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 20:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 21:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 21:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 21:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 21:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 22:00, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 22:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=szombat 11.21. 22:30, HA-DCA: felülbírálással][role=gridcell][title=szombat 11.21. 22:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                div.sg-row[role=row]
+                  span.sg-day
+                    "vasárnap 11.22."
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 06:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 06:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dusk[aria-label=vasárnap 11.22. 06:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 06:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 07:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 07:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 07:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 07:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 08:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 08:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 08:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 08:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 09:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 09:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 09:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 09:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 10:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 10:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 10:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 10:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 11:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 11:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 11:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 11:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 12:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 12:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 12:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 12:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 13:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 13:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 13:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 13:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 14:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 14:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 14:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 14:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-soft[aria-label=vasárnap 11.22. 15:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 15:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő][type=button]
+                  button.sg-cell.st-blocked[aria-label=vasárnap 11.22. 15:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 15:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked[aria-label=vasárnap 11.22. 16:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 16:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 16:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 16:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 17:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 17:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 17:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 17:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 18:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 18:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 18:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 18:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 19:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 19:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 19:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 19:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 20:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 20:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 20:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 20:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 21:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 21:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 21:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 21:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 22:00, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 22:00 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+                  button.sg-cell.st-blocked.dark[aria-label=vasárnap 11.22. 22:30, HA-DCA: felülbírálással][role=gridcell][title=vasárnap 11.22. 22:30 · HA-DCA – felülbírálással aznap nincs operáció vagy munkaidő nappali feladat sötétben][type=button]
+              p.legend.small.muted
+                span.swatch.st-free
+                "szabad (minél erősebb, annál jobb)"
+                span.swatch.st-warning
+                "figyelmeztetéssel"
+                span.swatch.st-soft
+                "csak munkaidőn kívül"
+                span.swatch.st-blocked
+                "szabályt sért vagy ütközik"
+                span.swatch.dusk
+                "szürkület"
+                span.swatch.dark
+                "éjszaka · dupla kattintás: azonnali foglalás"
+              div.pick-detail.st-free
+                div.row.between.wrap
+                  strong
+                    "péntek 11.20."
+                    "·"
+                    "repülés"
+                    "14:00"
+                    "–"
+                    "15:00"
+                  span.badge.badge-ok
+                    "szabad"
+                div.small.muted
+                  "Teljes foglalás"
+                  "12:55"
+                  "–"
+                  "15:30"
+                  "(briefinggel, debriefinggel) · pont:"
+                  "57"
+                div.row.wrap
+                  label.row.small
+                    "Repülés kezdete"
+                    input.input[aria-label=A fő rész kezdete][type=time]{value=14:00}
+                  label.row.small
+                    "Gép"
+                    select.input[aria-label=Gép]{value=demo-c2}
+                      option
+                        "HA-DCA"
+                        "–"
+                        "felülbírálással"
+                      option
+                        "HA-DCB"
+                        "–"
+                        "szabad"
+                      option
+                        "HA-DPA"
+                        "–"
+                        "szabad"
+                      option
+                        "HA-DPB"
+                        "–"
+                        "szabad"
+                      option
+                        "HA-DPC"
+                        "–"
+                        "szabad"
+                div.row
+                  button.btn.btn-primary[type=button]
+                    "Foglalás ide"
+          div.row.wrap.dilemma-foot
+            input.input[aria-label=Megjegyzés][placeholder=megjegyzés a döntéshez (opcionális)][type=text]{value=}
+            button.btn.btn-defer.btn-small[type=button]
+              "Halasztás:"
+              "Demó Csilla – I./5. Demó iskolakör"
+            button.btn.btn-defer.btn-small[type=button]
+              "Halasztás:"
+              "Demó Anna – I./3. Demó egyenes repülés""
+`;
+
+exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a döntés visszavonása > Tervezet a döntés után 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Tervezet"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 5:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "Húzással mozgathatod a foglalást időben és a hasonló erőforrások között; a motor azonnal újraellenőriz. Kattintásra látszik, miért került oda."
+      div.page-actions
+        button.btn.btn-ghost[title=A figyelmeztetések csoportosítva][type=button]
+          span.badge.badge-warn
+            "6"
+          "figyelmeztetés"
+        button.btn.btn-secondary[title=Megkeresi, melyik növendék melyik feladata fér még be a héten a mostani terv mellett (a kézi igényeidet nem szorítja ki)][type=button]
+          "Van még hely?"
+        button.btn.btn-secondary[title=A mostani helyek lesznek az újratervezés alapja: hét közbeni változásnál a motor a lehető legkevesebbet mozdít (terv stabilitása).][type=button]
+          "Terv elfogadása"
+        button.btn.btn-primary[type=button]
+          "Tovább: rögzítési lista →"
+    div.tabs[role=tablist]
+      button.tab[aria-selected=false][role=tab]
+        "Heti áttekintés"
+      button.tab.active[aria-selected=true][role=tab]
+        "hétfő 11.16."
+        span.tab-count
+          "3"
+      button.tab[aria-selected=false][role=tab]
+        "kedd 11.17."
+        span.tab-count
+          "1"
+      button.tab[aria-selected=false][role=tab]
+        "szerda 11.18."
+        span.tab-count
+          "1"
+      button.tab[aria-selected=false][role=tab]
+        "csütörtök 11.19."
+        span.tab-count
+          "0"
+      button.tab[aria-selected=false][role=tab]
+        "péntek 11.20."
+        span.tab-count
+          "2"
+      button.tab[aria-selected=false][role=tab]
+        "szombat 11.21."
+        span.tab-count
+          "0"
+      button.tab[aria-selected=false][role=tab]
+        "vasárnap 11.22."
+        span.tab-count
+          "0"
+    div.draft-layout
+      div.timeline
+        div.timeline-row.axis
+          div.row-label
+          div.track
+            span.tick
+              "06"
+            span.tick
+              "07"
+            span.tick
+              "08"
+            span.tick
+              "09"
+            span.tick
+              "10"
+            span.tick
+              "11"
+            span.tick
+              "12"
+            span.tick
+              "13"
+            span.tick
+              "14"
+            span.tick
+              "15"
+            span.tick
+              "16"
+            span.tick
+              "17"
+            span.tick
+              "18"
+            span.tick
+              "19"
+            span.tick
+              "20"
+            span.tick
+              "21"
+            span.tick
+              "22"
+            span.tick
+              "23"
+        div.timeline-row.instructor
+          div.row-label.small
+            "Oktató"
+          div.track
+            span.hour-grid[aria-hidden=true]
+            div.block.instr.kind-flight[aria-label=Demó Dávid – I./6. Demó kényszerhelyzetek 08:35–11:40][role=button][title=Demó Dávid – I./6. Demó kényszerhelyzetek 08:35–11:40]
+              span.block-text
+                "Dávid"
+            div.block.instr.kind-flight[aria-label=Demó Bence – I./4. Demó forduló 12:00–14:15][role=button][title=Demó Bence – I./4. Demó forduló 12:00–14:15]
+              span.block-text
+                "Bence"
+            div.block.instr.kind-flight[aria-label=Demó Csilla – I./5. Demó iskolakör 14:15–16:30][role=button][title=Demó Csilla – I./5. Demó iskolakör 14:15–16:30]
+              span.block-text
+                "Csilla"
+        div.timeline-row.weather
+          div.row-label.small.muted
+            "Időjárás"
+          div.track
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.hour-grid[aria-hidden=true]
+        div
+          div.group-label
+            "Repülőgépek"
+          div.timeline-row[data-row-id=demo-c1]
+            div.row-label
+              "HA-DCA"
+            div.track[data-row-id=demo-c1]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-c2]
+            div.row-label
+              "HA-DCB"
+            div.track[data-row-id=demo-c2]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-p1]
+            div.row-label
+              "HA-DPA"
+            div.track[data-row-id=demo-p1]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+              div.block.existing[aria-label=FlightLogger-foglalás 08:00–10:15. Kattintásra a részletek.][role=button][title=FlightLogger-foglalás 08:00–10:15 Kattintásra a részletek.]
+              div.block.kind-flight[aria-label=Demó Csilla – I./5. Demó iskolakör 14:15–16:30. Nyilakkal mozgatható.][data-row=demo-p1][role=button][title=Demó Csilla – I./5. Demó iskolakör 14:15–16:30]
+                span.flight-part
+                span.block-text
+                  "Csilla"
+                  "14:15"
+          div.timeline-row[data-row-id=demo-p2]
+            div.row-label
+              "HA-DPB"
+            div.track[data-row-id=demo-p2]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-p3]
+            div.row-label
+              "HA-DPC"
+            div.track[data-row-id=demo-p3]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+              div.block.kind-flight[aria-label=Demó Dávid – I./6. Demó kényszerhelyzetek 08:35–11:40. Nyilakkal mozgatható.][data-row=demo-p3][role=button][title=Demó Dávid – I./6. Demó kényszerhelyzetek 08:35–11:40]
+                span.flight-part
+                span.block-text
+                  "Dávid"
+                  "08:35"
+              div.block.kind-flight[aria-label=Demó Bence – I./4. Demó forduló 12:00–14:15. Nyilakkal mozgatható.][data-row=demo-p3][role=button][title=Demó Bence – I./4. Demó forduló 12:00–14:15]
+                span.flight-part
+                span.block-text
+                  "Bence"
+                  "12:00"
+        div
+          div.group-label
+            "Szimulátorok"
+          div.timeline-row[data-row-id=demo-s1]
+            div.row-label
+              "DEMO SIM"
+            div.track[data-row-id=demo-s1]
+              span.hour-grid[aria-hidden=true]
+        div
+          div.group-label
+            "Termek"
+          div.timeline-row[data-row-id=demo-r1]
+            div.row-label
+              "Demó terem 1"
+            div.track[data-row-id=demo-r1]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-r2]
+            div.row-label
+              "Demó terem 2"
+            div.track[data-row-id=demo-r2]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-r3]
+            div.row-label
+              "Demó tárgyaló"
+            div.track[data-row-id=demo-r3]
+              span.hour-grid[aria-hidden=true]
+        p.legend.small.muted
+          span.swatch.existing
+          "FlightLogger-foglalás"
+          span.swatch.booked
+          "a terv igénye a FlightLoggerben"
+          span.swatch.kind-flight
+          "repülés"
+          span.swatch.kind-simulator
+          "szimulátor"
+          span.swatch.kind-theory
+          "elmélet"
+          span.swatch.tentative
+          "dilemma ajánlása"
+          span.swatch.severe
+          "jóváhagyott figyelmeztetés"
+          span.swatch.twilight
+          "polgári szürkület"
+          span.swatch.night
+          "éjszaka · ! enyhe, !! jóváhagyott figyelmeztetés · nyilakkal is mozgatható"
+      aside.why
+        section.card
+          header.card-header
+            h3
+              "Miért ide?"
+          p.empty
+            "Kattints egy tervezett vagy FlightLogger-foglalásra.""
+`;
+
+exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a döntés visszavonása > oldalsáv a döntés után 1`] = `
+"nav.sidebar[aria-label=Fő navigáció]
+  div.brand
+    span.demo-flag[title=Böngészős fejlesztői előnézet, szintetikus adattal]
+      "előnézet"
+  div
+    ul
+      li
+        button.nav-item.home
+          svg.nav-icon[aria-hidden=true]
+          span
+            "Indítópult"
+  div
+    div.nav-section
+      "Heti tervezés"
+    ul
+      li
+        button.nav-item
+          span.nav-step
+            "1"
+          span
+            "Heti igények"
+      li
+        button.nav-item
+          span.nav-step
+            "2"
+          span
+            "Elméletek"
+      li
+        button.nav-item.active[aria-current=page]
+          span.nav-step
+            "3"
+          span
+            "Dilemmák"
+      li
+        button.nav-item
+          span.nav-step
+            "4"
+          span
+            "Tervezet"
+      li
+        button.nav-item
+          span.nav-step
+            "5"
+          span
+            "Rögzítési lista"
+  div
+    div.nav-section
+      "Egyéb"
+    ul
+      li
+        button.nav-item
+          span
+            "Figyelmeztetések"
+          span.nav-count
+            "6"
+      li
+        button.nav-item
+          span
+            "Beállítások"
+  button.nav-item.help-toggle[aria-expanded=false][title=Súgó az épp nyitott képernyőhöz (F1)][type=button]
+    svg.nav-icon[aria-hidden=true]
+    span
+      "Súgó"
+    kbd.nav-kbd
+      "F1"
+  div.freshness[aria-live=polite]
+    span
+      "Adatok: most"
+    button.btn.btn-secondary.btn-small[title=Friss adatok a FlightLoggerből és az Open-Meteóból][type=button]
+      "Adatok frissítése""
+`;
+
+exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a döntés visszavonása > oldalsáv a visszavonás után 1`] = `
+"nav.sidebar[aria-label=Fő navigáció]
+  div.brand
+    span.demo-flag[title=Böngészős fejlesztői előnézet, szintetikus adattal]
+      "előnézet"
+  div
+    ul
+      li
+        button.nav-item.home
+          svg.nav-icon[aria-hidden=true]
+          span
+            "Indítópult"
+  div
+    div.nav-section
+      "Heti tervezés"
+    ul
+      li
+        button.nav-item
+          span.nav-step
+            "1"
+          span
+            "Heti igények"
+      li
+        button.nav-item
+          span.nav-step
+            "2"
+          span
+            "Elméletek"
+      li
+        button.nav-item.active[aria-current=page]
+          span.nav-step
+            "3"
+          span
+            "Dilemmák"
+          span.nav-count
+            "1"
+      li
+        button.nav-item
+          span.nav-step
+            "4"
+          span
+            "Tervezet"
+      li
+        button.nav-item
+          span.nav-step
+            "5"
+          span
+            "Rögzítési lista"
+  div
+    div.nav-section
+      "Egyéb"
+    ul
+      li
+        button.nav-item
+          span
+            "Figyelmeztetések"
+          span.nav-count
+            "6"
+      li
+        button.nav-item
+          span
+            "Beállítások"
+  button.nav-item.help-toggle[aria-expanded=false][title=Súgó az épp nyitott képernyőhöz (F1)][type=button]
+    svg.nav-icon[aria-hidden=true]
+    span
+      "Súgó"
+    kbd.nav-kbd
+      "F1"
+  div.freshness[aria-live=polite]
+    span
+      "Adatok: most"
+    button.btn.btn-secondary.btn-small[title=Friss adatok a FlightLoggerből és az Open-Meteóból][type=button]
+      "Adatok frissítése""
+`;

@@ -1,0 +1,412 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`felület: dilemmák az ajánlás szerint > versenyek eldöntése az ajánlás szerint > Dilemmák az ajánlások után 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Dilemmák"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 5:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "Nincs nyitott dilemma."
+      div.page-actions
+        button.btn.btn-secondary[disabled][title=A versenyeknél az ajánlást alkalmazza, addig ismételve, amíg ilyen dilemma van; a fix ütközést, a figyelmeztetéses, a „nincs hely”, a csapat- és a kevés résztvevős dilemmát neked hagyja][type=button]
+          "Versenyek eldöntése az ajánlás szerint"
+        button.btn.btn-primary[type=button]
+          "Tovább: tervezet →"
+    div.banner.info.row[role=status]
+      span
+        "1 dilemmát eldöntöttem az ajánlás szerint. Minden dilemma eldőlt."
+      button.btn.btn-ghost.btn-small[type=button]
+        "Rendben"
+    div.dilemma-layout
+      aside.dilemma-side
+        section.card
+          header.card-header
+            h3
+              "Nyitott (0)"
+          p.empty
+            "Minden dilemma eldőlt."
+        section.card
+          header.card-header
+            h3
+              "Döntések (1 döntés)"
+          ol.decisions
+            li
+              span
+                "Demó Csilla – I./5. Demó iskolakör: péntek 12:55–15:30 (repülés 14:00), HA-DCB – a rendszer döntötte el"
+              button.link.small[type=button]
+                "visszavonás"
+        p.small.muted.kbd-help
+          kbd
+            "1"
+          "–"
+          kbd
+            "9"
+          "lehetőség ·"
+          kbd
+            "Enter"
+          "ajánlott ·"
+          kbd
+            "H"
+          "halasztás ·"
+          kbd
+            "↑"
+          kbd
+            "↓"
+          "másik dilemma"
+      section.dilemma-main
+        section.card
+          p.empty
+            "Minden dilemma eldőlt. A tervezeten szabadon mozgathatod a foglalásokat.""
+`;
+
+exports[`felület: dilemmák az ajánlás szerint > versenyek eldöntése az ajánlás szerint > Rögzítési lista az ajánlások után 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Rögzítési lista"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 5:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "A foglalásokat az import szkript viszi fel a FlightLoggerbe. Ide visszatérve az adatok azonnal frissülnek, és a FlightLoggerben elvégzett tételek maguktól készre váltanak."
+      div.page-actions
+        button.btn.btn-ghost[title=Ellenőrizd rögzítés előtt][type=button]
+          span.badge.badge-warn
+            "6"
+          "figyelmeztetés"
+    section.rec-hero[aria-label=A rögzítés állása]
+      div.rec-hero-main
+        div.rec-hero-progress
+          div.rec-hero-count
+            strong
+              "0"
+              "/"
+              "6"
+            "kész"
+          div.progress-track[aria-label=Elvégzett tételek][aria-valuemax=6][aria-valuemin=0][aria-valuenow=0][role=progressbar]
+            div.progress-fill
+          div.rec-hero-chips
+            span.badge.badge-info
+              "6"
+              "felviendő"
+        div.rec-hero-cta
+          button.btn.btn-primary[title=Az összes elvégzendő tétel a FlightLogger-import szkriptjének (FLI-03)][type=button]
+            "Mind a FlightLoggerbe (6)"
+          span.small.muted
+            "Utána a FlightLoggerben: Import → beillesztés (⌘V / Ctrl+V) → Foglalás megkezdése."
+      div.rec-hero-foot
+        span.row.wrap
+          button.btn.btn-secondary.btn-small[title=A mostani helyek lesznek az újratervezés alapja: hét közbeni változásnál a motor a lehető legkevesebbet mozdít (terv stabilitása).][type=button]
+            "Terv elfogadása"
+          span.small.muted
+            "a hét közbeni változásoknál ehhez képest mozdít a lehető legkevesebbet"
+    section.rec-day[aria-label=hétfő 11.16.]
+      div.rec-day-head
+        h2
+          "hétfő 11.16."
+        span.small.muted
+          "2"
+          "teendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "08:35–11:40"
+          span.rec-title
+            strong
+              "Demó Dávid"
+            span.small.muted
+              "I./6. Demó kényszerhelyzetek · HA-DPC"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "12:00–14:15"
+          span.rec-title
+            strong
+              "Demó Bence"
+            span.small.muted
+              "I./4. Demó forduló · HA-DPC"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő"
+    section.rec-day[aria-label=szerda 11.18.]
+      div.rec-day-head
+        h2
+          "szerda 11.18."
+        span.small.muted
+          "1"
+          "teendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "08:15–10:30"
+          span.rec-title
+            strong
+              "Demó Ferenc"
+            span.small.muted
+              "I./8. Demó műszeres alapok (FNPT) · DEMO SIM"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő"
+    section.rec-day[aria-label=csütörtök 11.19.]
+      div.rec-day-head
+        h2
+          "csütörtök 11.19."
+        span.small.muted
+          "1"
+          "teendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "15:45–18:00"
+          span.rec-title
+            strong
+              "Demó Eszter"
+            span.small.muted
+              "I./7. Demó éjszakai kör · HA-DPA"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő"
+    section.rec-day[aria-label=péntek 11.20.]
+      div.rec-day-head
+        h2
+          "péntek 11.20."
+        span.small.muted
+          "2"
+          "teendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "10:15–12:30"
+          span.rec-title
+            strong
+              "Demó Anna"
+            span.small.muted
+              "I./3. Demó egyenes repülés · HA-DPA"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "12:55–15:30"
+          span.rec-title
+            strong
+              "Demó Csilla"
+            span.small.muted
+              "I./5. Demó iskolakör · HA-DCB"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő""
+`;
+
+exports[`felület: dilemmák az ajánlás szerint > versenyek eldöntése az ajánlás szerint > Rögzítési lista az export után 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Rögzítési lista"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 5:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "A foglalásokat az import szkript viszi fel a FlightLoggerbe. Ide visszatérve az adatok azonnal frissülnek, és a FlightLoggerben elvégzett tételek maguktól készre váltanak."
+      div.page-actions
+        button.btn.btn-ghost[title=Ellenőrizd rögzítés előtt][type=button]
+          span.badge.badge-warn
+            "6"
+          "figyelmeztetés"
+    section.rec-hero[aria-label=A rögzítés állása]
+      div.rec-hero-main
+        div.rec-hero-progress
+          div.rec-hero-count
+            strong
+              "0"
+              "/"
+              "6"
+            "kész"
+          div.progress-track[aria-label=Elvégzett tételek][aria-valuemax=6][aria-valuemin=0][aria-valuenow=0][role=progressbar]
+            div.progress-fill
+          div.rec-hero-chips
+            span.badge.badge-info
+              "6"
+              "felviendő"
+        div.rec-hero-cta
+          button.btn.btn-primary[title=Az összes elvégzendő tétel a FlightLogger-import szkriptjének (FLI-03)][type=button]
+            "✓ Vágólapon"
+          span.small.muted
+            "Utána a FlightLoggerben: Import → beillesztés (⌘V / Ctrl+V) → Foglalás megkezdése."
+      div.rec-hero-notice.ok[role=status]
+        span
+          "6 tétel a vágólapon."
+          "A FlightLoggerben nyisd meg az Import panelt, és illeszd be. Ide visszatérve az adatok azonnal frissülnek, és a felvitt tételek készre váltanak."
+        button.btn.btn-ghost.btn-small[type=button]
+          "Bezárás"
+      div.rec-hero-foot
+        span.row.wrap
+          button.btn.btn-secondary.btn-small[title=A mostani helyek lesznek az újratervezés alapja: hét közbeni változásnál a motor a lehető legkevesebbet mozdít (terv stabilitása).][type=button]
+            "Terv elfogadása"
+          span.small.muted
+            "a hét közbeni változásoknál ehhez képest mozdít a lehető legkevesebbet"
+    section.rec-day[aria-label=hétfő 11.16.]
+      div.rec-day-head
+        h2
+          "hétfő 11.16."
+        span.small.muted
+          "2"
+          "teendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "08:35–11:40"
+          span.rec-title
+            strong
+              "Demó Dávid"
+            span.small.muted
+              "I./6. Demó kényszerhelyzetek · HA-DPC"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "12:00–14:15"
+          span.rec-title
+            strong
+              "Demó Bence"
+            span.small.muted
+              "I./4. Demó forduló · HA-DPC"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő"
+    section.rec-day[aria-label=szerda 11.18.]
+      div.rec-day-head
+        h2
+          "szerda 11.18."
+        span.small.muted
+          "1"
+          "teendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "08:15–10:30"
+          span.rec-title
+            strong
+              "Demó Ferenc"
+            span.small.muted
+              "I./8. Demó műszeres alapok (FNPT) · DEMO SIM"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő"
+    section.rec-day[aria-label=csütörtök 11.19.]
+      div.rec-day-head
+        h2
+          "csütörtök 11.19."
+        span.small.muted
+          "1"
+          "teendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "15:45–18:00"
+          span.rec-title
+            strong
+              "Demó Eszter"
+            span.small.muted
+              "I./7. Demó éjszakai kör · HA-DPA"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő"
+    section.rec-day[aria-label=péntek 11.20.]
+      div.rec-day-head
+        h2
+          "péntek 11.20."
+        span.small.muted
+          "2"
+          "teendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "10:15–12:30"
+          span.rec-title
+            strong
+              "Demó Anna"
+            span.small.muted
+              "I./3. Demó egyenes repülés · HA-DPA"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "12:55–15:30"
+          span.rec-title
+            strong
+              "Demó Csilla"
+            span.small.muted
+              "I./5. Demó iskolakör · HA-DCB"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő""
+`;

@@ -1,0 +1,2158 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`felület: indulás és hétváltás > hétváltás: a következő hét, majd vissza > Indítópult a következő héten 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Indítópult"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.23."
+              "–"
+              "11.29."
+              span.week-rel
+                "("
+                "jövő hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 0:00 · szimulátor 0:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "0:00"
+                "ó"
+      div.page-actions
+        span.row
+          button.btn.btn-secondary.btn-small[disabled][title=Csak az asztali alkalmazásban][type=button]
+            "Karbantartási táblázat beolvasása fotóról"
+    div.grid-2.grid-dense
+      section.card
+        header.card-header
+          h3
+            "Adatok"
+        div.stack
+          p
+            "Forrás:"
+            strong
+              "szintetikus adat (fejlesztői előnézet)"
+            br
+            "Utolsó frissítés:"
+            strong
+              "2026.11.16. 08:30"
+          p.muted
+            "6"
+            "erőforrás,"
+            "7"
+            "foglalás,"
+            "216"
+            "órás előrejelzés."
+      section.card
+        header.card-header
+          h3
+            "Tervezés állapota"
+        div.stack
+          div.stats
+            div.stat
+              span.stat-value
+                "0"
+              span.stat-label
+                "igény"
+            div.stat
+              span.stat-value
+                "0"
+              span.stat-label
+                "javaslat"
+            div.stat.ok
+              span.stat-value
+                "0"
+              span.stat-label
+                "dilemma"
+            div.stat.ok
+              span.stat-value
+                "0"
+              span.stat-label
+                "foglalatlan"
+          div.next-step
+            span.muted
+              "Még nincs igény a héten."
+            button.btn.btn-primary[type=button]
+              "Heti igények felvétele"
+              "→"
+      section.card.card-wide
+        header.card-header
+          h3
+            "Időjárás-előrejelzés – ZZZZ"
+          div.card-actions
+            button.btn.btn-secondary.btn-small[type=button]
+              "Modellek frissítése"
+        div.stack
+          p.small.muted
+            "Óránként, forrásonként: felül a minősítés az iskolai minimum szerint, alatta a korlátozó mennyiségek. A halvány piros sáv a minimumon kívüli tartomány. A forrásokra kattintva elrejthetők, az egérrel az óra összes értéke látszik. A napok fölött a nappali órák összképe (hány forrás szerint jó, vegyes vagy rossz)."
+          div.mg
+            div.mg-legend[aria-label=Források megjelenítése][role=group]
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch.strong
+                "Tervezés (best_match)"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "DWD ICON-EU"
+                span.muted
+                  "(nincs adat)"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "DWD ICON"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "ECMWF IFS"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "NOAA GFS"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "UK Met Office"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "Météo-France"
+                span.muted
+                  "(nincs adat)"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "DMI HARMONIE"
+              span.mg-key.small.muted
+                span.mg-box
+                "repülhető"
+                span.mg-box
+                "bizonytalan"
+                span.mg-box
+                "nem repülhető"
+                span.mg-box.mg-night
+                "éjszaka"
+                span.mg-dash
+                "iskolai minimum"
+            div.mg-scroll
+              div.mg-plot
+                svg[aria-label=Meteogram: óránkénti minősítés, szél és szélirány, széllökés, oldalszél, felhőalap, látás, csapadék és hőmérséklet forrásonként][role=img]
+          p.small.muted
+            "Adat nélkül:"
+            "DWD ICON-D2 (Erre a helyre nincs adata.)"
+          details.wx-details
+            summary
+              "Napi összesítés táblázatban"
+            p.small.muted
+              "A nappali órák (napkeltétől napnyugtáig) aránya modellenként:"
+              span.ok-text
+                "repülhető"
+              ","
+              span.warn-text
+                "bizonytalan"
+              ","
+              span.error-text
+                "nem repülhető"
+              ". Napra kattintva a részletek látszanak."
+            div.table-scroll
+              table.table.compact.wx-table{466 sor, #5113662b}
+            h4.wx-detail-title
+              "hétfő 11.23."
+              "– részletek (nappali órák)"
+            div.table-scroll
+              table.table.compact{278 sor, #d8a7372a}
+          details.wx-details
+            summary
+              "Modellsúlyok a tervezésben (METAR-mérés)"
+            p.small.muted
+              "Még nincs mérés: az induló súlyok számítanak (a nagy felbontású modellek az első két napon, az ECMWF később kap többet). A letöltött előrejelzéseket az alkalmazás eltárolja, és az elmúlt órákat a METAR-ral veti össze; a mérés néhány nap alatt fokozatosan átveszi a súlyozást."
+            div.table-scroll
+              table.table.compact{202 sor, #4d9e446e}
+            div.stack-tight
+              h4.wx-subhead
+                "Találati arány az utolsó"
+                "7"
+                "nap METAR-jaihoz"
+              p.small.muted
+                "Óránként a modell legfrissebb előrejelzése a"
+                "ZZZZ"
+                "METAR-jához: a tűrésen belüli órák aránya. A látás 10 km, a plafon 5000 ft fölött nem számít eltérésnek."
+              div.table-scroll
+                table.table.compact{123 sor, #e879c6b5}
+              details.wx-details
+                summary
+                  "A mérés METAR-jai ("
+                  "47"
+                  "óra)"
+                p.small.muted
+                  "Kattints egy órára: a METAR értelmezett értékei és a modellek előrejelzése rá. Pirossal a tűrésen kívüli érték."
+                div.metar-log
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "07:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160600Z 24009KT 4000 BR BKN015 02/M01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #eeac9939}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "06:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160500Z 24010KT 4000 BR BKN018 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #ff9e5b33}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "05:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160400Z 24011KT 9999 BKN021 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #c57fbfa8}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "04:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160300Z 24012G21KT 9999 SCT045 04/01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #4da9d5d8}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "03:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160200Z 24013G22KT 9999 SCT045 05/02 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #8df27b85}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "02:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160100Z 24014G23KT 9999 SCT045 06/03 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #cd01ef56}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "01:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160000Z 24014G23KT 9999 SCT045 07/04 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #2f24fa98}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "00:00"
+                      code.metar-raw
+                        "METAR ZZZZ 152300Z 24014G23KT 9999 SCT045 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #9a88d4af}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "23:00"
+                      code.metar-raw
+                        "METAR ZZZZ 152200Z 24014G23KT 9999 SCT045 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #b20a6f93}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "22:00"
+                      code.metar-raw
+                        "METAR ZZZZ 152100Z 24013G22KT 9999 SCT045 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #6d250514}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "21:00"
+                      code.metar-raw
+                        "METAR ZZZZ 152000Z 24013G22KT 9999 BKN021 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #f24852ae}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "20:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151900Z 24012G21KT 9999 BKN012 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #7f452440}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "19:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151800Z 24011KT 4000 BR BKN015 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #b1067623}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "18:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151700Z 24010KT 4000 BR BKN018 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #e04bf0b7}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "17:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151600Z 24009KT 4000 BR SCT045 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #6e4eac12}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "16:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151500Z 24008KT 9999 SCT045 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #2cc5a0da}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "15:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151400Z 24006KT 9999 SCT045 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #bb2f550c}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "14:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151300Z 24005KT 9999 SCT045 07/04 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #4907b2c0}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "13:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151200Z 24004KT 9999 SCT045 06/03 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #04727140}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "12:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151100Z 24003KT 9999 SCT045 05/02 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #88d6745f}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "11:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151000Z 24003KT 9999 SCT045 04/01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #09b78ddd}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "10:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150900Z 24002KT 9999 BKN018 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #6b3ece22}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "09:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150800Z 24002KT 9999 BKN021 02/M01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #6ab42231}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "08:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150700Z 24002KT 9999 BKN012 02/M01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #0df36afc}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "07:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150600Z 24002KT 9999 BKN015 02/M01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #28fa7cef}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "06:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150500Z 24003KT 4000 BR SCT045 02/M01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #90e9b008}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "05:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150400Z 24003KT 4000 BR SCT045 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #a30c8063}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "04:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150300Z 24004KT 4000 BR SCT045 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #53f9703a}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "03:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150200Z 24005KT 9999 SCT045 04/01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #c54066fd}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "02:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150100Z 24006KT 9999 SCT045 05/02 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #690f27a8}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "01:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150000Z 24008KT 9999 SCT045 06/03 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #67a8bc38}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "00:00"
+                      code.metar-raw
+                        "METAR ZZZZ 142300Z 24009KT 9999 SCT045 07/04 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #ce70655e}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "23:00"
+                      code.metar-raw
+                        "METAR ZZZZ 142200Z 24010KT 9999 BKN015 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #cb712948}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "22:00"
+                      code.metar-raw
+                        "METAR ZZZZ 142100Z 24011KT 9999 BKN018 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #c83f3a2c}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "21:00"
+                      code.metar-raw
+                        "METAR ZZZZ 142000Z 24012G21KT 9999 BKN021 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #b43bcaee}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "20:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141900Z 24013G22KT 9999 BKN012 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #7323ac50}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "19:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141800Z 24013G22KT 9999 SCT045 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #d464950e}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "18:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141700Z 24014G23KT 9999 SCT045 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #8cb2c7f7}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "17:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141600Z 24014G23KT 4000 BR SCT045 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #d8ebbdfc}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "16:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141500Z 24014G23KT 4000 BR SCT045 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #d2c59822}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "15:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141400Z 24014G23KT 4000 BR SCT045 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #1500ae26}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "14:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141300Z 24013G22KT 9999 SCT045 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #e7dd4026}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "13:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141200Z 24012G21KT 9999 SCT045 07/04 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #12f2b74f}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "12:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141100Z 24012G21KT 9999 BKN012 06/03 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #b1834eff}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "11:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141000Z 24010KT 9999 BKN015 05/02 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #2b83720b}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "10:00"
+                      code.metar-raw
+                        "METAR ZZZZ 140900Z 24009KT 9999 BKN018 04/01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #aa1664e2}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "09:00"
+                      code.metar-raw
+                        "METAR ZZZZ 140800Z 24008KT 9999 BKN021 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #d8d10774}
+          p.small.muted
+            "Forrás: Open-Meteo (CC BY 4.0), a bázis koordinátájára. A „Tervezés” sor a heti adatfrissítéskor letöltött modellek súlyozott együttese, a terv ebből számol (szél, hőmérséklet, csapadék: súlyozott átlag; látás, felhőalap: súlyozott medián). A súly a modell"
+            "ZZZZ"
+            "METAR-jához mért pontossága; a modellsorok az összevetéshez vannak"
+            ", letöltve: hétfő 08:30"
+            ". Pirossal az iskolai minimumon kívüli érték. A felhőalap a modell plafonja: a legalacsonyabb 50% fölötti felhőréteg alja a nyomási szintenkénti felhőzetből (az ECMWF kevesebb szintet ad, ott durvább); „nincs”, ha kb. 10 000 ft alatt nincs ilyen réteg, 5000 ft fölött a grafikon tetején. Profil nélkül (régi letöltés) a hőmérséklet–harmatpont becslés marad. A látástávolságot nem minden modell adja. A METAR (aviationweather.gov) csak a mérésre szolgál; TAF nincs benne (SZB-17)."
+      section.card
+        header.card-header
+          h3
+            "Mérőszámok a héten"
+        p.small.muted
+          "A sikerkritériumokhoz, helyben gyűjtve (csak ezen a gépen, név nélkül)."
+        div.stats
+          div.stat.ok
+            span.stat-value
+              "0"
+            span.stat-label
+              "legtöbb dilemma"
+          div.stat
+            span.stat-value
+              "0"
+            span.stat-label
+              "kézi mozgatás"
+          div.stat
+            span.stat-value
+              "0"
+            span.stat-label
+              "változatlan javaslat"
+        p.small
+          "Tervezési idő:"
+          "a hét első rögzítéséig mérjük"
+    div.grid-2.grid-dense.grid-after
+      section.card
+        header.card-header
+          h3
+            "Kirepülhető idő ma"
+          div.card-actions
+        span.anchor
+        input[type=file]{value=}
+        div.dropzone
+          div.stack
+            p.muted.small
+              "A következő karbantartás fajtájából jön a túlrepülhető idő és a karbantartás hossza."
+              button.link[type=button]
+                "Beállítások → Gépek"
+            p.empty
+              "Minden repülőgépnél megadtad a mai értéket."
+      section.card
+        header.card-header
+          h3
+            "Régen repült növendékek"
+        ul.plain
+          li
+            "Demó Eszter"
+            span.badge.badge-warn
+              "14 napja"
+          li
+            "Demó Ferenc"
+            span.badge.badge-warn
+              "17 napja""
+`;
+
+exports[`felület: indulás és hétváltás > hétváltás: a következő hét, majd vissza > Indítópult vissza az aktuális héten 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Indítópult"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 0:00 · szimulátor 0:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "0:00"
+                "ó"
+      div.page-actions
+        span.row
+          button.btn.btn-secondary.btn-small[disabled][title=Csak az asztali alkalmazásban][type=button]
+            "Karbantartási táblázat beolvasása fotóról"
+    div.grid-2.grid-dense
+      section.card
+        header.card-header
+          h3
+            "Adatok"
+        div.stack
+          p
+            "Forrás:"
+            strong
+              "szintetikus adat (fejlesztői előnézet)"
+            br
+            "Utolsó frissítés:"
+            strong
+              "2026.11.16. 08:30"
+          p.muted
+            "6"
+            "erőforrás,"
+            "7"
+            "foglalás,"
+            "216"
+            "órás előrejelzés."
+      section.card
+        header.card-header
+          h3
+            "Tervezés állapota"
+        div.stack
+          div.stats
+            div.stat
+              span.stat-value
+                "0"
+              span.stat-label
+                "igény"
+            div.stat
+              span.stat-value
+                "0"
+              span.stat-label
+                "javaslat"
+            div.stat.ok
+              span.stat-value
+                "0"
+              span.stat-label
+                "dilemma"
+            div.stat.ok
+              span.stat-value
+                "0"
+              span.stat-label
+                "foglalatlan"
+          div.next-step
+            span.muted
+              "Még nincs igény a héten."
+            button.btn.btn-primary[type=button]
+              "Heti igények felvétele"
+              "→"
+      section.card.card-wide
+        header.card-header
+          h3
+            "Időjárás-előrejelzés – ZZZZ"
+          div.card-actions
+            button.btn.btn-secondary.btn-small[type=button]
+              "Modellek frissítése"
+        div.stack
+          p.small.muted
+            "Óránként, forrásonként: felül a minősítés az iskolai minimum szerint, alatta a korlátozó mennyiségek. A halvány piros sáv a minimumon kívüli tartomány. A forrásokra kattintva elrejthetők, az egérrel az óra összes értéke látszik. A napok fölött a nappali órák összképe (hány forrás szerint jó, vegyes vagy rossz)."
+          div.mg
+            div.mg-legend[aria-label=Források megjelenítése][role=group]
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch.strong
+                "Tervezés (best_match)"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "DWD ICON-EU"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "DWD ICON"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "ECMWF IFS"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "NOAA GFS"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "UK Met Office"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "Météo-France"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "DMI HARMONIE"
+              span.mg-key.small.muted
+                span.mg-box
+                "repülhető"
+                span.mg-box
+                "bizonytalan"
+                span.mg-box
+                "nem repülhető"
+                span.mg-box.mg-night
+                "éjszaka"
+                span.mg-dash
+                "iskolai minimum"
+            div.mg-scroll
+              div.mg-plot
+                svg[aria-label=Meteogram: óránkénti minősítés, szél és szélirány, széllökés, oldalszél, felhőalap, látás, csapadék és hőmérséklet forrásonként][role=img]
+          p.small.muted
+            "Adat nélkül:"
+            "DWD ICON-D2 (Erre a helyre nincs adata.)"
+          details.wx-details
+            summary
+              "Napi összesítés táblázatban"
+            p.small.muted
+              "A nappali órák (napkeltétől napnyugtáig) aránya modellenként:"
+              span.ok-text
+                "repülhető"
+              ","
+              span.warn-text
+                "bizonytalan"
+              ","
+              span.error-text
+                "nem repülhető"
+              ". Napra kattintva a részletek látszanak."
+            div.table-scroll
+              table.table.compact.wx-table{670 sor, #4f332bf0}
+            h4.wx-detail-title
+              "hétfő 11.16."
+              "– részletek (nappali órák)"
+            div.table-scroll
+              table.table.compact{348 sor, #078865be}
+          details.wx-details
+            summary
+              "Modellsúlyok a tervezésben (METAR-mérés)"
+            p.small.muted
+              "Még nincs mérés: az induló súlyok számítanak (a nagy felbontású modellek az első két napon, az ECMWF később kap többet). A letöltött előrejelzéseket az alkalmazás eltárolja, és az elmúlt órákat a METAR-ral veti össze; a mérés néhány nap alatt fokozatosan átveszi a súlyozást."
+            div.table-scroll
+              table.table.compact{202 sor, #4d9e446e}
+            div.stack-tight
+              h4.wx-subhead
+                "Találati arány az utolsó"
+                "7"
+                "nap METAR-jaihoz"
+              p.small.muted
+                "Óránként a modell legfrissebb előrejelzése a"
+                "ZZZZ"
+                "METAR-jához: a tűrésen belüli órák aránya. A látás 10 km, a plafon 5000 ft fölött nem számít eltérésnek."
+              div.table-scroll
+                table.table.compact{123 sor, #e879c6b5}
+              details.wx-details
+                summary
+                  "A mérés METAR-jai ("
+                  "47"
+                  "óra)"
+                p.small.muted
+                  "Kattints egy órára: a METAR értelmezett értékei és a modellek előrejelzése rá. Pirossal a tűrésen kívüli érték."
+                div.metar-log
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "07:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160600Z 24009KT 4000 BR BKN015 02/M01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #eeac9939}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "06:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160500Z 24010KT 4000 BR BKN018 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #ff9e5b33}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "05:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160400Z 24011KT 9999 BKN021 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #c57fbfa8}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "04:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160300Z 24012G21KT 9999 SCT045 04/01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #4da9d5d8}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "03:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160200Z 24013G22KT 9999 SCT045 05/02 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #8df27b85}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "02:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160100Z 24014G23KT 9999 SCT045 06/03 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #cd01ef56}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "01:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160000Z 24014G23KT 9999 SCT045 07/04 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #2f24fa98}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "00:00"
+                      code.metar-raw
+                        "METAR ZZZZ 152300Z 24014G23KT 9999 SCT045 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #9a88d4af}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "23:00"
+                      code.metar-raw
+                        "METAR ZZZZ 152200Z 24014G23KT 9999 SCT045 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #b20a6f93}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "22:00"
+                      code.metar-raw
+                        "METAR ZZZZ 152100Z 24013G22KT 9999 SCT045 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #6d250514}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "21:00"
+                      code.metar-raw
+                        "METAR ZZZZ 152000Z 24013G22KT 9999 BKN021 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #f24852ae}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "20:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151900Z 24012G21KT 9999 BKN012 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #7f452440}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "19:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151800Z 24011KT 4000 BR BKN015 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #b1067623}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "18:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151700Z 24010KT 4000 BR BKN018 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #e04bf0b7}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "17:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151600Z 24009KT 4000 BR SCT045 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #6e4eac12}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "16:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151500Z 24008KT 9999 SCT045 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #2cc5a0da}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "15:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151400Z 24006KT 9999 SCT045 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #bb2f550c}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "14:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151300Z 24005KT 9999 SCT045 07/04 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #4907b2c0}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "13:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151200Z 24004KT 9999 SCT045 06/03 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #04727140}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "12:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151100Z 24003KT 9999 SCT045 05/02 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #88d6745f}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "11:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151000Z 24003KT 9999 SCT045 04/01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #09b78ddd}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "10:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150900Z 24002KT 9999 BKN018 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #6b3ece22}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "09:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150800Z 24002KT 9999 BKN021 02/M01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #6ab42231}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "08:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150700Z 24002KT 9999 BKN012 02/M01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #0df36afc}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "07:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150600Z 24002KT 9999 BKN015 02/M01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #28fa7cef}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "06:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150500Z 24003KT 4000 BR SCT045 02/M01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #90e9b008}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "05:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150400Z 24003KT 4000 BR SCT045 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #a30c8063}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "04:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150300Z 24004KT 4000 BR SCT045 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #53f9703a}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "03:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150200Z 24005KT 9999 SCT045 04/01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #c54066fd}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "02:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150100Z 24006KT 9999 SCT045 05/02 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #690f27a8}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "01:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150000Z 24008KT 9999 SCT045 06/03 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #67a8bc38}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "00:00"
+                      code.metar-raw
+                        "METAR ZZZZ 142300Z 24009KT 9999 SCT045 07/04 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #ce70655e}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "23:00"
+                      code.metar-raw
+                        "METAR ZZZZ 142200Z 24010KT 9999 BKN015 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #cb712948}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "22:00"
+                      code.metar-raw
+                        "METAR ZZZZ 142100Z 24011KT 9999 BKN018 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #c83f3a2c}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "21:00"
+                      code.metar-raw
+                        "METAR ZZZZ 142000Z 24012G21KT 9999 BKN021 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #b43bcaee}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "20:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141900Z 24013G22KT 9999 BKN012 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #7323ac50}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "19:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141800Z 24013G22KT 9999 SCT045 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #d464950e}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "18:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141700Z 24014G23KT 9999 SCT045 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #8cb2c7f7}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "17:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141600Z 24014G23KT 4000 BR SCT045 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #d8ebbdfc}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "16:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141500Z 24014G23KT 4000 BR SCT045 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #d2c59822}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "15:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141400Z 24014G23KT 4000 BR SCT045 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #1500ae26}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "14:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141300Z 24013G22KT 9999 SCT045 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #e7dd4026}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "13:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141200Z 24012G21KT 9999 SCT045 07/04 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #12f2b74f}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "12:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141100Z 24012G21KT 9999 BKN012 06/03 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #b1834eff}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "11:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141000Z 24010KT 9999 BKN015 05/02 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #2b83720b}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "10:00"
+                      code.metar-raw
+                        "METAR ZZZZ 140900Z 24009KT 9999 BKN018 04/01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #aa1664e2}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "09:00"
+                      code.metar-raw
+                        "METAR ZZZZ 140800Z 24008KT 9999 BKN021 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #d8d10774}
+          p.small.muted
+            "Forrás: Open-Meteo (CC BY 4.0), a bázis koordinátájára. A „Tervezés” sor a heti adatfrissítéskor letöltött modellek súlyozott együttese, a terv ebből számol (szél, hőmérséklet, csapadék: súlyozott átlag; látás, felhőalap: súlyozott medián). A súly a modell"
+            "ZZZZ"
+            "METAR-jához mért pontossága; a modellsorok az összevetéshez vannak"
+            ", letöltve: hétfő 08:30"
+            ". Pirossal az iskolai minimumon kívüli érték. A felhőalap a modell plafonja: a legalacsonyabb 50% fölötti felhőréteg alja a nyomási szintenkénti felhőzetből (az ECMWF kevesebb szintet ad, ott durvább); „nincs”, ha kb. 10 000 ft alatt nincs ilyen réteg, 5000 ft fölött a grafikon tetején. Profil nélkül (régi letöltés) a hőmérséklet–harmatpont becslés marad. A látástávolságot nem minden modell adja. A METAR (aviationweather.gov) csak a mérésre szolgál; TAF nincs benne (SZB-17)."
+      section.card
+        header.card-header
+          h3
+            "Mérőszámok a héten"
+        p.small.muted
+          "A sikerkritériumokhoz, helyben gyűjtve (csak ezen a gépen, név nélkül)."
+        div.stats
+          div.stat.ok
+            span.stat-value
+              "0"
+            span.stat-label
+              "legtöbb dilemma"
+          div.stat
+            span.stat-value
+              "0"
+            span.stat-label
+              "kézi mozgatás"
+          div.stat
+            span.stat-value
+              "0"
+            span.stat-label
+              "változatlan javaslat"
+        p.small
+          "Tervezési idő:"
+          "a hét első rögzítéséig mérjük"
+    div.grid-2.grid-dense.grid-after
+      section.card
+        header.card-header
+          h3
+            "Kirepülhető idő ma"
+          div.card-actions
+        span.anchor
+        input[type=file]{value=}
+        div.dropzone
+          div.stack
+            p.muted.small
+              "A következő karbantartás fajtájából jön a túlrepülhető idő és a karbantartás hossza."
+              button.link[type=button]
+                "Beállítások → Gépek"
+            p.empty
+              "Minden repülőgépnél megadtad a mai értéket."
+      section.card
+        header.card-header
+          h3
+            "Régen repült növendékek"
+        ul.plain
+          li
+            "Demó Eszter"
+            span.badge.badge-warn
+              "14 napja"
+          li
+            "Demó Ferenc"
+            span.badge.badge-warn
+              "17 napja""
+`;
+
+exports[`felület: indulás és hétváltás > hétváltás: a következő hét, majd vissza > oldalsáv a következő héten 1`] = `
+"nav.sidebar[aria-label=Fő navigáció]
+  div.brand
+    span.demo-flag[title=Böngészős fejlesztői előnézet, szintetikus adattal]
+      "előnézet"
+  div
+    ul
+      li
+        button.nav-item.home.active[aria-current=page]
+          svg.nav-icon[aria-hidden=true]
+          span
+            "Indítópult"
+  div
+    div.nav-section
+      "Heti tervezés"
+    ul
+      li
+        button.nav-item
+          span.nav-step
+            "1"
+          span
+            "Heti igények"
+      li
+        button.nav-item
+          span.nav-step
+            "2"
+          span
+            "Elméletek"
+      li
+        button.nav-item
+          span.nav-step
+            "3"
+          span
+            "Dilemmák"
+      li
+        button.nav-item
+          span.nav-step
+            "4"
+          span
+            "Tervezet"
+      li
+        button.nav-item
+          span.nav-step
+            "5"
+          span
+            "Rögzítési lista"
+  div
+    div.nav-section
+      "Egyéb"
+    ul
+      li
+        button.nav-item
+          span
+            "Figyelmeztetések"
+          span.nav-count
+            "1"
+      li
+        button.nav-item
+          span
+            "Beállítások"
+  button.nav-item.help-toggle[aria-expanded=false][title=Súgó az épp nyitott képernyőhöz (F1)][type=button]
+    svg.nav-icon[aria-hidden=true]
+    span
+      "Súgó"
+    kbd.nav-kbd
+      "F1"
+  div.freshness[aria-live=polite]
+    span
+      "Adatok: most"
+    button.btn.btn-secondary.btn-small[title=Friss adatok a FlightLoggerből és az Open-Meteóból][type=button]
+      "Adatok frissítése""
+`;
+
+exports[`felület: indulás és hétváltás > indulás: az Indítópult a betöltött szintetikus adattal > Indítópult 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Indítópult"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 0:00 · szimulátor 0:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "0:00"
+                "ó"
+      div.page-actions
+        span.row
+          button.btn.btn-secondary.btn-small[disabled][title=Csak az asztali alkalmazásban][type=button]
+            "Karbantartási táblázat beolvasása fotóról"
+    div.grid-2.grid-dense
+      section.card
+        header.card-header
+          h3
+            "Adatok"
+        div.stack
+          p
+            "Forrás:"
+            strong
+              "szintetikus adat (fejlesztői előnézet)"
+            br
+            "Utolsó frissítés:"
+            strong
+              "2026.11.16. 08:30"
+          p.muted
+            "6"
+            "erőforrás,"
+            "7"
+            "foglalás,"
+            "216"
+            "órás előrejelzés."
+      section.card
+        header.card-header
+          h3
+            "Tervezés állapota"
+        div.stack
+          div.stats
+            div.stat
+              span.stat-value
+                "0"
+              span.stat-label
+                "igény"
+            div.stat
+              span.stat-value
+                "0"
+              span.stat-label
+                "javaslat"
+            div.stat.ok
+              span.stat-value
+                "0"
+              span.stat-label
+                "dilemma"
+            div.stat.ok
+              span.stat-value
+                "0"
+              span.stat-label
+                "foglalatlan"
+          div.next-step
+            span.muted
+              "Még nincs igény a héten."
+            button.btn.btn-primary[type=button]
+              "Heti igények felvétele"
+              "→"
+      section.card.card-wide
+        header.card-header
+          h3
+            "Időjárás-előrejelzés – ZZZZ"
+          div.card-actions
+            button.btn.btn-secondary.btn-small[type=button]
+              "Modellek frissítése"
+        div.stack
+          p.small.muted
+            "Óránként, forrásonként: felül a minősítés az iskolai minimum szerint, alatta a korlátozó mennyiségek. A halvány piros sáv a minimumon kívüli tartomány. A forrásokra kattintva elrejthetők, az egérrel az óra összes értéke látszik. A napok fölött a nappali órák összképe (hány forrás szerint jó, vegyes vagy rossz)."
+          div.mg
+            div.mg-legend[aria-label=Források megjelenítése][role=group]
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch.strong
+                "Tervezés (best_match)"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "DWD ICON-EU"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "DWD ICON"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "ECMWF IFS"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "NOAA GFS"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "UK Met Office"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "Météo-France"
+              button.mg-chip[aria-pressed=true][title=Elrejtés][type=button]
+                span.mg-swatch
+                "DMI HARMONIE"
+              span.mg-key.small.muted
+                span.mg-box
+                "repülhető"
+                span.mg-box
+                "bizonytalan"
+                span.mg-box
+                "nem repülhető"
+                span.mg-box.mg-night
+                "éjszaka"
+                span.mg-dash
+                "iskolai minimum"
+            div.mg-scroll
+              div.mg-plot
+                svg[aria-label=Meteogram: óránkénti minősítés, szél és szélirány, széllökés, oldalszél, felhőalap, látás, csapadék és hőmérséklet forrásonként][role=img]
+          p.small.muted
+            "Adat nélkül:"
+            "DWD ICON-D2 (Erre a helyre nincs adata.)"
+          details.wx-details
+            summary
+              "Napi összesítés táblázatban"
+            p.small.muted
+              "A nappali órák (napkeltétől napnyugtáig) aránya modellenként:"
+              span.ok-text
+                "repülhető"
+              ","
+              span.warn-text
+                "bizonytalan"
+              ","
+              span.error-text
+                "nem repülhető"
+              ". Napra kattintva a részletek látszanak."
+            div.table-scroll
+              table.table.compact.wx-table{670 sor, #4f332bf0}
+            h4.wx-detail-title
+              "hétfő 11.16."
+              "– részletek (nappali órák)"
+            div.table-scroll
+              table.table.compact{348 sor, #078865be}
+          details.wx-details
+            summary
+              "Modellsúlyok a tervezésben (METAR-mérés)"
+            p.small.muted
+              "Még nincs mérés: az induló súlyok számítanak (a nagy felbontású modellek az első két napon, az ECMWF később kap többet). A letöltött előrejelzéseket az alkalmazás eltárolja, és az elmúlt órákat a METAR-ral veti össze; a mérés néhány nap alatt fokozatosan átveszi a súlyozást."
+            div.table-scroll
+              table.table.compact{202 sor, #4d9e446e}
+            div.stack-tight
+              h4.wx-subhead
+                "Találati arány az utolsó"
+                "7"
+                "nap METAR-jaihoz"
+              p.small.muted
+                "Óránként a modell legfrissebb előrejelzése a"
+                "ZZZZ"
+                "METAR-jához: a tűrésen belüli órák aránya. A látás 10 km, a plafon 5000 ft fölött nem számít eltérésnek."
+              div.table-scroll
+                table.table.compact{123 sor, #e879c6b5}
+              details.wx-details
+                summary
+                  "A mérés METAR-jai ("
+                  "47"
+                  "óra)"
+                p.small.muted
+                  "Kattints egy órára: a METAR értelmezett értékei és a modellek előrejelzése rá. Pirossal a tűrésen kívüli érték."
+                div.metar-log
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "07:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160600Z 24009KT 4000 BR BKN015 02/M01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #eeac9939}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "06:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160500Z 24010KT 4000 BR BKN018 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #ff9e5b33}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "05:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160400Z 24011KT 9999 BKN021 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #c57fbfa8}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "04:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160300Z 24012G21KT 9999 SCT045 04/01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #4da9d5d8}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "03:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160200Z 24013G22KT 9999 SCT045 05/02 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #8df27b85}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "02:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160100Z 24014G23KT 9999 SCT045 06/03 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #cd01ef56}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "01:00"
+                      code.metar-raw
+                        "METAR ZZZZ 160000Z 24014G23KT 9999 SCT045 07/04 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #2f24fa98}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "hétfő 11.16."
+                        "00:00"
+                      code.metar-raw
+                        "METAR ZZZZ 152300Z 24014G23KT 9999 SCT045 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #9a88d4af}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "23:00"
+                      code.metar-raw
+                        "METAR ZZZZ 152200Z 24014G23KT 9999 SCT045 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #b20a6f93}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "22:00"
+                      code.metar-raw
+                        "METAR ZZZZ 152100Z 24013G22KT 9999 SCT045 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #6d250514}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "21:00"
+                      code.metar-raw
+                        "METAR ZZZZ 152000Z 24013G22KT 9999 BKN021 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #f24852ae}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "20:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151900Z 24012G21KT 9999 BKN012 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #7f452440}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "19:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151800Z 24011KT 4000 BR BKN015 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #b1067623}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "18:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151700Z 24010KT 4000 BR BKN018 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #e04bf0b7}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "17:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151600Z 24009KT 4000 BR SCT045 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #6e4eac12}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "16:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151500Z 24008KT 9999 SCT045 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #2cc5a0da}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "15:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151400Z 24006KT 9999 SCT045 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #bb2f550c}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "14:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151300Z 24005KT 9999 SCT045 07/04 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #4907b2c0}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "13:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151200Z 24004KT 9999 SCT045 06/03 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #04727140}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "12:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151100Z 24003KT 9999 SCT045 05/02 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #88d6745f}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "11:00"
+                      code.metar-raw
+                        "METAR ZZZZ 151000Z 24003KT 9999 SCT045 04/01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #09b78ddd}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "10:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150900Z 24002KT 9999 BKN018 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #6b3ece22}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "09:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150800Z 24002KT 9999 BKN021 02/M01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #6ab42231}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "08:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150700Z 24002KT 9999 BKN012 02/M01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #0df36afc}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "07:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150600Z 24002KT 9999 BKN015 02/M01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #28fa7cef}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "06:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150500Z 24003KT 4000 BR SCT045 02/M01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #90e9b008}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "05:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150400Z 24003KT 4000 BR SCT045 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #a30c8063}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "04:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150300Z 24004KT 4000 BR SCT045 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #53f9703a}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "03:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150200Z 24005KT 9999 SCT045 04/01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #c54066fd}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "02:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150100Z 24006KT 9999 SCT045 05/02 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #690f27a8}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "01:00"
+                      code.metar-raw
+                        "METAR ZZZZ 150000Z 24008KT 9999 SCT045 06/03 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #67a8bc38}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "vasárnap 11.15."
+                        "00:00"
+                      code.metar-raw
+                        "METAR ZZZZ 142300Z 24009KT 9999 SCT045 07/04 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #ce70655e}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "23:00"
+                      code.metar-raw
+                        "METAR ZZZZ 142200Z 24010KT 9999 BKN015 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #cb712948}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "22:00"
+                      code.metar-raw
+                        "METAR ZZZZ 142100Z 24011KT 9999 BKN018 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #c83f3a2c}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "21:00"
+                      code.metar-raw
+                        "METAR ZZZZ 142000Z 24012G21KT 9999 BKN021 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #b43bcaee}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "20:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141900Z 24013G22KT 9999 BKN012 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #7323ac50}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "19:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141800Z 24013G22KT 9999 SCT045 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #d464950e}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "18:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141700Z 24014G23KT 9999 SCT045 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #8cb2c7f7}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "17:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141600Z 24014G23KT 4000 BR SCT045 10/07 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #d8ebbdfc}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "16:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141500Z 24014G23KT 4000 BR SCT045 09/06 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #d2c59822}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "15:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141400Z 24014G23KT 4000 BR SCT045 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #1500ae26}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "14:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141300Z 24013G22KT 9999 SCT045 08/05 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #e7dd4026}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "13:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141200Z 24012G21KT 9999 SCT045 07/04 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #12f2b74f}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "12:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141100Z 24012G21KT 9999 BKN012 06/03 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #b1834eff}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "11:00"
+                      code.metar-raw
+                        "METAR ZZZZ 141000Z 24010KT 9999 BKN015 05/02 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #2b83720b}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "10:00"
+                      code.metar-raw
+                        "METAR ZZZZ 140900Z 24009KT 9999 BKN018 04/01 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #aa1664e2}
+                  details.metar-hour
+                    summary
+                      span.metar-time
+                        "szombat 11.14."
+                        "09:00"
+                      code.metar-raw
+                        "METAR ZZZZ 140800Z 24008KT 9999 BKN021 03/00 Q1018"
+                    div.table-scroll
+                      table.table.compact{145 sor, #d8d10774}
+          p.small.muted
+            "Forrás: Open-Meteo (CC BY 4.0), a bázis koordinátájára. A „Tervezés” sor a heti adatfrissítéskor letöltött modellek súlyozott együttese, a terv ebből számol (szél, hőmérséklet, csapadék: súlyozott átlag; látás, felhőalap: súlyozott medián). A súly a modell"
+            "ZZZZ"
+            "METAR-jához mért pontossága; a modellsorok az összevetéshez vannak"
+            ", letöltve: hétfő 08:30"
+            ". Pirossal az iskolai minimumon kívüli érték. A felhőalap a modell plafonja: a legalacsonyabb 50% fölötti felhőréteg alja a nyomási szintenkénti felhőzetből (az ECMWF kevesebb szintet ad, ott durvább); „nincs”, ha kb. 10 000 ft alatt nincs ilyen réteg, 5000 ft fölött a grafikon tetején. Profil nélkül (régi letöltés) a hőmérséklet–harmatpont becslés marad. A látástávolságot nem minden modell adja. A METAR (aviationweather.gov) csak a mérésre szolgál; TAF nincs benne (SZB-17)."
+      section.card
+        header.card-header
+          h3
+            "Mérőszámok a héten"
+        p.small.muted
+          "A sikerkritériumokhoz, helyben gyűjtve (csak ezen a gépen, név nélkül)."
+        div.stats
+          div.stat.ok
+            span.stat-value
+              "0"
+            span.stat-label
+              "legtöbb dilemma"
+          div.stat
+            span.stat-value
+              "0"
+            span.stat-label
+              "kézi mozgatás"
+          div.stat
+            span.stat-value
+              "0"
+            span.stat-label
+              "változatlan javaslat"
+        p.small
+          "Tervezési idő:"
+          "a hét első rögzítéséig mérjük"
+    div.grid-2.grid-dense.grid-after
+      section.card
+        header.card-header
+          h3
+            "Kirepülhető idő ma"
+          div.card-actions
+        span.anchor
+        input[type=file]{value=}
+        div.dropzone
+          div.stack
+            p.muted.small
+              "A következő karbantartás fajtájából jön a túlrepülhető idő és a karbantartás hossza."
+              button.link[type=button]
+                "Beállítások → Gépek"
+            p.empty
+              "Minden repülőgépnél megadtad a mai értéket."
+      section.card
+        header.card-header
+          h3
+            "Régen repült növendékek"
+        ul.plain
+          li
+            "Demó Eszter"
+            span.badge.badge-warn
+              "14 napja"
+          li
+            "Demó Ferenc"
+            span.badge.badge-warn
+              "17 napja""
+`;
+
+exports[`felület: indulás és hétváltás > indulás: az Indítópult a betöltött szintetikus adattal > oldalsáv 1`] = `
+"nav.sidebar[aria-label=Fő navigáció]
+  div.brand
+    span.demo-flag[title=Böngészős fejlesztői előnézet, szintetikus adattal]
+      "előnézet"
+  div
+    ul
+      li
+        button.nav-item.home.active[aria-current=page]
+          svg.nav-icon[aria-hidden=true]
+          span
+            "Indítópult"
+  div
+    div.nav-section
+      "Heti tervezés"
+    ul
+      li
+        button.nav-item
+          span.nav-step
+            "1"
+          span
+            "Heti igények"
+      li
+        button.nav-item
+          span.nav-step
+            "2"
+          span
+            "Elméletek"
+      li
+        button.nav-item
+          span.nav-step
+            "3"
+          span
+            "Dilemmák"
+      li
+        button.nav-item
+          span.nav-step
+            "4"
+          span
+            "Tervezet"
+      li
+        button.nav-item
+          span.nav-step
+            "5"
+          span
+            "Rögzítési lista"
+  div
+    div.nav-section
+      "Egyéb"
+    ul
+      li
+        button.nav-item
+          span
+            "Figyelmeztetések"
+          span.nav-count
+            "1"
+      li
+        button.nav-item
+          span
+            "Beállítások"
+  button.nav-item.help-toggle[aria-expanded=false][title=Súgó az épp nyitott képernyőhöz (F1)][type=button]
+    svg.nav-icon[aria-hidden=true]
+    span
+      "Súgó"
+    kbd.nav-kbd
+      "F1"
+  div.freshness[aria-live=polite]
+    span
+      "Adatok: most"
+    button.btn.btn-secondary.btn-small[title=Friss adatok a FlightLoggerből és az Open-Meteóból][type=button]
+      "Adatok frissítése""
+`;

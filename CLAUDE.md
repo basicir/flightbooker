@@ -96,6 +96,9 @@ Terv és haladás: `docs/refaktor-terv.md`; feltárt hibák: `docs/hibajegyzek.m
   commitban minden aranyminta-eltérés indokolt (`npm run golden:diff`). A háló leírása: `tests/golden/README.md`.
 - Ha egy új vagy módosított teszt a motort hívja, ugyanabban a commitban `npm run golden:update` kell (különben
   a teljes futás „új hívás” hibát ad).
+- Felületi háló (`tests/ui/`, 5.0): a teljes felület jsdom-ban, szintetikus adattal és hamis órával, szöveges
+  pillanatképekkel. „Refaktor:” commitban a pillanatképek sem változhatnak (`npm run ui:update` tilos); „Viselkedés:”
+  commitban minden pillanatkép-eltérés indokolt. Leírás: `tests/golden/README.md`.
 - A motort (`src/core/engine/`, `draft/`, `limits/`) csak a biztonsági háló (0. fázis) elkészülte után szabad
   átalakítani.
 - A feltárás közben talált hibát nem javítjuk menet közben: HJ-bejegyzés és `it.fails` bizonyító teszt, a javítás

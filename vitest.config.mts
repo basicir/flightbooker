@@ -11,7 +11,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['tests/**/*.test.ts', 'src/**/*.test.ts'],
+    include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx', 'src/**/*.test.ts'],
     environment: 'node',
     // Hívásnapló-aranyminta (refaktor-terv 0.1, tests/golden/README.md).
     globalSetup: ['tests/golden/globalSetup.ts'],

@@ -31,5 +31,6 @@
     "src/renderer/src/importRefresh.ts",
     "src/renderer/src/warningCount.ts",
     "src/shared/**/*"
-  ]
+  ],
+  "exclude": ["tests/ui/**/*"]
 }

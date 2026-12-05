@@ -1,0 +1,1571 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`felület: tervezet > „Miért ide?”, mozgatás nyíllal, terv elfogadása > Rögzítési lista az elfogadás után 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Rögzítési lista"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 5:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "A foglalásokat az import szkript viszi fel a FlightLoggerbe. Ide visszatérve az adatok azonnal frissülnek, és a FlightLoggerben elvégzett tételek maguktól készre váltanak."
+      div.page-actions
+        button.btn.btn-ghost[title=Ellenőrizd rögzítés előtt][type=button]
+          span.badge.badge-warn
+            "6"
+          "figyelmeztetés"
+    section.rec-hero[aria-label=A rögzítés állása]
+      div.rec-hero-main
+        div.rec-hero-progress
+          div.rec-hero-count
+            strong
+              "0"
+              "/"
+              "6"
+            "kész"
+          div.progress-track[aria-label=Elvégzett tételek][aria-valuemax=6][aria-valuemin=0][aria-valuenow=0][role=progressbar]
+            div.progress-fill
+          div.rec-hero-chips
+            span.badge.badge-info
+              "6"
+              "felviendő"
+        div.rec-hero-cta
+          button.btn.btn-primary[title=Az összes elvégzendő tétel a FlightLogger-import szkriptjének (FLI-03)][type=button]
+            "Mind a FlightLoggerbe (6)"
+          span.small.muted
+            "Utána a FlightLoggerben: Import → beillesztés (⌘V / Ctrl+V) → Foglalás megkezdése."
+      div.rec-hero-foot
+        span.small.muted
+          "Terv elfogadva:"
+          "hétfő 08:30"
+          "·"
+          button.link[title=A mostani helyek lesznek az újratervezés alapja.][type=button]
+            "újra elfogadom"
+    section.rec-day[aria-label=hétfő 11.16.]
+      div.rec-day-head
+        h2
+          "hétfő 11.16."
+        span.small.muted
+          "2"
+          "teendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "08:50–11:55"
+          span.rec-title
+            strong
+              "Demó Dávid"
+            span.small.muted
+              "I./6. Demó kényszerhelyzetek · HA-DPC"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "12:15–14:30"
+          span.rec-title
+            strong
+              "Demó Bence"
+            span.small.muted
+              "I./4. Demó forduló · HA-DPC"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő"
+    section.rec-day[aria-label=szerda 11.18.]
+      div.rec-day-head
+        h2
+          "szerda 11.18."
+        span.small.muted
+          "1"
+          "teendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "08:15–10:30"
+          span.rec-title
+            strong
+              "Demó Ferenc"
+            span.small.muted
+              "I./8. Demó műszeres alapok (FNPT) · DEMO SIM"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő"
+    section.rec-day[aria-label=csütörtök 11.19.]
+      div.rec-day-head
+        h2
+          "csütörtök 11.19."
+        span.small.muted
+          "1"
+          "teendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "09:15–11:30"
+          span.rec-title
+            strong
+              "Demó Anna"
+            span.small.muted
+              "I./3. Demó egyenes repülés · HA-DPA"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő"
+    section.rec-day[aria-label=péntek 11.20.]
+      div.rec-day-head
+        h2
+          "péntek 11.20."
+        span.small.muted
+          "2"
+          "teendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "12:55–15:30"
+          span.rec-title
+            strong
+              "Demó Csilla"
+            span.small.muted
+              "I./5. Demó iskolakör · HA-DCB"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő"
+      article.rec-item.todo
+        header.rec-head
+          span.rec-time
+            "15:45–18:00"
+          span.rec-title
+            strong
+              "Demó Eszter"
+            span.small.muted
+              "I./7. Demó éjszakai kör · HA-DPA"
+          span.rec-actions
+            span.badge.badge-info
+              "felviendő""
+`;
+
+exports[`felület: tervezet > „Miért ide?”, mozgatás nyíllal, terv elfogadása > Tervezet 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Tervezet"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 5:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "Húzással mozgathatod a foglalást időben és a hasonló erőforrások között; a motor azonnal újraellenőriz. Kattintásra látszik, miért került oda."
+      div.page-actions
+        button.btn.btn-ghost[title=A figyelmeztetések csoportosítva][type=button]
+          span.badge.badge-warn
+            "6"
+          "figyelmeztetés"
+        button.btn.btn-secondary[title=Megkeresi, melyik növendék melyik feladata fér még be a héten a mostani terv mellett (a kézi igényeidet nem szorítja ki)][type=button]
+          "Van még hely?"
+        button.btn.btn-secondary[title=A mostani helyek lesznek az újratervezés alapja: hét közbeni változásnál a motor a lehető legkevesebbet mozdít (terv stabilitása).][type=button]
+          "Terv elfogadása"
+        button.btn.btn-primary[type=button]
+          "Tovább: rögzítési lista →"
+    div.tabs[role=tablist]
+      button.tab[aria-selected=false][role=tab]
+        "Heti áttekintés"
+      button.tab.active[aria-selected=true][role=tab]
+        "hétfő 11.16."
+        span.tab-count
+          "2"
+      button.tab[aria-selected=false][role=tab]
+        "kedd 11.17."
+        span.tab-count
+          "1"
+      button.tab[aria-selected=false][role=tab]
+        "szerda 11.18."
+        span.tab-count
+          "1"
+      button.tab[aria-selected=false][role=tab]
+        "csütörtök 11.19."
+        span.tab-count
+          "1"
+      button.tab[aria-selected=false][role=tab]
+        "péntek 11.20."
+        span.tab-count
+          "2"
+      button.tab[aria-selected=false][role=tab]
+        "szombat 11.21."
+        span.tab-count
+          "0"
+      button.tab[aria-selected=false][role=tab]
+        "vasárnap 11.22."
+        span.tab-count
+          "0"
+    div.draft-layout
+      div.timeline
+        div.timeline-row.axis
+          div.row-label
+          div.track
+            span.tick
+              "06"
+            span.tick
+              "07"
+            span.tick
+              "08"
+            span.tick
+              "09"
+            span.tick
+              "10"
+            span.tick
+              "11"
+            span.tick
+              "12"
+            span.tick
+              "13"
+            span.tick
+              "14"
+            span.tick
+              "15"
+            span.tick
+              "16"
+            span.tick
+              "17"
+            span.tick
+              "18"
+            span.tick
+              "19"
+            span.tick
+              "20"
+            span.tick
+              "21"
+            span.tick
+              "22"
+            span.tick
+              "23"
+        div.timeline-row.instructor
+          div.row-label.small
+            "Oktató"
+          div.track
+            span.hour-grid[aria-hidden=true]
+            div.block.instr.kind-flight[aria-label=Demó Dávid – I./6. Demó kényszerhelyzetek 08:35–11:40][role=button][title=Demó Dávid – I./6. Demó kényszerhelyzetek 08:35–11:40]
+              span.block-text
+                "Dávid"
+            div.block.instr.kind-flight[aria-label=Demó Bence – I./4. Demó forduló 12:00–14:15][role=button][title=Demó Bence – I./4. Demó forduló 12:00–14:15]
+              span.block-text
+                "Bence"
+        div.timeline-row.weather
+          div.row-label.small.muted
+            "Időjárás"
+          div.track
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.hour-grid[aria-hidden=true]
+        div
+          div.group-label
+            "Repülőgépek"
+          div.timeline-row[data-row-id=demo-c1]
+            div.row-label
+              "HA-DCA"
+            div.track[data-row-id=demo-c1]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-c2]
+            div.row-label
+              "HA-DCB"
+            div.track[data-row-id=demo-c2]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-p1]
+            div.row-label
+              "HA-DPA"
+            div.track[data-row-id=demo-p1]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+              div.block.existing[aria-label=FlightLogger-foglalás 08:00–10:15. Kattintásra a részletek.][role=button][title=FlightLogger-foglalás 08:00–10:15 Kattintásra a részletek.]
+          div.timeline-row[data-row-id=demo-p2]
+            div.row-label
+              "HA-DPB"
+            div.track[data-row-id=demo-p2]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-p3]
+            div.row-label
+              "HA-DPC"
+            div.track[data-row-id=demo-p3]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+              div.block.kind-flight[aria-label=Demó Dávid – I./6. Demó kényszerhelyzetek 08:35–11:40. Nyilakkal mozgatható.][data-row=demo-p3][role=button][title=Demó Dávid – I./6. Demó kényszerhelyzetek 08:35–11:40]
+                span.flight-part
+                span.block-text
+                  "Dávid"
+                  "08:35"
+              div.block.kind-flight[aria-label=Demó Bence – I./4. Demó forduló 12:00–14:15. Nyilakkal mozgatható.][data-row=demo-p3][role=button][title=Demó Bence – I./4. Demó forduló 12:00–14:15]
+                span.flight-part
+                span.block-text
+                  "Bence"
+                  "12:00"
+        div
+          div.group-label
+            "Szimulátorok"
+          div.timeline-row[data-row-id=demo-s1]
+            div.row-label
+              "DEMO SIM"
+            div.track[data-row-id=demo-s1]
+              span.hour-grid[aria-hidden=true]
+        div
+          div.group-label
+            "Termek"
+          div.timeline-row[data-row-id=demo-r1]
+            div.row-label
+              "Demó terem 1"
+            div.track[data-row-id=demo-r1]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-r2]
+            div.row-label
+              "Demó terem 2"
+            div.track[data-row-id=demo-r2]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-r3]
+            div.row-label
+              "Demó tárgyaló"
+            div.track[data-row-id=demo-r3]
+              span.hour-grid[aria-hidden=true]
+        p.legend.small.muted
+          span.swatch.existing
+          "FlightLogger-foglalás"
+          span.swatch.booked
+          "a terv igénye a FlightLoggerben"
+          span.swatch.kind-flight
+          "repülés"
+          span.swatch.kind-simulator
+          "szimulátor"
+          span.swatch.kind-theory
+          "elmélet"
+          span.swatch.tentative
+          "dilemma ajánlása"
+          span.swatch.severe
+          "jóváhagyott figyelmeztetés"
+          span.swatch.twilight
+          "polgári szürkület"
+          span.swatch.night
+          "éjszaka · ! enyhe, !! jóváhagyott figyelmeztetés · nyilakkal is mozgatható"
+      aside.why
+        section.card
+          header.card-header
+            h3
+              "Miért ide?"
+          p.empty
+            "Kattints egy tervezett vagy FlightLogger-foglalásra.""
+`;
+
+exports[`felület: tervezet > „Miért ide?”, mozgatás nyíllal, terv elfogadása > Tervezet: Miért ide? 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Tervezet"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 5:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "Húzással mozgathatod a foglalást időben és a hasonló erőforrások között; a motor azonnal újraellenőriz. Kattintásra látszik, miért került oda."
+      div.page-actions
+        button.btn.btn-ghost[title=A figyelmeztetések csoportosítva][type=button]
+          span.badge.badge-warn
+            "6"
+          "figyelmeztetés"
+        button.btn.btn-secondary[title=Megkeresi, melyik növendék melyik feladata fér még be a héten a mostani terv mellett (a kézi igényeidet nem szorítja ki)][type=button]
+          "Van még hely?"
+        button.btn.btn-secondary[title=A mostani helyek lesznek az újratervezés alapja: hét közbeni változásnál a motor a lehető legkevesebbet mozdít (terv stabilitása).][type=button]
+          "Terv elfogadása"
+        button.btn.btn-primary[type=button]
+          "Tovább: rögzítési lista →"
+    div.tabs[role=tablist]
+      button.tab[aria-selected=false][role=tab]
+        "Heti áttekintés"
+      button.tab.active[aria-selected=true][role=tab]
+        "hétfő 11.16."
+        span.tab-count
+          "2"
+      button.tab[aria-selected=false][role=tab]
+        "kedd 11.17."
+        span.tab-count
+          "1"
+      button.tab[aria-selected=false][role=tab]
+        "szerda 11.18."
+        span.tab-count
+          "1"
+      button.tab[aria-selected=false][role=tab]
+        "csütörtök 11.19."
+        span.tab-count
+          "1"
+      button.tab[aria-selected=false][role=tab]
+        "péntek 11.20."
+        span.tab-count
+          "2"
+      button.tab[aria-selected=false][role=tab]
+        "szombat 11.21."
+        span.tab-count
+          "0"
+      button.tab[aria-selected=false][role=tab]
+        "vasárnap 11.22."
+        span.tab-count
+          "0"
+    div.draft-layout
+      div.timeline
+        div.timeline-row.axis
+          div.row-label
+          div.track
+            span.tick
+              "06"
+            span.tick
+              "07"
+            span.tick
+              "08"
+            span.tick
+              "09"
+            span.tick
+              "10"
+            span.tick
+              "11"
+            span.tick
+              "12"
+            span.tick
+              "13"
+            span.tick
+              "14"
+            span.tick
+              "15"
+            span.tick
+              "16"
+            span.tick
+              "17"
+            span.tick
+              "18"
+            span.tick
+              "19"
+            span.tick
+              "20"
+            span.tick
+              "21"
+            span.tick
+              "22"
+            span.tick
+              "23"
+        div.timeline-row.instructor
+          div.row-label.small
+            "Oktató"
+          div.track
+            span.hour-grid[aria-hidden=true]
+            div.block.instr.kind-flight[aria-label=Demó Dávid – I./6. Demó kényszerhelyzetek 08:35–11:40][role=button][title=Demó Dávid – I./6. Demó kényszerhelyzetek 08:35–11:40]
+              span.block-text
+                "Dávid"
+            div.block.instr.kind-flight.selected[aria-label=Demó Bence – I./4. Demó forduló 12:00–14:15][role=button][title=Demó Bence – I./4. Demó forduló 12:00–14:15]
+              span.block-text
+                "Bence"
+        div.timeline-row.weather
+          div.row-label.small.muted
+            "Időjárás"
+          div.track
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.hour-grid[aria-hidden=true]
+        div
+          div.group-label
+            "Repülőgépek"
+          div.timeline-row[data-row-id=demo-c1]
+            div.row-label
+              "HA-DCA"
+            div.track[data-row-id=demo-c1]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-c2]
+            div.row-label
+              "HA-DCB"
+            div.track[data-row-id=demo-c2]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-p1]
+            div.row-label
+              "HA-DPA"
+            div.track[data-row-id=demo-p1]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+              div.block.existing[aria-label=FlightLogger-foglalás 08:00–10:15. Kattintásra a részletek.][role=button][title=FlightLogger-foglalás 08:00–10:15 Kattintásra a részletek.]
+          div.timeline-row[data-row-id=demo-p2]
+            div.row-label
+              "HA-DPB"
+            div.track[data-row-id=demo-p2]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-p3]
+            div.row-label
+              "HA-DPC"
+            div.track[data-row-id=demo-p3]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+              div.block.kind-flight[aria-label=Demó Dávid – I./6. Demó kényszerhelyzetek 08:35–11:40. Nyilakkal mozgatható.][data-row=demo-p3][role=button][title=Demó Dávid – I./6. Demó kényszerhelyzetek 08:35–11:40]
+                span.flight-part
+                span.block-text
+                  "Dávid"
+                  "08:35"
+              div.block.kind-flight.selected[aria-label=Demó Bence – I./4. Demó forduló 12:00–14:15. Nyilakkal mozgatható.][data-row=demo-p3][role=button][title=Demó Bence – I./4. Demó forduló 12:00–14:15]
+                span.flight-part
+                span.block-text
+                  "Bence"
+                  "12:00"
+        div
+          div.group-label
+            "Szimulátorok"
+          div.timeline-row[data-row-id=demo-s1]
+            div.row-label
+              "DEMO SIM"
+            div.track[data-row-id=demo-s1]
+              span.hour-grid[aria-hidden=true]
+        div
+          div.group-label
+            "Termek"
+          div.timeline-row[data-row-id=demo-r1]
+            div.row-label
+              "Demó terem 1"
+            div.track[data-row-id=demo-r1]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-r2]
+            div.row-label
+              "Demó terem 2"
+            div.track[data-row-id=demo-r2]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-r3]
+            div.row-label
+              "Demó tárgyaló"
+            div.track[data-row-id=demo-r3]
+              span.hour-grid[aria-hidden=true]
+        p.legend.small.muted
+          span.swatch.existing
+          "FlightLogger-foglalás"
+          span.swatch.booked
+          "a terv igénye a FlightLoggerben"
+          span.swatch.kind-flight
+          "repülés"
+          span.swatch.kind-simulator
+          "szimulátor"
+          span.swatch.kind-theory
+          "elmélet"
+          span.swatch.tentative
+          "dilemma ajánlása"
+          span.swatch.severe
+          "jóváhagyott figyelmeztetés"
+          span.swatch.twilight
+          "polgári szürkület"
+          span.swatch.night
+          "éjszaka · ! enyhe, !! jóváhagyott figyelmeztetés · nyilakkal is mozgatható"
+      aside.why
+        section.card
+          header.card-header
+            h3
+              "Miért ide?"
+          p
+            strong
+              "Demó Bence – I./4. Demó forduló"
+            br
+            "hétfő 11.16."
+            "12:00"
+            "–"
+            "14:15"
+            br
+            "Repülés"
+            ":"
+            "12:45"
+            "–"
+            "13:45"
+            br
+            "HA-DPC"
+            "· pont:"
+            "69.1"
+          p.small.muted
+            "Felhőalap a repülés kezdetén: kb. 3200 láb (becslés a hőmérséklet és a harmatpont különbségéből)."
+          table.table.compact
+            thead
+              tr
+                th
+                  "Feltétel"
+                th.num
+                  "Súly"
+                th.num
+                  "Részpont"
+            tbody
+              tr.top
+                td
+                  "Időjárás repülésnél"
+                td.num
+                  "90"
+                  "%"
+                td.num
+                  "1.00"
+              tr.top
+                td
+                  "Foglalási prioritás"
+                td.num
+                  "65"
+                  "%"
+                td.num
+                  "1.00"
+              tr.top
+                td
+                  "Gépóra-tartalék"
+                td.num
+                  "50"
+                  "%"
+                td.num
+                  "1.00"
+              tr
+                td
+                  "Kevesebb motorpróba"
+                td.num
+                  "40"
+                  "%"
+                td.num
+                  "1.00"
+              tr
+                td
+                  "Preferált gép"
+                td.num
+                  "35"
+                  "%"
+                td.num
+                  "1.00"
+              tr
+                td
+                  "Folyamatos oktatói program"
+                td.num
+                  "30"
+                  "%"
+                td.num
+                  "1.00"
+              tr
+                td
+                  "Oktató napi terhelése"
+                td.num
+                  "30"
+                  "%"
+                td.num
+                  "0.67"
+              tr
+                td
+                  "Időbeli sorrend"
+                td.num
+                  "30"
+                  "%"
+                td.num
+                  "0.50"
+              tr
+                td
+                  "Régen repült növendék"
+                td.num
+                  "80"
+                  "%"
+                td.num
+                  "0.18"
+              tr
+                td
+                  "Szűkösség"
+                td.num
+                  "70"
+                  "%"
+                td.num
+                  "0.00"
+          label.field
+            span.field-label
+              "Komment"
+            textarea.input{value=}
+            span.field-hint
+              "A növendék is látja a kommentet a FlightLoggerben; mást ne nevezz meg benne."
+          div.row.wrap
+            button.btn.btn-secondary.btn-small[type=button]
+              "Áthelyezés…"
+            button.btn.btn-secondary.btn-small[type=button]
+              "Vissza a javaslatra"
+            button.btn.btn-defer.btn-small[type=button]
+              "Halasztás""
+`;
+
+exports[`felület: tervezet > „Miért ide?”, mozgatás nyíllal, terv elfogadása > Tervezet: elfogadva 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Tervezet"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 5:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "Húzással mozgathatod a foglalást időben és a hasonló erőforrások között; a motor azonnal újraellenőriz. Kattintásra látszik, miért került oda."
+      div.page-actions
+        button.btn.btn-ghost[title=A figyelmeztetések csoportosítva][type=button]
+          span.badge.badge-warn
+            "6"
+          "figyelmeztetés"
+        button.btn.btn-secondary[title=Megkeresi, melyik növendék melyik feladata fér még be a héten a mostani terv mellett (a kézi igényeidet nem szorítja ki)][type=button]
+          "Van még hely?"
+        button.btn.btn-secondary[title=A mostani helyek lesznek az újratervezés alapja: hét közbeni változásnál a motor a lehető legkevesebbet mozdít (terv stabilitása).][type=button]
+          "Elfogadva: hétfő 08:30 – újra elfogadom"
+        button.btn.btn-primary[type=button]
+          "Tovább: rögzítési lista →"
+    div.tabs[role=tablist]
+      button.tab[aria-selected=false][role=tab]
+        "Heti áttekintés"
+      button.tab.active[aria-selected=true][role=tab]
+        "hétfő 11.16."
+        span.tab-count
+          "2"
+      button.tab[aria-selected=false][role=tab]
+        "kedd 11.17."
+        span.tab-count
+          "1"
+      button.tab[aria-selected=false][role=tab]
+        "szerda 11.18."
+        span.tab-count
+          "1"
+      button.tab[aria-selected=false][role=tab]
+        "csütörtök 11.19."
+        span.tab-count
+          "1"
+      button.tab[aria-selected=false][role=tab]
+        "péntek 11.20."
+        span.tab-count
+          "2"
+      button.tab[aria-selected=false][role=tab]
+        "szombat 11.21."
+        span.tab-count
+          "0"
+      button.tab[aria-selected=false][role=tab]
+        "vasárnap 11.22."
+        span.tab-count
+          "0"
+    div.draft-layout
+      div.timeline
+        div.timeline-row.axis
+          div.row-label
+          div.track
+            span.tick
+              "06"
+            span.tick
+              "07"
+            span.tick
+              "08"
+            span.tick
+              "09"
+            span.tick
+              "10"
+            span.tick
+              "11"
+            span.tick
+              "12"
+            span.tick
+              "13"
+            span.tick
+              "14"
+            span.tick
+              "15"
+            span.tick
+              "16"
+            span.tick
+              "17"
+            span.tick
+              "18"
+            span.tick
+              "19"
+            span.tick
+              "20"
+            span.tick
+              "21"
+            span.tick
+              "22"
+            span.tick
+              "23"
+        div.timeline-row.instructor
+          div.row-label.small
+            "Oktató"
+          div.track
+            span.hour-grid[aria-hidden=true]
+            div.block.instr.kind-flight[aria-label=Demó Dávid – I./6. Demó kényszerhelyzetek 08:50–11:55][role=button][title=Demó Dávid – I./6. Demó kényszerhelyzetek 08:50–11:55]
+              span.block-text
+                "Dávid"
+            div.block.instr.kind-flight.selected[aria-label=Demó Bence – I./4. Demó forduló 12:15–14:30][role=button][title=Demó Bence – I./4. Demó forduló 12:15–14:30]
+              span.block-text
+                "Bence"
+        div.timeline-row.weather
+          div.row-label.small.muted
+            "Időjárás"
+          div.track
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.hour-grid[aria-hidden=true]
+        div
+          div.group-label
+            "Repülőgépek"
+          div.timeline-row[data-row-id=demo-c1]
+            div.row-label
+              "HA-DCA"
+            div.track[data-row-id=demo-c1]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-c2]
+            div.row-label
+              "HA-DCB"
+            div.track[data-row-id=demo-c2]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-p1]
+            div.row-label
+              "HA-DPA"
+            div.track[data-row-id=demo-p1]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+              div.block.existing[aria-label=FlightLogger-foglalás 08:00–10:15. Kattintásra a részletek.][role=button][title=FlightLogger-foglalás 08:00–10:15 Kattintásra a részletek.]
+          div.timeline-row[data-row-id=demo-p2]
+            div.row-label
+              "HA-DPB"
+            div.track[data-row-id=demo-p2]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-p3]
+            div.row-label
+              "HA-DPC"
+            div.track[data-row-id=demo-p3]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+              div.block.kind-flight[aria-label=Demó Dávid – I./6. Demó kényszerhelyzetek 08:50–11:55. Nyilakkal mozgatható.][data-row=demo-p3][role=button][title=Demó Dávid – I./6. Demó kényszerhelyzetek 08:50–11:55]
+                span.flight-part
+                span.block-text
+                  "Dávid"
+                  "08:50"
+              div.block.kind-flight.selected[aria-label=Demó Bence – I./4. Demó forduló 12:15–14:30. Nyilakkal mozgatható.][data-row=demo-p3][role=button][title=Demó Bence – I./4. Demó forduló 12:15–14:30]
+                span.flight-part
+                span.block-text
+                  "Bence"
+                  "12:15"
+        div
+          div.group-label
+            "Szimulátorok"
+          div.timeline-row[data-row-id=demo-s1]
+            div.row-label
+              "DEMO SIM"
+            div.track[data-row-id=demo-s1]
+              span.hour-grid[aria-hidden=true]
+        div
+          div.group-label
+            "Termek"
+          div.timeline-row[data-row-id=demo-r1]
+            div.row-label
+              "Demó terem 1"
+            div.track[data-row-id=demo-r1]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-r2]
+            div.row-label
+              "Demó terem 2"
+            div.track[data-row-id=demo-r2]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-r3]
+            div.row-label
+              "Demó tárgyaló"
+            div.track[data-row-id=demo-r3]
+              span.hour-grid[aria-hidden=true]
+        p.legend.small.muted
+          span.swatch.existing
+          "FlightLogger-foglalás"
+          span.swatch.booked
+          "a terv igénye a FlightLoggerben"
+          span.swatch.kind-flight
+          "repülés"
+          span.swatch.kind-simulator
+          "szimulátor"
+          span.swatch.kind-theory
+          "elmélet"
+          span.swatch.tentative
+          "dilemma ajánlása"
+          span.swatch.severe
+          "jóváhagyott figyelmeztetés"
+          span.swatch.twilight
+          "polgári szürkület"
+          span.swatch.night
+          "éjszaka · ! enyhe, !! jóváhagyott figyelmeztetés · nyilakkal is mozgatható"
+      aside.why
+        section.card
+          header.card-header
+            h3
+              "Miért ide?"
+          p
+            strong
+              "Demó Bence – I./4. Demó forduló"
+            br
+            "hétfő 11.16."
+            "12:15"
+            "–"
+            "14:30"
+            br
+            "Repülés"
+            ":"
+            "13:00"
+            "–"
+            "14:00"
+            br
+            "HA-DPC"
+            "· pont:"
+            "71.9"
+            span.badge.badge-info
+              "kézi döntés"
+          p.small.muted
+            "Felhőalap a repülés kezdetén: kb. 3200 láb (becslés a hőmérséklet és a harmatpont különbségéből)."
+          table.table.compact
+            thead
+              tr
+                th
+                  "Feltétel"
+                th.num
+                  "Súly"
+                th.num
+                  "Részpont"
+            tbody
+              tr.top
+                td
+                  "Időjárás repülésnél"
+                td.num
+                  "90"
+                  "%"
+                td.num
+                  "1.00"
+              tr.top
+                td
+                  "Foglalási prioritás"
+                td.num
+                  "65"
+                  "%"
+                td.num
+                  "1.00"
+              tr.top
+                td
+                  "Gépóra-tartalék"
+                td.num
+                  "50"
+                  "%"
+                td.num
+                  "1.00"
+              tr
+                td
+                  "Terv stabilitása"
+                td.num
+                  "50"
+                  "%"
+                td.num
+                  "1.00"
+              tr
+                td
+                  "Kevesebb motorpróba"
+                td.num
+                  "40"
+                  "%"
+                td.num
+                  "1.00"
+              tr
+                td
+                  "Preferált gép"
+                td.num
+                  "35"
+                  "%"
+                td.num
+                  "1.00"
+              tr
+                td
+                  "Folyamatos oktatói program"
+                td.num
+                  "30"
+                  "%"
+                td.num
+                  "1.00"
+              tr
+                td
+                  "Oktató napi terhelése"
+                td.num
+                  "30"
+                  "%"
+                td.num
+                  "0.67"
+              tr
+                td
+                  "Időbeli sorrend"
+                td.num
+                  "30"
+                  "%"
+                td.num
+                  "0.50"
+              tr
+                td
+                  "Régen repült növendék"
+                td.num
+                  "80"
+                  "%"
+                td.num
+                  "0.18"
+              tr
+                td
+                  "Szűkösség"
+                td.num
+                  "70"
+                  "%"
+                td.num
+                  "0.00"
+          label.field
+            span.field-label
+              "Komment"
+            textarea.input{value=}
+            span.field-hint
+              "A növendék is látja a kommentet a FlightLoggerben; mást ne nevezz meg benne."
+          div.row.wrap
+            button.btn.btn-secondary.btn-small[type=button]
+              "Áthelyezés…"
+            button.btn.btn-secondary.btn-small[type=button]
+              "Vissza a javaslatra"
+            button.btn.btn-defer.btn-small[type=button]
+              "Halasztás""
+`;
+
+exports[`felület: tervezet > „Miért ide?”, mozgatás nyíllal, terv elfogadása > Tervezet: jobbra mozgatva 1`] = `
+"main.content
+  div.page
+    header.page-header
+      div
+        div.page-title
+          h1
+            "Tervezet"
+          span.week-tag.header-week
+            button.link.week-switch[aria-label=Előző hét][title=Előző hét][type=button]
+              "‹"
+            span[title=A tervezett hét]
+              "11.16."
+              "–"
+              "11.22."
+              span.week-rel
+                "("
+                "ez a hét"
+                ")"
+            button.link.week-switch[aria-label=Következő hét][title=Következő hét][type=button]
+              "›"
+            span.paid-wrap
+              button.paid-time[aria-expanded=false][title=Fizetett idő a héten: repülés 5:30 · szimulátor 1:00 · elmélet 0:00. Kattintásra tételesen.][type=button]
+                "fizetett:"
+                strong
+                  "6:30"
+                "ó"
+        p.lead
+          "Húzással mozgathatod a foglalást időben és a hasonló erőforrások között; a motor azonnal újraellenőriz. Kattintásra látszik, miért került oda."
+      div.page-actions
+        button.btn.btn-ghost[title=A figyelmeztetések csoportosítva][type=button]
+          span.badge.badge-warn
+            "6"
+          "figyelmeztetés"
+        button.btn.btn-secondary[title=Megkeresi, melyik növendék melyik feladata fér még be a héten a mostani terv mellett (a kézi igényeidet nem szorítja ki)][type=button]
+          "Van még hely?"
+        button.btn.btn-secondary[title=A mostani helyek lesznek az újratervezés alapja: hét közbeni változásnál a motor a lehető legkevesebbet mozdít (terv stabilitása).][type=button]
+          "Terv elfogadása"
+        button.btn.btn-primary[type=button]
+          "Tovább: rögzítési lista →"
+    div.tabs[role=tablist]
+      button.tab[aria-selected=false][role=tab]
+        "Heti áttekintés"
+      button.tab.active[aria-selected=true][role=tab]
+        "hétfő 11.16."
+        span.tab-count
+          "2"
+      button.tab[aria-selected=false][role=tab]
+        "kedd 11.17."
+        span.tab-count
+          "1"
+      button.tab[aria-selected=false][role=tab]
+        "szerda 11.18."
+        span.tab-count
+          "1"
+      button.tab[aria-selected=false][role=tab]
+        "csütörtök 11.19."
+        span.tab-count
+          "1"
+      button.tab[aria-selected=false][role=tab]
+        "péntek 11.20."
+        span.tab-count
+          "2"
+      button.tab[aria-selected=false][role=tab]
+        "szombat 11.21."
+        span.tab-count
+          "0"
+      button.tab[aria-selected=false][role=tab]
+        "vasárnap 11.22."
+        span.tab-count
+          "0"
+    div.draft-layout
+      div.timeline
+        div.timeline-row.axis
+          div.row-label
+          div.track
+            span.tick
+              "06"
+            span.tick
+              "07"
+            span.tick
+              "08"
+            span.tick
+              "09"
+            span.tick
+              "10"
+            span.tick
+              "11"
+            span.tick
+              "12"
+            span.tick
+              "13"
+            span.tick
+              "14"
+            span.tick
+              "15"
+            span.tick
+              "16"
+            span.tick
+              "17"
+            span.tick
+              "18"
+            span.tick
+              "19"
+            span.tick
+              "20"
+            span.tick
+              "21"
+            span.tick
+              "22"
+            span.tick
+              "23"
+        div.timeline-row.instructor
+          div.row-label.small
+            "Oktató"
+          div.track
+            span.hour-grid[aria-hidden=true]
+            div.block.instr.kind-flight[aria-label=Demó Dávid – I./6. Demó kényszerhelyzetek 08:50–11:55][role=button][title=Demó Dávid – I./6. Demó kényszerhelyzetek 08:50–11:55]
+              span.block-text
+                "Dávid"
+            div.block.instr.kind-flight.selected[aria-label=Demó Bence – I./4. Demó forduló 12:15–14:30][role=button][title=Demó Bence – I./4. Demó forduló 12:15–14:30]
+              span.block-text
+                "Bence"
+        div.timeline-row.weather
+          div.row-label.small.muted
+            "Időjárás"
+          div.track
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.wx.wx-flyable[title=repülhető]
+            span.hour-grid[aria-hidden=true]
+        div
+          div.group-label
+            "Repülőgépek"
+          div.timeline-row[data-row-id=demo-c1]
+            div.row-label
+              "HA-DCA"
+            div.track[data-row-id=demo-c1]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-c2]
+            div.row-label
+              "HA-DCB"
+            div.track[data-row-id=demo-c2]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-p1]
+            div.row-label
+              "HA-DPA"
+            div.track[data-row-id=demo-p1]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+              div.block.existing[aria-label=FlightLogger-foglalás 08:00–10:15. Kattintásra a részletek.][role=button][title=FlightLogger-foglalás 08:00–10:15 Kattintásra a részletek.]
+          div.timeline-row[data-row-id=demo-p2]
+            div.row-label
+              "HA-DPB"
+            div.track[data-row-id=demo-p2]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-p3]
+            div.row-label
+              "HA-DPC"
+            div.track[data-row-id=demo-p3]
+              span.night[title=éjszaka]
+              span.twilight[title=polgári szürkület]
+              span.twilight[title=polgári szürkület]
+              span.night[title=éjszaka (a polgári szürkület után)]
+              span.hour-grid[aria-hidden=true]
+              div.block.kind-flight[aria-label=Demó Dávid – I./6. Demó kényszerhelyzetek 08:50–11:55. Nyilakkal mozgatható.][data-row=demo-p3][role=button][title=Demó Dávid – I./6. Demó kényszerhelyzetek 08:50–11:55]
+                span.flight-part
+                span.block-text
+                  "Dávid"
+                  "08:50"
+              div.block.kind-flight.selected[aria-label=Demó Bence – I./4. Demó forduló 12:15–14:30. Nyilakkal mozgatható.][data-row=demo-p3][role=button][title=Demó Bence – I./4. Demó forduló 12:15–14:30]
+                span.flight-part
+                span.block-text
+                  "Bence"
+                  "12:15"
+        div
+          div.group-label
+            "Szimulátorok"
+          div.timeline-row[data-row-id=demo-s1]
+            div.row-label
+              "DEMO SIM"
+            div.track[data-row-id=demo-s1]
+              span.hour-grid[aria-hidden=true]
+        div
+          div.group-label
+            "Termek"
+          div.timeline-row[data-row-id=demo-r1]
+            div.row-label
+              "Demó terem 1"
+            div.track[data-row-id=demo-r1]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-r2]
+            div.row-label
+              "Demó terem 2"
+            div.track[data-row-id=demo-r2]
+              span.hour-grid[aria-hidden=true]
+          div.timeline-row[data-row-id=demo-r3]
+            div.row-label
+              "Demó tárgyaló"
+            div.track[data-row-id=demo-r3]
+              span.hour-grid[aria-hidden=true]
+        p.legend.small.muted
+          span.swatch.existing
+          "FlightLogger-foglalás"
+          span.swatch.booked
+          "a terv igénye a FlightLoggerben"
+          span.swatch.kind-flight
+          "repülés"
+          span.swatch.kind-simulator
+          "szimulátor"
+          span.swatch.kind-theory
+          "elmélet"
+          span.swatch.tentative
+          "dilemma ajánlása"
+          span.swatch.severe
+          "jóváhagyott figyelmeztetés"
+          span.swatch.twilight
+          "polgári szürkület"
+          span.swatch.night
+          "éjszaka · ! enyhe, !! jóváhagyott figyelmeztetés · nyilakkal is mozgatható"
+      aside.why
+        section.card
+          header.card-header
+            h3
+              "Miért ide?"
+          p
+            strong
+              "Demó Bence – I./4. Demó forduló"
+            br
+            "hétfő 11.16."
+            "12:15"
+            "–"
+            "14:30"
+            br
+            "Repülés"
+            ":"
+            "13:00"
+            "–"
+            "14:00"
+            br
+            "HA-DPC"
+            "· pont:"
+            "69.1"
+            span.badge.badge-info
+              "kézi döntés"
+          p.small.muted
+            "Felhőalap a repülés kezdetén: kb. 3200 láb (becslés a hőmérséklet és a harmatpont különbségéből)."
+          table.table.compact
+            thead
+              tr
+                th
+                  "Feltétel"
+                th.num
+                  "Súly"
+                th.num
+                  "Részpont"
+            tbody
+              tr.top
+                td
+                  "Időjárás repülésnél"
+                td.num
+                  "90"
+                  "%"
+                td.num
+                  "1.00"
+              tr.top
+                td
+                  "Foglalási prioritás"
+                td.num
+                  "65"
+                  "%"
+                td.num
+                  "1.00"
+              tr.top
+                td
+                  "Gépóra-tartalék"
+                td.num
+                  "50"
+                  "%"
+                td.num
+                  "1.00"
+              tr
+                td
+                  "Kevesebb motorpróba"
+                td.num
+                  "40"
+                  "%"
+                td.num
+                  "1.00"
+              tr
+                td
+                  "Preferált gép"
+                td.num
+                  "35"
+                  "%"
+                td.num
+                  "1.00"
+              tr
+                td
+                  "Folyamatos oktatói program"
+                td.num
+                  "30"
+                  "%"
+                td.num
+                  "1.00"
+              tr
+                td
+                  "Oktató napi terhelése"
+                td.num
+                  "30"
+                  "%"
+                td.num
+                  "0.67"
+              tr
+                td
+                  "Időbeli sorrend"
+                td.num
+                  "30"
+                  "%"
+                td.num
+                  "0.50"
+              tr
+                td
+                  "Régen repült növendék"
+                td.num
+                  "80"
+                  "%"
+                td.num
+                  "0.18"
+              tr
+                td
+                  "Szűkösség"
+                td.num
+                  "70"
+                  "%"
+                td.num
+                  "0.00"
+          label.field
+            span.field-label
+              "Komment"
+            textarea.input{value=}
+            span.field-hint
+              "A növendék is látja a kommentet a FlightLoggerben; mást ne nevezz meg benne."
+          div.row.wrap
+            button.btn.btn-secondary.btn-small[type=button]
+              "Áthelyezés…"
+            button.btn.btn-secondary.btn-small[type=button]
+              "Vissza a javaslatra"
+            button.btn.btn-defer.btn-small[type=button]
+              "Halasztás""
+`;

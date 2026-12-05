@@ -32,6 +32,7 @@ Mivel a teljes tesztsor minden motorhívása a hálóba kerül, a háló lefedet
 | `npm run golden:diff [-- <commit> [tesztfájl …]]` | Eltérésnél: melyik hívás kimenete, melyik mezőben (`útvonal: régi → új`) tér el a megadott committól (alapból HEAD). Ideiglenes git-munkafában futtatja a régi változatot. |
 | `npm run golden:update` | A manifest frissítése. **Csak** szándékos viselkedés-változásnál („Viselkedés: HJ-xxx”) vagy új/módosított tesztnél; refaktor-lépésben tilos. |
 | `npm run golden:proba` | A háló próbája: 10 szándékos motorhiba egyenként; mindet el kell kapnia (egy ismert hiány van, lásd a szkriptet). Kb. 3 perc, tiszta `src/` kell hozzá. |
+| `npm run ui:update` | A felületi háló pillanatképeinek frissítése (`tests/ui/__snapshots__/`); utána `npm run golden:update`, ha a felület motorhívásai is változtak. A manifesttel azonos szabályok alá esik. |
 | `npm run perf:check` | Futásidő-keret: a motor legfeljebb 20%-kal lassabb a `perf-baseline.json`-nál (a fejlesztő gépén mérve). Új kiinduló: `PERF_UPDATE=1 npm run perf:check`. |
 
 ## Szabályok
@@ -43,3 +44,32 @@ Mivel a teljes tesztsor minden motorhívása a hálóba kerül, a háló lefedet
 - **Új teszt, amely a motort hívja:** `npm run golden:update` ugyanabban a commitban (különben a teljes futás
   „új hívás” hibát ad).
 - Csak szintetikus adat (`tests/fixtures/`); a manifest csak lenyomatokat tartalmaz.
+
+## Felületi háló (`tests/ui/`, refaktor-terv 5.0)
+
+A felület bontásának (5. fázis) hálója. A tesztek jsdom-környezetben a teljes felületet futtatják úgy, ahogy a
+`main.tsx` indítja (`AppProvider` + `App`), a böngészős előnézet szintetikus adatával (`browserDemoApi`), és a heti
+munkafolyamatot járják be: indulás és Indítópult, hétváltás, Heti igények, Elméletek, Figyelmeztetések, Dilemmák (döntés
+és visszavonás; „az ajánlás szerint”), Tervezet (indoklás, mozgatás, elfogadás), Rögzítési lista (automatikus és kézi
+import), Beállítások (minden fül, mentés).
+
+- Minden fontos állapotról tömör szöveges pillanatkép készül (`describeDom` a `harness.tsx`-ben: elemek, osztályok,
+  aria- és data-attribútumok, űrlapértékek, szöveg). A 100 sornál hosszabb táblázatok csak sorszámmal és lenyomattal
+  szerepelnek; eltérésnél a tartalom `describeDom(elem, false)`-szal bontható ki.
+- A felület motorhívásai a hívásnaplóba is bekerülnek: ha a bontás után a felület más bemenettel hívja a motort, a
+  manifest is jelez.
+- **Determinizmus.** Az óra és az időzítők hamisak, a rögzített idő `FIXED_NOW`. A `settle()` 100 ms-os lépésekben
+  léptet, amíg a DOM 1 mp-ig nem változik (hosszabb a felület leghosszabb, 500 ms-os késleltetésénél); egy teszt
+  legfeljebb 55 mp-et léptethet. A valódi aszinkron betöltést (feladatsor-fájlok, repülőtér-adatbázis) a `beforeAll`
+  előre elvégzi. Az igényt felvevő tesztek külön fájlban vannak, fájlonként egy: a `newRequestId` modulszintű
+  számláló, és a motor holtversenyben az azonosító szerint dönt, így a tesztek sorrendje számítana.
+- A jsdom-ból hiányzó böngésző-API-k (`ResizeObserver`, görgetés) üres pótlást kapnak, a `confirm` mindig „igen”.
+  Húzás (pointer capture) jsdom-ban nincs: a Tervezet blokkjai billentyűzettel (Enter, nyilak) mozognak.
+
+Szabályok (a manifesttel azonosak):
+
+- **Refaktor-lépésben** a pillanatképek sem változhatnak; `npm run ui:update` (és `vitest -u`) tilos.
+- **Viselkedés-változásnál** minden pillanatkép-eltérést (a vitest kimenete mutatja) egyenként át kell nézni, mindegyik
+  a változás közvetlen következménye legyen; utána `npm run ui:update`, szükség esetén `npm run golden:update`, és a
+  commit leírásában az eltérések összefoglalója.
+- **Új vagy módosított felületi teszt:** `npm run ui:update` és `npm run golden:update` ugyanabban a commitban.
