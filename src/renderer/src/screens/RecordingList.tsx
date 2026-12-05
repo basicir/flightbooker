@@ -154,8 +154,9 @@ export function RecordingList() {
     const key = tu.unit.requestIds.join('+')
     if (seenUnits.has(key)) continue
     seenUnits.add(key)
-    if (allChanged) proposalRows.push({ kind: 'unitChange', team: tu.team, unit: tu.unit, members: unitMembers, start: tu.unit.flightStart })
-    else proposalRows.push({ kind: 'unit', team: tu.team, unit: tu.unit, members: unitMembers.filter((x) => !x.change), start: tu.unit.flightStart })
+    // A tétel ideje a FlightLogger-foglalásé (a csapat kezdete), mint a többi tételnél (HJ-066).
+    if (allChanged) proposalRows.push({ kind: 'unitChange', team: tu.team, unit: tu.unit, members: unitMembers, start: unitMembers[0]!.slot.start })
+    else proposalRows.push({ kind: 'unit', team: tu.team, unit: tu.unit, members: unitMembers.filter((x) => !x.change), start: unitMembers[0]!.slot.start })
   }
   const rows: Row[] = [
     ...proposalRows,
@@ -165,7 +166,7 @@ export function RecordingList() {
     ...result.plannedMoves
       .filter((m) => !result.proposals.some((p) => p.requestId === m.requestId && !p.standby))
       .flatMap((m): Row[] => (m.from ? [{ kind: 'released', m, from: m.from, start: m.from.start }] : [])),
-  ].sort((a, b) => toMs(a.start) - toMs(b.start))
+  ].sort((a, b) => toMs(a.start) - toMs(b.start) || flightOrder(a) - flightOrder(b))
   const warningCount = result.proposals.reduce((n, p) => n + p.warnings.length, 0) + result.warnings.length
   // A tervbe tett áthelyezés a FlightLoggerben még elvégzendő, akkor is, ha az igény rögzített volt.
   const statusOf = (p: Proposal): RecordingStatus => (p.standby || p.change ? 'planned' : (weekPlan.recording[p.requestId] ?? 'planned'))
@@ -217,6 +218,19 @@ export function RecordingList() {
   }
   const openTotal = [...openByLabel.values()].reduce((n, x) => n + x.n, 0)
   const doneTotal = counted.length - openTotal
+  // A még nyitott dilemmák igényei (HJ-067): a hét ezen része nincs a listán, vagy a helye még változhat.
+  const waiting = new Set(result.dilemmas.flatMap((d) => d.requestIds))
+  const listed = new Set(rows.flatMap((r) => (r.kind === 'proposal' && !r.p.standby ? [r.p.requestId] : r.kind === 'unit' || r.kind === 'unitChange' ? r.members.map((m) => m.requestId) : r.kind === 'released' ? [r.m.requestId] : [])))
+  const waitingOff = [...waiting].filter((id) => !listed.has(id)).length
+  const dilemmaLine =
+    waiting.size > 0 ? (
+      <div className="rec-hero-notice warn" role="status">
+        <span>{dilemmaWaitText(waitingOff, waiting.size - waitingOff)}</span>
+        <Button small variant="ghost" onClick={() => app.navigate('dilemmas')}>
+          Dilemmák →
+        </Button>
+      </div>
+    ) : null
 
   const copy = async (key: string, value: string): Promise<boolean> => {
     let ok = true
@@ -504,9 +518,9 @@ export function RecordingList() {
       id: k,
       kind: 'team',
       severe: warnings.some((w) => w.kind === 'limitExceeded' || w.kind === 'doubleBooking'),
-      time: `${timeOf(unit.flightStart, timezone)}–${timeOf(unit.flightEnd, timezone)}`,
+      time: `${timeOf(first.slot.start, timezone)}–${timeOf(first.slot.end, timezone)}`,
       title: people.map(({ req }) => req?.studentIds.map((id) => personName(bundle, id)).join(', ') ?? '–').join(' + '),
-      meta: metaOf(`Közös briefing: ${label ? teamName(label) : 'csapat'}, ${team.units.indexOf(unit) + 1}/${team.units.length}. foglalás`, `kezdés ${timeOf(first.slot.start, timezone)}, vége ${timeOf(first.slot.end, timezone)}`, resource),
+      meta: metaOf(`Közös briefing: ${label ? teamName(label) : 'csapat'}, ${team.units.indexOf(unit) + 1}/${team.units.length}. foglalás`, `repülés ${timeOf(unit.flightStart, timezone)}–${timeOf(unit.flightEnd, timezone)}`, resource),
       status,
       badges: warningBadge(warnings),
       extra:
@@ -580,9 +594,13 @@ export function RecordingList() {
     return rowShell({
       id: k,
       kind: 'change',
-      time: `${timeOf(unit.flightStart, timezone)}–${timeOf(unit.flightEnd, timezone)}`,
+      time: `${timeOf(first.slot.start, timezone)}–${timeOf(first.slot.end, timezone)}`,
       title: members.map((m) => who(m.requestId).students || '–').join(' + '),
-      meta: metaOf(`Közös briefing: ${label ? teamName(label) : 'csapat'}, ${team.units.indexOf(unit) + 1}/${team.units.length}. foglalás`, unit.bookingType === 'multiStudent' ? 'Többnövendékes repülés' : 'Egynövendékes repülés', resourceLabel(bundle, unit.resourceId)),
+      meta: metaOf(
+        `Közös briefing: ${label ? teamName(label) : 'csapat'}, ${team.units.indexOf(unit) + 1}/${team.units.length}. foglalás`,
+        `${unit.bookingType === 'multiStudent' ? 'többnövendékes repülés' : 'repülés'} ${timeOf(unit.flightStart, timezone)}–${timeOf(unit.flightEnd, timezone)}`,
+        resourceLabel(bundle, unit.resourceId),
+      ),
       status: STATUS.move,
       extra: (
         <>
@@ -875,6 +893,7 @@ export function RecordingList() {
               )}
             </div>
           </div>
+          {dilemmaLine}
           {importNotice && (
             <div className={`rec-hero-notice ${importNotice.kind === 'error' ? 'error' : 'ok'}`} role="status">
               <span>
@@ -918,6 +937,7 @@ export function RecordingList() {
 
       {rows.length === 0 ? (
         <Card>
+          {dilemmaLine}
           <Empty>Nincs rögzítendő foglalás.</Empty>
         </Card>
       ) : (
@@ -946,6 +966,21 @@ export function RecordingList() {
       )}
     </div>
   )
+}
+
+/**
+ * A nyitott dilemmák jelzése a rögzítési listán (HJ-067): a hét egy része még nincs a listán (például „nincs hely”), vagy
+ * a helye a döntéstől függ (a verseny ajánlott nyertese és vesztese már a listán van).
+ */
+function dilemmaWaitText(off: number, on: number): string {
+  if (on === 0) return `${off} igény még dilemmára vár, nincs a listán.`
+  if (off === 0) return `${on} tétel helye még egy nyitott dilemmától függ: döntés után változhat.`
+  return `${off + on} igény még dilemmára vár: ${off} nincs a listán, ${on} tétel helye döntés után változhat.`
+}
+
+/** Azonos kezdésű tételeknél (egy csapat foglalásai) a repülés sorrendje dönt (KBR-09, HJ-066). */
+function flightOrder(row: Row): number {
+  return row.kind === 'unit' || row.kind === 'unitChange' ? toMs(row.unit.flightStart) : toMs(row.start)
 }
 
 type Row =

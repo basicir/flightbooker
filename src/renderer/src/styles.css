@@ -2652,6 +2652,9 @@ kbd {
   background: var(--danger-soft);
   color: var(--danger);
 }
+.rec-hero-notice.warn {
+  background: var(--warn-soft);
+}
 .rec-hero-foot {
   display: flex;
   flex-wrap: wrap;
