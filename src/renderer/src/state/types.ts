@@ -111,6 +111,13 @@ export interface AppContextValue {
   readonly markImportSent: () => void
 }
 
+/** Az utolsó kiszámolt terv, a hete és a bemenete (más hét terve nem látszik). */
+export interface Planned {
+  readonly week: string
+  readonly result: PlanResult
+  readonly input: PlanInput
+}
+
 export interface SideWatch {
   readonly weekStart: string
   readonly watch: WeekWatch

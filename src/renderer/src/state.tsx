@@ -4,19 +4,17 @@ import type { PlanInput } from '@core/engine/plan'
 import { flBookingMode, type Settings } from '@core/config/schema'
 import { openImportEntries } from '@core/flImport/importBookings'
 import { sameDecisions } from '@core/draft/decisionList'
-import { adoptFlightLoggerBookings, applyCompletedChanges, changesInput, createWeekPlan, defaultWeekStart, exportedInput, lockedCarriedIds, mondayOf, normalizeChanges, normalizeTeams, recordedInput, syncDeferred, type WeekPlan } from '@core/draft/weekPlan'
+import { changesInput, createWeekPlan, defaultWeekStart, exportedInput, lockedCarriedIds, mondayOf, normalizeChanges, recordedInput, syncDeferred, type WeekPlan } from '@core/draft/weekPlan'
 import type { WeekWatch } from '@core/engine/weekWatch'
 import type { DataBundle } from '@core/model/dataBundle'
 import type { Decision, DecisionIssue, PlanResult } from '@core/model/planning'
 import { routeAirports } from '@core/route/timing'
 import { addDays, toIso } from '@core/time/zoned'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { flushSync } from 'react-dom'
 import type { RefreshProgress } from '../../shared/api'
 import { api } from './bridge'
 import { buildPlanInput, hasWatchable, prepareRequests } from './planInput'
 import { createImportRefresher, type ImportRefresher } from './importRefresh'
-import { createPendingSaves, type PendingSaves } from './pendingSaves'
 import { createPlanner, type Planner } from './planner'
 import type { OpeningsList } from './openingsSession'
 import { progressMap } from './progress'
@@ -39,7 +37,9 @@ import {
   watchable,
   type KeyedRouteWeather,
 } from './state/helpers'
-import type { AppContextValue, RouteWeatherState, SideWatch, ScreenId } from './state/types'
+import type { AppContextValue, Planned, RouteWeatherState, SideWatch, ScreenId } from './state/types'
+import { useWeekPlanStore } from './state/useWeekPlanStore'
+import { useWeekPlanSync } from './state/useWeekPlanSync'
 import { useSettingsStore } from './state/useSettingsStore'
 
 export { useApp } from './state/context'
@@ -68,38 +68,12 @@ export function AppProvider(props: { children: ReactNode }) {
   const loadingRef = useRef(false)
   const [dataProgress, setDataProgress] = useState<RefreshProgress | null>(null)
   const [dataError, setDataError] = useState<string | null>(null)
-  const [weekStart, setWeekStart] = useState(() => defaultWeekStart(todayIn(DEFAULT_TZ)))
-  const [weekPlan, setWeekPlan] = useState<WeekPlan | null>(null)
-  /** A következő hét már eldöntött halasztott másolatainak forrása (nem hozható vissza, H07). */
-  const [nextLocks, setNextLocks] = useState<readonly string[]>([])
-  /** A háttérben figyelt hetek eredménye hetenként (hét közbeni figyelés). */
-  const [sideWatches, setSideWatches] = useState<Readonly<Record<string, SideWatch>>>({})
   const [screen, setScreen] = useState<ScreenId>('dashboard')
   const [settingsTab, setSettingsTab] = useState<string | null>(null)
-  const [saveError, setSaveError] = useState<string | null>(null)
-  /** A tervezet mentése hetenként késleltetve; hétváltáskor és bezárás előtt azonnal kiíródik (HJ-029). */
-  const saves = useRef<PendingSaves | null>(null)
-  saves.current ??= createPendingSaves({
-    save: (plan) => api.saveWeekPlan(plan),
-    delayMs: 300,
-    onSaved: () => setSaveError(null),
-    onError: (error) => setSaveError(`A tervezet mentése nem sikerült: ${error instanceof Error ? error.message : String(error)}`),
-  })
-  useEffect(
-    () =>
-      api.onCloseRequest(async () => {
-        // A fókuszban lévő mező (például a megjegyzés) a kilépéskor kerül a tervbe: bezárás előtt ki kell lépni belőle.
-        flushSync(() => {
-          const active = document.activeElement
-          if (active instanceof HTMLElement) active.blur()
-        })
-        await saves.current?.flush()
-      }),
-    [],
-  )
+  const { weekStart, setWeekStart, weekPlan, setWeekPlan, nextLocks, setNextLocks, sideWatches, setSideWatches, saveError, savesRef, persist, updatePlan } = useWeekPlanStore()
   const leaveGuard = useRef<(() => boolean) | null>(null)
   /** Az utolsó kiszámolt terv, a hete és a bemenete (más hét terve nem látszik). */
-  const [planned, setPlanned] = useState<{ readonly week: string; readonly result: PlanResult; readonly input: PlanInput } | null>(null)
+  const [planned, setPlanned] = useState<Planned | null>(null)
   const [planning, setPlanning] = useState(false)
   const [planError, setPlanError] = useState<string | null>(null)
   // A tervező szál lustán jön létre; leváláskor leáll (StrictMode-ban a React egyszer le- és
@@ -162,17 +136,13 @@ export function AppProvider(props: { children: ReactNode }) {
     [showBundle, setSettings, settingsRef],
   )
 
-  const persist = useCallback((plan: WeekPlan) => {
-    void saves.current?.saveNow(plan)
-  }, [])
-
   const loadWeek = useCallback(
     async (ws: string, s: Settings, prefetched?: DataBundle) => {
       const token = ++weekToken.current
       /** Közben újabb hétváltás indult: ennek a betöltésnek az eredménye már nem kell (HJ-032). */
       const superseded = (): boolean => token !== weekToken.current
       // Az előző hét függő mentése most íródik ki (HJ-029).
-      void saves.current?.flush()
+      void savesRef.current?.flush()
       setWeekStart(ws)
       // A nyitott hét figyelése élőben megy; a háttéreredménye elavulna.
       setSideWatches((all) => {
@@ -210,7 +180,7 @@ export function AppProvider(props: { children: ReactNode }) {
       if (cached) showBundle(cached)
       await loadData(ws, s)
     },
-    [loadData, showBundle, persist],
+    [loadData, showBundle, persist, savesRef, setNextLocks, setSideWatches, setWeekPlan, setWeekStart],
   )
 
   useEffect(() => {
@@ -267,23 +237,8 @@ export function AppProvider(props: { children: ReactNode }) {
     [loadWeek, settings],
   )
 
-  const updatePlan = useCallback(
-    (change: (plan: WeekPlan) => WeekPlan) => {
-      setWeekPlan((current) => {
-        if (!current) return current
-        // A tag nélkül maradt csapat eltűnik, az ismeretlen csapatra hivatkozó igény kézi csapatot kap (KBR-05);
-        // a FlightLogger-jelölések a döntésekhez igazodnak (9.7).
-        const now = new Date().toISOString()
-        const next = { ...normalizeChanges(normalizeTeams(change(current), now)), updatedAt: now }
-        saves.current?.schedule(next)
-        return next
-      })
-    },
-    [],
-  )
-
   const resetApp = useCallback(async (options?: { clearApiKey?: boolean }) => {
-    saves.current?.cancelAll()
+    savesRef.current?.cancelAll()
     await api.resetAll(options)
     setSettings(null)
     bundleWeek.current = null
@@ -292,7 +247,7 @@ export function AppProvider(props: { children: ReactNode }) {
     setScreen('dashboard')
     const fresh = createDefaultSettings()
     setPhase({ kind: 'setup', draft: fresh })
-  }, [setPhase, setSettings])
+  }, [setPhase, setSettings, savesRef, setWeekPlan])
 
   // Útvonal-időjárás (K27, SZB-19): az útvonalas igények repülőtereire külön kérés megy, a
   // bázisé a hét adatában van. Új adatletöltés (más `fetchedAt`) vagy hét után minden újra jön.
@@ -391,25 +346,8 @@ export function AppProvider(props: { children: ReactNode }) {
   }, [planned, dismissKey, nextLocks, planner, bundle])
   const watch = !result ? null : !watchable(result) ? EMPTY_WATCH : watched?.result === result ? watched.watch : null
 
-  // A FlightLogger friss adatának átvétele a tervezetbe, csak a mostani bemenet eredményéből (egy
-  // közben módosított tervezetre ne kerüljön vissza régi párosítás):
-  // - a FlightLoggerben (a frissítés szerint) már elvégzett tervbe tett változtatások lezárása (9.7);
-  // - a megtalált foglalások rögzítettek lesznek, és onnantól az azonosítójuk szerint követjük őket
-  //   (FLI-18): az ott átírt foglalás nem lesz újra felviendő, a lemondott eltérésként jelenik meg.
-  useEffect(() => {
-    if (!result || !weekPlan || !planned || planned.week !== weekPlan.weekStart || planned.input !== planInput) return
-    const generatedAt = planned.input.snapshot.generatedAt
-    const sync = (p: WeekPlan): WeekPlan => adoptFlightLoggerBookings(applyCompletedChanges(p, result.completedChanges, new Date().toISOString()), result.recordedInFlightLogger, generatedAt)
-    if (sync(weekPlan) !== weekPlan) updatePlan(sync)
-  }, [result, weekPlan, planned, planInput, updatePlan])
-
-  // Mérőszám (U10): a legtöbb egyszerre nyitott dilemma.
-  const dilemmaCount = result?.dilemmas.length ?? 0
-  useEffect(() => {
-    if (weekPlan?.metrics && dilemmaCount > weekPlan.metrics.maxDilemmas) {
-      updatePlan((p) => (p.metrics && dilemmaCount > p.metrics.maxDilemmas ? { ...p, metrics: { ...p.metrics, maxDilemmas: dilemmaCount } } : p))
-    }
-  }, [dilemmaCount, weekPlan?.metrics, updatePlan])
+  // A tervezet igazítása (E9–E11): FlightLogger-átvétel, dilemma-mérőszám, automatikus feladatválasztás.
+  useWeekPlanSync({ bundle, settings, weekPlan, planInput, planned, result, updatePlan })
 
   const autoResolveRunning = useRef(false)
   const [autoResolving, setAutoResolving] = useState(false)
@@ -486,16 +424,6 @@ export function AppProvider(props: { children: ReactNode }) {
     leaveGuard.current = guard
   }, [])
 
-  // Automatikus feladatválasztás (7.5, SZB-02): az automatikus módú igények feladata a
-  // haladáshoz igazodik (adatfrissítés, revízióváltás, igény felvétele vagy törlése után).
-  // A nem kézi briefing- és debriefing-idők a beállításokat és a feladatot követik.
-  // A FlightLoggerben már lefoglalt igény a foglalás feladatát tartja (9.6).
-  useEffect(() => {
-    if (!bundle || !settings || !weekPlan || bundle.snapshot.weekStart !== weekPlan.weekStart) return
-    const next = prepareRequests(bundle, settings, weekPlan)
-    if (next.some((r, i) => r !== weekPlan.requests[i])) updatePlan((p) => ({ ...p, requests: prepareRequests(bundle, settings, p) }))
-  }, [bundle, settings, weekPlan, updatePlan])
-
   // ---------- Hét közbeni figyelés a háttérben (6. fejezet 9. lépés) ----------
   // Az aktuális és a következő naptári hét közül a nem nyitottat friss adattal a háttérben is
   // végigszámolja, hogy megnyitáskor az indítópult szólhasson. A nyitott hét adata óránként
@@ -554,7 +482,7 @@ export function AppProvider(props: { children: ReactNode }) {
         sideRunning.current = false
       }
     },
-    [planner, settingsRef],
+    [planner, settingsRef, setSideWatches],
   )
 
   // A nyitott hét betöltése után a többi figyelt hét is sorra kerül.
