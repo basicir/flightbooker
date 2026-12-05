@@ -1,6 +1,8 @@
 import type { BookedInFlightLogger, BookingRequest, Decision, DecisionIssue, Dilemma, Proposal, UnplacedRequest } from '../../model/planning'
 import type { Evaluation, Times } from '../context'
 import type { TeamLayout } from '../teams'
+import type { PlanEnv } from './env'
+import { keepFor } from './helpers'
 
 /** Egy elhelyezett igény a futás közben. */
 export interface Placed {
@@ -78,4 +80,10 @@ export function createPlanState(): PlanState {
     anchorCache: new Map(),
     resourceCache: new Map(),
   }
+}
+
+/** Az igény a helyére kerül: a kontextusban is, és az elhelyezettek közé. */
+export function commit(env: PlanEnv, state: PlanState, e: Evaluation, decidedBy: Proposal['decidedBy'], standby: boolean, dilemmaId?: string, extra: { recorded?: boolean } = {}): void {
+  env.ctx.place({ request: e.request, times: e.times, standby, keep: keepFor(e.request, decidedBy) })
+  state.placed.set(e.request.id, { evaluation: e, decidedBy, standby, ...(dilemmaId ? { dilemmaId } : {}), ...(extra.recorded ? { recorded: true } : {}) })
 }

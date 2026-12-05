@@ -17,7 +17,8 @@ import { acceptedLimitsOf, hoursText, type Evaluation, type PlanOptions } from '
 import { advantage, criteriaFor, topFactors } from './scoring'
 import { betterTeamCandidate, layoutTeam, resourceVariants, teamCandidates, teamUnits, type ActiveTeam, type TeamCandidate, type TeamLayout } from './teams'
 import { createPlanEnv } from './pipeline/env'
-import { createPlanState, type Placed } from './pipeline/state'
+import { commit, createPlanState, type Placed } from './pipeline/state'
+import { placeRecorded } from './pipeline/stages/recorded'
 import {
   advantageText,
   alternativesCount,
@@ -117,13 +118,8 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   const env = createPlanEnv(input, firm)
   const { linked, ctx, requests, byId, teamSetup, teamsById, teamOf, swapMinutes } = env
   const state = createPlanState()
-  const { placed, deferred, comments, avoided, noStandby, dilemmas, unplaced, issues, blockedFromLoop, recordedInFlightLogger, recordedIds, teamLayouts, teamDecisions } = state
-  const { acceptedLater, provisional, standbyDecisions, standbys, anchorCache, resourceCache } = state
-
-  const commit = (e: Evaluation, decidedBy: Proposal['decidedBy'], standby: boolean, dilemmaId?: string, extra: { recorded?: boolean } = {}): void => {
-    ctx.place({ request: e.request, times: e.times, standby, keep: keepFor(e.request, decidedBy) })
-    placed.set(e.request.id, { evaluation: e, decidedBy, standby, ...(dilemmaId ? { dilemmaId } : {}), ...(extra.recorded ? { recorded: true } : {}) })
-  }
+  const { placed, deferred, comments, avoided, noStandby, dilemmas, unplaced, issues, blockedFromLoop } = state
+  const { recordedInFlightLogger, recordedIds, teamLayouts, teamDecisions, acceptedLater, provisional, standbyDecisions, standbys, anchorCache, resourceCache } = state
 
   /**
    * A csapat a héten nem fér be együtt tisztán (KBR-07): dilemma. Lehetőségek: a legenyhébb
@@ -174,25 +170,8 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
     })
   }
 
-  // ---------- 0. A FlightLoggerben már meglévő igények (H02, 9.6) ----------
-  // Amit az oktató már felvitt a FlightLoggerbe (rögzítettnek jelölte, vagy a növendék és a
-  // feladat alapján felismerhető), azt a motor nem tervezi újra: a FlightLogger-foglalás foglalja
-  // a helyét. A rögzített, de még le nem hozott (vagy hiányzó) igény helye le van zárva.
-  for (const l of linked.links) {
-    if (!byId.has(l.requestId)) continue
-    recordedIds.add(l.requestId)
-    recordedInFlightLogger.push({ requestId: l.requestId, bookingId: l.bookingId, slot: l.slot, ...(l.recorded ? {} : { detected: true }), ...(l.moved ? { moved: true } : {}) })
-  }
-  for (const r of [...linked.pending, ...linked.missing].sort((a, b) => a.requestId.localeCompare(b.requestId))) {
-    const request = byId.get(r.requestId)
-    if (!request) continue
-    recordedIds.add(request.id)
-    // A rögzítés óta váltott feladat (időtartam) a lezárt hely hosszát is igazítja.
-    const e = ctx.evaluate(request, ctx.timesOfRecorded(request, r.slot), 'forced')!
-    commit(e, 'instructor', false, undefined, { recorded: true })
-  }
-  // A FlightLogger-jelölt igények (9.7) rendes tervezett tételek: a döntéseik (a javasolt hely,
-  // illetve a halasztás) érvényesek, és a motor ugyanúgy tervezi őket; a régi hely nem foglal.
+  // 0. A FlightLoggerben már meglévő igények (H02, 9.6)
+  placeRecorded(env, state)
 
   // ---------- 1. Oktatói döntések (TRV-06, TRV-12) ----------
   // A vállalt figyelmeztetéses helyek a mohó kör után kerülnek a tervbe, hogy ne vegyék el
@@ -284,7 +263,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
           issues.push({ decisionIndex: index, message: `${req(request.id)}: a választott hely már nem szabad (${[...new Set(why)].join('; ')}). A döntés megdőlt, az igény újra sorra kerül.` })
           return
         }
-        commit(e, d.auto ? 'autoResolved' : 'instructor', false)
+        commit(env, state, e, d.auto ? 'autoResolved' : 'instructor', false)
         const budget = e.provisionalReserve !== undefined
         if (ownRunUp || budget) provisional.set(request.id, { index, accepted: false, runUp: ownRunUp, budget })
         if (d.comment) comments.set(request.id, d.comment)
@@ -617,7 +596,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
       }
 
       if (!rival) {
-        commit(S, 'engine', false)
+        commit(env, state, S, 'engine', false)
         remaining.delete(R.id)
         continue
       }
@@ -639,7 +618,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
       const regretQ = regret(rival.at, evaluated.get(rival.request.id)!.clean)
       if (regretQ < threshold || regretR < threshold) {
         const winner = regretR >= regretQ ? S : rival.at
-        commit(winner, 'engine', false)
+        commit(env, state, winner, 'engine', false)
         remaining.delete(winner.request.id)
         continue
       }
@@ -647,12 +626,12 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
       const criteria = criteriaFor(R.kind, ctx.replanning)
       const adv = advantage(S.subScores, rival.at.subScores, criteria, input.settings.weights)
       if (adv <= -threshold) {
-        commit(rival.at, 'engine', false)
+        commit(env, state, rival.at, 'engine', false)
         remaining.delete(rival.request.id)
         continue
       }
       if (adv >= threshold) {
-        commit(S, 'engine', false)
+        commit(env, state, S, 'engine', false)
         remaining.delete(R.id)
         continue
       }
@@ -663,7 +642,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
       if (sameStudent(R, rival.request)) {
         const order = ctx.sequenceOrder(R.id, rival.request.id)
         const winner = order !== undefined ? (order < 0 ? S : rival.at) : adv >= 0 ? S : rival.at
-        commit(winner, 'engine', false)
+        commit(env, state, winner, 'engine', false)
         remaining.delete(winner.request.id)
         continue
       }
@@ -699,7 +678,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
         // A verseny a figyelmeztetéses és a „nincs hely” dilemma után jön, de a standby előtt (9.3).
         impact: 100 + Math.min(49, Math.max(S.weighted.score, rival.at.weighted.score) / 2),
       })
-      commit(win, 'engine', false, dId)
+      commit(env, state, win, 'engine', false, dId)
       remaining.delete(win.request.id)
     }
 
@@ -759,7 +738,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
       const clean = evaluateAll(request).filter((e) => !e.needsApproval)
       const best = bestOf(request, clean)
       if (!best) continue
-      commit(best, 'engine', false)
+      commit(env, state, best, 'engine', false)
       dilemmas.splice(dilemmas.indexOf(d), 1)
       const u = unplaced.findIndex((x) => x.requestId === id)
       if (u >= 0) unplaced.splice(u, 1)
@@ -770,7 +749,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   for (const { decision, request } of acceptedLater) {
     ctx.release(request.id)
     const e = ctx.evaluate(request, ctx.withRunUp(request, ctx.timesOfDecision(request, decision.slot)), 'forced')!
-    commit(e, decision.auto ? 'autoResolved' : 'instructor', false)
+    commit(env, state, e, decision.auto ? 'autoResolved' : 'instructor', false)
     if (decision.comment) comments.set(request.id, decision.comment)
   }
 
