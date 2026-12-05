@@ -133,6 +133,8 @@ describe('H05, H06: standby elmélet', () => {
     const sb = r.proposals.find((p) => p.requestId === 'th' && p.standby)!
     const f = r.proposals.find((p) => p.requestId === paired.requestId)!
     expect(sb.slot.start).toBe(f.slot.start)
+    // A kézzel mozgatott repülést a saját standby elmélete nem teszi ütközővé (HJ-071).
+    expect(f.warnings.filter((w) => w.kind === 'hardConstraintOverridden').map((w) => w.message)).toEqual([])
   })
 })
 

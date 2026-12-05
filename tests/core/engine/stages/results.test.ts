@@ -158,7 +158,7 @@ describe('5. javaslatok (finalPlacements, buildProposals)', () => {
     expect(proposals.flatMap((p) => p.warnings).filter((w) => w.kind === 'hardConstraintOverridden')).toEqual([])
   })
 
-  it.fails('HJ-071: a kézi döntésű repülést a saját standby elmélete nem teszi ütközővé', () => {
+  it('HJ-071: a kézi döntésű repülést a saját standby elmélete nem teszi ütközővé', () => {
     const run = setup({ requests: [flight('b', 'n2'), theory('th', ['n2'])], decisions: [assign('b', flightAt(THU)), standbyFor('b')] })
     before(run, 'final')
     const b = finalPlacements(run.env, run.state).find((p) => p.evaluation.request.id === 'b')!

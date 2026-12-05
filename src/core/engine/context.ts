@@ -689,16 +689,18 @@ export class PlanningContext {
 
   /**
    * Egy elhelyezés újraértékelése a jelenlegi idejével, önmaga nélkül: a motorpróba-igazítás
-   * után ebből derül ki, ütközik-e valamivel (H01).
+   * után ebből derül ki, ütközik-e valamivel (H01). A hozzá párosított standby elmélet sem
+   * ütközés (HJ-071, a H06 felmentés tükre): az szándékosan a repülés idejére esik.
    */
   reevaluate(requestId: string): Evaluation | undefined {
     const saved = this.#placements
     const p = saved.find((x) => x.request.id === requestId && !x.standby)
     if (!p) return undefined
+    const ignoreRefs = new Set(saved.filter((x) => x.standby && x.pairedRequestId === requestId).map((x) => `${x.request.id}#standby`))
     this.#placements = saved.filter((x) => x !== p)
     this.#rebuild()
     try {
-      return this.evaluate(p.request, p.times, 'forced')
+      return this.evaluate(p.request, p.times, 'forced', ignoreRefs.size > 0 ? { ignoreRefs } : {})
     } finally {
       this.#placements = saved
       this.#rebuild()
