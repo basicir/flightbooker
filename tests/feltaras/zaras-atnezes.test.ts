@@ -48,7 +48,7 @@ describe('a tervezet mentése és betöltése ugyanarra a hétre (HJ-079)', () =
     await expect(store.load(WEEK)).resolves.toEqual(newer)
   })
 
-  it.fails('HJ-079: a még íródó mentés után indított betöltés is az újat adja (gyors A → B → A hétváltás)', async () => {
+  it('HJ-079: a még íródó mentés után indított betöltés is az újat adja (gyors A → B → A hétváltás)', async () => {
     const { fs, holdNextWrite } = slowWriteFs()
     const store = createPlanStore(fs, '/adat/tervek')
     await store.save(older)

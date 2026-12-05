@@ -28,6 +28,29 @@ describe('heti tervezetek tárolása', () => {
     await expect(store.load('2026-11-23')).resolves.toBeNull()
   })
 
+  it('egy hét műveletei sorban futnak; a hibás mentés a hívójához jut, és a következőt nem állítja meg (HJ-079)', async () => {
+    const { fs } = memoryFs()
+    let failNext = true
+    const flaky = {
+      ...fs,
+      writeText: async (p: string, t: string) => {
+        if (failNext) {
+          failNext = false
+          throw new Error('a lemez megtelt')
+        }
+        return fs.writeText(p, t)
+      },
+    }
+    const store = createPlanStore(flaky, '/adat/tervek')
+    const plan = createWeekPlan('2026-11-16', '2026-11-15T10:00:00.000Z')
+    const failing = store.save(plan)
+    const loading = store.load('2026-11-16')
+    await expect(failing).rejects.toThrow('a lemez megtelt')
+    await expect(loading).resolves.toBeNull()
+    await store.save(plan)
+    await expect(store.load('2026-11-16')).resolves.toEqual(plan)
+  })
+
   it('érvénytelen tervezetet és hetet elutasít', async () => {
     const { fs } = memoryFs()
     const store = createPlanStore(fs, '/adat/tervek')
