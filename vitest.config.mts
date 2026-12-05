@@ -16,7 +16,8 @@ export default defineConfig({
     environment: 'node',
     // Hívásnapló-aranyminta (refaktor-terv 0.1, tests/golden/README.md).
     globalSetup: ['tests/golden/globalSetup.ts'],
-    setupFiles: ['tests/golden/setup.ts'],
+    // A motor invariánsai minden szakasz után (refaktor-terv 3.4, src/core/engine/pipeline/invariants.ts).
+    setupFiles: ['tests/golden/setup.ts', 'tests/setupInvariants.ts'],
     // Lefedettség (refaktor-terv 0.4): csak `npm run test:coverage` futtatja; a jelentés a gitignore-olt
     // coverage/ alá kerül (HTML: coverage/index.html).
     coverage: {
