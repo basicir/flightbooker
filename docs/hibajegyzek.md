@@ -1120,7 +1120,7 @@ kivétel törlődjön. Viselkedés-változás (felület), külön commit; a fel�
 tesztek ideje rögzített.
 **Döntés / állapot:** megerősítve; a javítás sorrendjéről a felhasználó dönt.
 
-### HJ-074 · S2 · adatfrissítés (saját repülések hibája, main/data/refresh) · megerősítve
+### HJ-074 · S2 · adatfrissítés (saját repülések hibája, main/data/refresh) · javítva
 **Mi a hiba:** ha a frissítésben a saját repülések letöltése hibát ad, a hibalistában megjelenik egy „Repülések: …” sor,
 de a motor úgy tervez, mintha az oktató az elmúlt egy évben nem repült volna. A 28 napos, éves és 12 hónapos limitek
 (LIM-01) csak a kézi korrekciókat és a jövőbeli foglalásokat látják, a múltbeli foglalások repült idejét a motor szándékosan
@@ -1141,9 +1141,9 @@ gyorsítótárba kerül), `src/main/ipc.ts:209–212` (a részleges csomag is a 
 idejével: „a legutóbbi, … -i adattal számol”); gyorsítótár nélkül a rész hibája legyen végzetes, mint a foglalásoké
 (HJ-003), vagy kapjon a pillanatkép „hiányos repült idő” jelzést, amelyre a motor minden repülésnél figyelmeztet. A
 `tests/main/data/refresh.test.ts` „a többi rész hibája nem végzetes” elvárása ennek megfelelően változik.
-**Döntés / állapot:** megerősítve; a javítás módjáról és sorrendjéről a felhasználó dönt.
+**Döntés / állapot:** javítva (e7b0080, 2026-12-05; a felhasználó döntése: a 6.5 ezzel a kettővel kezdődik, a korábbi adat pótoljon, jelezve). Hibánál az előzmény-gyorsítótár legutóbbi sikeres letöltése számít (a repülések a letöltéssel azonos egyéves ablakra szűrve), a hibasor kiegészül: „– a tervezés a legutóbbi sikeres letöltés (ÉÉÉÉ-HH-NN óó:pp) adatával számol.”; ha nincs ilyen, a frissítés meghiúsul, mint a foglalásoknál (HJ-003), és a korábbi adat marad. A sikeres részek ilyenkor is a gyorsítótárba kerülnek; a pótolt adat nem kerül vissza frissként. Koncepció: ADT-05 pontosítva.
 
-### HJ-075 · S2 · adatfrissítés (haladás hibája, main/data/refresh) · megerősítve
+### HJ-075 · S2 · adatfrissítés (haladás hibája, main/data/refresh) · javítva
 **Mi a hiba:** ha a növendékek haladásának letöltése hibát ad, a hibalistában megjelenik egy „Haladás: …” sor, de a
 csomagban a növendéknek egyetlen elkönyvelt feladata sincs. Az automatikus feladatválasztás (7.5, SZB-02) ezért minden
 automatikus igénynek a feladatsor elejét adja: a tervezet, a rögzítési lista és a FlightLogger-import is rossz feladattal
@@ -1161,7 +1161,7 @@ oszt feladatot), `src/core/engine/pipeline/stages/warnings.ts:16` (ismeretlen ut
 **Javaslat:** a főfolyamatban, a HJ-074-gyel azonos módon: hibánál a gyorsítótár elkönyvelései pótoljanak (jelezve);
 gyorsítótár nélkül végzetes hiba, vagy „ismeretlen haladás” jelzés, amelynél az automatikus feladatválasztás nem ad
 feladatot (az igény feladat nélkül marad, és ezt jelzi). A két hiba egy javításban is kezelhető.
-**Döntés / állapot:** megerősítve; a javítás módjáról és sorrendjéről a felhasználó dönt.
+**Döntés / állapot:** javítva (e7b0080, 2026-12-05; a felhasználó döntése: a 6.5 ezzel a kettővel kezdődik, a korábbi adat pótoljon, jelezve). Hibánál az előzmény-gyorsítótár legutóbbi sikeres letöltése számít (csak ha minden hozzárendelt növendéket lefed), a hibasor kiegészül: „– a tervezés a legutóbbi sikeres letöltés (ÉÉÉÉ-HH-NN óó:pp) adatával számol.”; ha nincs ilyen (vagy egy új növendék adata hiányzik belőle), a frissítés meghiúsul, mint a foglalásoknál (HJ-003), és a korábbi adat marad. A sikeres részek ilyenkor is a gyorsítótárba kerülnek; a pótolt adat nem kerül vissza frissként. Koncepció: ADT-04 pontosítva.
 
 ### HJ-076 · S2 · adatfrissítés (ráérések hibája, main/data/refresh) · megerősítve
 **Mi a hiba:** ha egy személy ráérésének letöltése hibát ad, a motor őt a héten mindig szabadnak veszi. Az oktatónál ez
