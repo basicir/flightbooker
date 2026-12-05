@@ -433,6 +433,24 @@ function extraTheorySiblings(request: BookingRequest, known: string, from: Slot,
 }
 
 /**
+ * A nyitott dilemmára váró igények (HJ-070; a felhasználó döntése, 2026-12-05): amíg a dilemma el nem dől, a helyük
+ * változhat, ezért nem kerülnek az importba. Ide tartozik a dilemma minden igénye (a verseny nyertese és vesztese is), az
+ * ideiglenes (`dilemmaId`) helyű javaslat, és a közös briefing csapatnál az egész csapat, mert együtt mozog (KBR-08).
+ * A standby-dilemma kivétel: a döntése sem a repülést, sem az elmélet saját helyét nem mozdítja.
+ */
+export function awaitingDecision(result: Pick<PlanResult, 'proposals' | 'teams'> & Partial<Pick<PlanResult, 'dilemmas'>>): ReadonlySet<string> {
+  const ids = new Set<string>([
+    ...(result.dilemmas ?? []).filter((d) => d.type !== 'standby').flatMap((d) => d.requestIds),
+    ...result.proposals.filter((p) => p.dilemmaId).map((p) => p.requestId),
+  ])
+  for (const t of result.teams) {
+    const members = t.units.flatMap((u) => u.requestIds)
+    if (members.some((id) => ids.has(id))) for (const id of members) ids.add(id)
+  }
+  return ids
+}
+
+/**
  * A FlightLoggerbe viendő tételek a rögzítési lista sorrendjében (5.10, 9.7), az igényekből:
  * - új foglalás: a még fel nem vitt tételek;
  * - átírás: az áthelyezendő tétel meglévő foglalása (`update`), ha az összetétele nem változik. Ha
@@ -444,16 +462,18 @@ function extraTheorySiblings(request: BookingRequest, known: string, from: Slot,
  *   áthelyezendő (a tervezet jelöli, KBR-13), így a közös foglalás lemondandó, és mindenki a saját
  *   igénye szerinti új foglalást kapja. Ha a foglaláson olyan növendék is van, akinek nincs áthelyezendő
  *   igénye (például más oktatóé), a foglalás kézi teendő (`shared`).
- * Több növendékes extra elméletnél a növendékenkénti foglalásokat a pillanatképből keresi.
+ * Több növendékes extra elméletnél a növendékenkénti foglalásokat a pillanatképből keresi. A nyitott dilemmára váró
+ * igény kimarad (`awaitingDecision`, HJ-070); a régi foglalását addig nem írja át és nem mondja le.
  */
 export function openImportEntries(
-  result: Pick<PlanResult, 'proposals' | 'teams'> & Partial<Pick<PlanResult, 'plannedCancels' | 'plannedMoves'>>,
+  result: Pick<PlanResult, 'proposals' | 'teams'> & Partial<Pick<PlanResult, 'plannedCancels' | 'plannedMoves' | 'dilemmas'>>,
   plan: Pick<WeekPlan, 'requests' | 'recording'>,
   bookings: readonly ExistingBooking[] = [],
 ): ImportEntry[] {
   const reqOf = new Map(plan.requests.map((r) => [r.id, r]))
   const isMove = (p: Proposal): boolean => p.change?.kind === 'move'
-  const open = (p: Proposal): boolean => !p.standby && (isMove(p) || (!p.change && (plan.recording[p.requestId] ?? 'planned') !== 'recorded'))
+  const undecided = awaitingDecision(result)
+  const open = (p: Proposal): boolean => !p.standby && !undecided.has(p.requestId) && (isMove(p) || (!p.change && (plan.recording[p.requestId] ?? 'planned') !== 'recorded'))
   // Ha a foglaláson a héten nem áthelyezendő növendék is marad, a régi foglaláshoz nem nyúlunk (kézi teendő).
   const moveOf = (p: Proposal): ImportUpdate | undefined =>
     p.change?.kind === 'move' && p.change.from && !p.change.shared ? { bookingId: p.change.bookingId, from: p.change.from } : undefined

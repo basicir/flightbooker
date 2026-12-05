@@ -1691,8 +1691,14 @@
    "draft/weekPlan.createWeekPlan": {
     "c87eae54c7f849b3": "23d0dd1fecfc916e"
    },
+   "flImport/importBookings.awaitingDecision": {
+    "6874efcbd3f091f9": "8f939523905ca42f"
+   },
    "flImport/importBookings.openImportEntries": {
-    "ab1e828304233c0a": "278e00e6fca7c22b"
+    "9c0005b4c8da37ba": "4f53cda18c2baa0c",
+    "b2fd39d0f54aefed": "4f53cda18c2baa0c",
+    "ba06e13516802acd": "a9c4db0e8689344f",
+    "c3362e666cd586b2": "a9c4db0e8689344f"
    }
   },
   "tests/feltaras/felulet-allapot.test.ts": {

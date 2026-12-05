@@ -5,7 +5,7 @@ import { CapacityNotice } from '../components/openings'
 import type { BookedInFlightLogger, PlannedTeam, PlanResult, PlanWarning, Proposal, Slot, TeamUnit } from '@core/model/planning'
 import { localParts, toMs } from '@core/time/zoned'
 import { useState, type ReactNode } from 'react'
-import { importBookingsFor, importPackageText, openImportEntries, type ImportEntry } from '@core/flImport/importBookings'
+import { awaitingDecision, importBookingsFor, importPackageText, openImportEntries, type ImportEntry } from '@core/flImport/importBookings'
 import { importContext } from '../flImport'
 import { api } from '../bridge'
 import { Badge, Button, Card, Empty, PageHeader } from '../components/ui'
@@ -143,7 +143,13 @@ export function RecordingList() {
   for (const t of result.teams) if (t.state === 'placed') for (const u of t.units) for (const id of u.requestIds) unitOf.set(id, { team: t, unit: u })
   const seenUnits = new Set<string>()
   const proposalRows: Row[] = []
+  // A nyitott dilemmára váró igény ideiglenes helyen van; az import kihagyja (HJ-070).
+  const undecided = awaitingDecision(result)
   for (const p of result.proposals) {
+    if (!p.standby && undecided.has(p.requestId)) {
+      proposalRows.push({ kind: 'waiting', p, start: p.slot.start })
+      continue
+    }
     const tu = !p.standby ? unitOf.get(p.requestId) : undefined
     const unitMembers = tu ? tu.unit.requestIds.map((id) => result.proposals.find((x) => x.requestId === id && !x.standby)).filter((x): x is Proposal => x !== undefined) : []
     // Az áthelyezendő csapatfoglalás egy tételben, ha minden tagja a FlightLoggerben átírandó (KBR-11).
@@ -189,6 +195,7 @@ export function RecordingList() {
       case 'cancel':
         return row.c.done ? (row.c.shared ? STATUS.takenOut : STATUS.cancelled) : row.c.shared ? STATUS.takeOut : STATUS.cancel
       case 'released':
+      case 'waiting':
         return STATUS.dilemma
       case 'unitChange':
         return STATUS.move
@@ -219,14 +226,14 @@ export function RecordingList() {
   }
   const openTotal = [...openByLabel.values()].reduce((n, x) => n + x.n, 0)
   const doneTotal = counted.length - openTotal
-  // A még nyitott dilemmák igényei (HJ-067): a hét ezen része nincs a listán, vagy a helye még változhat.
-  const waiting = new Set(result.dilemmas.flatMap((d) => d.requestIds))
-  const listed = new Set(rows.flatMap((r) => (r.kind === 'proposal' && !r.p.standby ? [r.p.requestId] : r.kind === 'unit' || r.kind === 'unitChange' ? r.members.map((m) => m.requestId) : r.kind === 'released' ? [r.m.requestId] : [])))
-  const waitingOff = [...waiting].filter((id) => !listed.has(id)).length
+  // A még nyitott dilemmák igényei (HJ-067, HJ-070): a hét ezen része nincs a listán, vagy ideiglenes helyen vár.
+  const listed = new Set(rows.flatMap((r) => (r.kind === 'proposal' && !r.p.standby ? [r.p.requestId] : r.kind === 'unit' || r.kind === 'unitChange' ? r.members.map((m) => m.requestId) : r.kind === 'released' ? [r.m.requestId] : r.kind === 'waiting' ? [r.p.requestId] : [])))
+  const waiting = [...undecided]
+  const waitingOff = waiting.filter((id) => !listed.has(id)).length
   const dilemmaLine =
-    waiting.size > 0 ? (
+    waiting.length > 0 ? (
       <div className="rec-hero-notice warn" role="status">
-        <span>{dilemmaWaitText(waitingOff, waiting.size - waitingOff)}</span>
+        <span>{dilemmaWaitText(waitingOff, waiting.length - waitingOff)}</span>
         <Button small variant="ghost" onClick={() => app.navigate('dilemmas')}>
           Dilemmák →
         </Button>
@@ -445,6 +452,30 @@ export function RecordingList() {
           </Button>
           {revertButton([m.requestId], 'Az újratervezés visszavonása: a foglalás marad, ahol a FlightLoggerben van')}
         </>
+      ),
+    })
+  }
+
+  /** Nyitott dilemmára váró igény (HJ-070): ideiglenes helyen van, az import addig kihagyja. */
+  const waitingRow = (p: Proposal) => {
+    const w = who(p.requestId)
+    return rowShell({
+      id: `wait:${p.requestId}`,
+      kind: 'change',
+      time: `${timeOf(p.slot.start, timezone)}–${timeOf(p.slot.end, timezone)}`,
+      title: w.students,
+      meta: metaOf(w.detail, resourceLabel(bundle, p.slot.resourceId ?? p.slot.classroomId)),
+      status: STATUS.dilemma,
+      extra: (
+        <span className="small muted">
+          Ideiglenes hely: egy nyitott dilemma döntésétől függ, ezért az import addig kihagyja{p.change?.from ? ', és a FlightLoggerben a régi helyén marad' : ''}. Döntés után a
+          végleges helyén jelenik meg.
+        </span>
+      ),
+      actions: (
+        <Button small variant="primary" onClick={() => app.navigate('dilemmas')}>
+          Dilemmák →
+        </Button>
       ),
     })
   }
@@ -795,6 +826,7 @@ export function RecordingList() {
     if (row.kind === 'booked') return bookedRow(row.b)
     if (row.kind === 'cancel') return cancelRow(row.c)
     if (row.kind === 'released') return releasedRow(row.m, row.from)
+    if (row.kind === 'waiting') return waitingRow(row.p)
     if (row.kind === 'unit') return unitRow(row.team, row.unit, row.members)
     if (row.kind === 'unitChange') return unitChangeRow(row.team, row.unit, row.members)
     if (row.p.change) return changeRow(row.p, row.p.change)
@@ -971,12 +1003,12 @@ export function RecordingList() {
 
 /**
  * A nyitott dilemmák jelzése a rögzítési listán (HJ-067): a hét egy része még nincs a listán (például „nincs hely”), vagy
- * a helye a döntéstől függ (a verseny ajánlott nyertese és vesztese már a listán van).
+ * ideiglenes helyen vár a döntésre (a verseny nyertese és vesztese); ezeket az import kihagyja (HJ-070).
  */
 function dilemmaWaitText(off: number, on: number): string {
   if (on === 0) return `${off} igény még dilemmára vár, nincs a listán.`
-  if (off === 0) return `${on} tétel helye még egy nyitott dilemmától függ: döntés után változhat.`
-  return `${off + on} igény még dilemmára vár: ${off} nincs a listán, ${on} tétel helye döntés után változhat.`
+  if (off === 0) return `${on} igény még dilemmára vár, ideiglenes helyen; az import addig kihagyja.`
+  return `${off + on} igény még dilemmára vár: ${off} nincs a listán, ${on} ideiglenes helyen (az import addig kihagyja).`
 }
 
 /** Azonos kezdésű tételeknél (egy csapat foglalásai) a repülés sorrendje dönt (KBR-09, HJ-066). */
@@ -990,6 +1022,8 @@ type Row =
   | { readonly kind: 'unitChange'; readonly team: PlannedTeam; readonly unit: TeamUnit; readonly members: readonly Proposal[]; readonly start: string }
   | { readonly kind: 'booked'; readonly b: BookedInFlightLogger; readonly start: string }
   | { readonly kind: 'cancel'; readonly c: PlanResult['plannedCancels'][number]; readonly start: string }
+  /** Nyitott dilemmára váró igény ideiglenes helyen (HJ-070); az import kihagyja. */
+  | { readonly kind: 'waiting'; readonly p: Proposal; readonly start: string }
   /** Újratervezésre elengedett foglalás, amelynek a motor még nem talált helyet (dilemma vár rá). */
   | { readonly kind: 'released'; readonly m: PlanResult['plannedMoves'][number]; readonly from: Slot; readonly start: string }
 

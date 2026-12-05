@@ -16,8 +16,8 @@ import { ViewerQuery } from '../../src/main/net/flightLogger/queries'
 import { respond, SYNTHETIC, syntheticNow } from '../fixtures/syntheticFlightLogger'
 import { flight } from '../fixtures/syntheticWeek'
 import { createWeekPlan } from '../../src/core/draft/weekPlan'
-import { openImportEntries } from '../../src/core/flImport/importBookings'
-import type { Proposal } from '../../src/core/model/planning'
+import { awaitingDecision, openImportEntries } from '../../src/core/flImport/importBookings'
+import type { PlanResult, Proposal } from '../../src/core/model/planning'
 
 const HOUR = 3_600_000
 const NOW = syntheticNow().getTime() // 2026-11-10T12:00:00Z, kedd
@@ -235,13 +235,39 @@ describe('HJ-052: az Open-Meteo felé az engedélyezési lista bármilyen lekér
   })
 })
 
-describe('HJ-070: a nyitott dilemma ideiglenes helye is az importba kerül', () => {
-  // A verseny ajánlott nyertese ideiglenesen (dilemmaId-vel) a helyén van; amíg a dilemma nyitott, a hely változhat.
-  const slot = { start: '2026-11-17T07:00:00.000Z', end: '2026-11-17T08:45:00.000Z', flightStart: '2026-11-17T07:30:00.000Z', flightEnd: '2026-11-17T08:30:00.000Z', resourceId: 'p1' }
-  const tentative: Proposal = { requestId: 'f1', slot, score: 80, factors: [], warnings: [], standby: false, decidedBy: 'engine', assumptions: [], dilemmaId: 'verseny:f1:f2:0' }
-  const plan = { ...createWeekPlan('2026-11-16', '2026-11-15T10:00:00.000Z'), requests: [flight('f1', 'n1')] }
+describe('HJ-070: a nyitott dilemma igényei nem kerülnek az importba', () => {
+  // A verseny ajánlott nyertese ideiglenesen (dilemmaId-vel) a helyén van, a vesztes a következő legjobb helyén; amíg a
+  // dilemma nyitott, mindkettő helye változhat (a felhasználó döntése, 2026-12-05: az import kihagyja őket).
+  const slot = (h: number) => ({
+    start: `2026-11-17T${String(h).padStart(2, '0')}:00:00.000Z`,
+    end: `2026-11-17T${String(h + 1).padStart(2, '0')}:45:00.000Z`,
+    flightStart: `2026-11-17T${String(h).padStart(2, '0')}:30:00.000Z`,
+    flightEnd: `2026-11-17T${String(h + 1).padStart(2, '0')}:30:00.000Z`,
+    resourceId: 'p1',
+  })
+  const base = (requestId: string, h: number, extra: Partial<Proposal> = {}): Proposal => ({ requestId, slot: slot(h), score: 80, factors: [], warnings: [], standby: false, decidedBy: 'engine', assumptions: [], ...extra })
+  const plan = { ...createWeekPlan('2026-11-16', '2026-11-15T10:00:00.000Z'), requests: [flight('f1', 'n1'), flight('f2', 'n2'), flight('f3', 'n3')] }
+  const competition = { id: 'verseny:f1:f2:0', type: 'competition', requestIds: ['f1', 'f2'] } as unknown as PlanResult['dilemmas'][number]
+  const ids = (entries: ReturnType<typeof openImportEntries>) => entries.map((e) => (e.kind === 'single' ? e.request.id : e.kind))
 
-  it.fails('a dilemmára váró (ideiglenes) javaslat nem kerül a „Mind a FlightLoggerbe” csomagba', () => {
-    expect(openImportEntries({ proposals: [tentative], teams: [] }, plan)).toHaveLength(0)
+  it('a dilemmára váró (ideiglenes) javaslat nem kerül a „Mind a FlightLoggerbe” csomagba', () => {
+    expect(openImportEntries({ proposals: [base('f1', 7, { dilemmaId: competition.id })], teams: [] }, plan)).toHaveLength(0)
+  })
+
+  it('a verseny vesztese sem, a dilemmán kívüli igény igen', () => {
+    const proposals = [base('f1', 7, { dilemmaId: competition.id }), base('f2', 9), base('f3', 11)]
+    expect(ids(openImportEntries({ proposals, teams: [], dilemmas: [competition] }, plan))).toEqual(['f3'])
+    expect([...awaitingDecision({ proposals, teams: [], dilemmas: [competition] })].sort()).toEqual(['f1', 'f2'])
+  })
+
+  it('a közös briefing csapatból egy tag dilemmája az egész csapatot visszatartja (KBR-08: együtt mozog)', () => {
+    const team = { teamId: 't1', requestIds: ['f2', 'f3'], state: 'placed', units: [{ requestIds: ['f2'], bookingType: 'singleStudent', flightStart: slot(9).flightStart, flightEnd: slot(9).flightEnd }, { requestIds: ['f3'], bookingType: 'singleStudent', flightStart: slot(11).flightStart, flightEnd: slot(11).flightEnd }] } as unknown as PlanResult['teams'][number]
+    const proposals = [base('f1', 7, { dilemmaId: competition.id }), base('f2', 9), base('f3', 11)]
+    expect(openImportEntries({ proposals, teams: [team], dilemmas: [competition] }, plan)).toHaveLength(0)
+  })
+
+  it('a standby-dilemma nem tart vissza: a döntése sem a repülést, sem az elmélet saját helyét nem mozdítja', () => {
+    const standby = { id: 'standby:f3:e1', type: 'standby', requestIds: ['f3', 'e1'] } as unknown as PlanResult['dilemmas'][number]
+    expect(ids(openImportEntries({ proposals: [base('f3', 11)], teams: [], dilemmas: [standby] }, plan))).toEqual(['f3'])
   })
 })

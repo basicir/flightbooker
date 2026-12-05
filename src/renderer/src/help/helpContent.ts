@@ -587,6 +587,7 @@ export const HELP: readonly HelpChapter[] = [
           p(
             'Beállítások → FlightLogger-import → **Kézi**. Ekkor a tételek mezői a FlightLogger űrlapjának sorrendjében másolhatók (növendék, program, foglalástípus, feladat, kezdés, repülés kezdete és vége, vége, gép vagy terem), és a felvitel után a tételt kézzel jelölöd: **Rögzítettnek jelölöm**, **Átírtam**, **Áthelyeztem**, **Lemondtam**, közös foglalásnál **Kész a FlightLoggerben**. A **Visszavonás** újranyitja a rögzített tételt.',
           ),
+          p('Amíg egy dilemma nyitott, a hozzá tartozó igények „dilemmára vár” tételek: a helyük ideiglenes, az import kihagyja őket (közös briefing csapatnál az egész csapatot). Döntsd el őket a **Dilemmák** képernyőn; utána a végleges helyükön jelennek meg.'),
           important('A „figyelmeztetés” címkés tételt a FlightLogger elutasíthatja, ha az iskola tiltja a figyelmeztetéses foglalást.'),
         ],
       },
