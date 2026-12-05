@@ -1,10 +1,10 @@
 import { decisionKey, withoutDecisions } from '@core/draft/decisionList'
 import { AUTO_RESOLVABLE, compareCandidates, createSlotExplorer, HARD_CODE_LABELS, type SlotCandidate } from '@core/engine'
-import type { BookingRequest, Decision, Dilemma, DilemmaOption, DilemmaType, HardCode } from '@core/model/planning'
-import { localToMs, toMs } from '@core/time/zoned'
+import type { BookingRequest, Decision, Dilemma, DilemmaOption, DilemmaType, HardCode, Slot } from '@core/model/planning'
+import { localParts, localToMs, toMs } from '@core/time/zoned'
 import { useEffect, useMemo, useState } from 'react'
 import { Badge, Button, Card, Empty, PageHeader, TextInput } from '../components/ui'
-import { dateTimeShort, dayLabel, hhmm, requestLabel, resolveText, resourceLabel, timeOf } from '../format'
+import { dateTimeShort, dayLabel, hhmm, requestLabel, resolveText, resourceLabel, slotShort, timeOf } from '../format'
 import { useApp } from '../state'
 import { WeekTag } from '../components/weekTag'
 import { RESTORE_LOCKED_NOTE } from '../components/weekWatch'
@@ -142,11 +142,12 @@ export function DilemmaWizard() {
   const shownDecisions = app.resultDecisions ?? []
 
   const decisionLabel = (d: Decision): string => {
-    const r = requestLabel(bundle, requests.find((x) => x.id === d.requestId))
+    const request = requests.find((x) => x.id === d.requestId)
+    const r = requestLabel(bundle, request)
     const auto = 'auto' in d && d.auto ? ' – a rendszer döntötte el' : ''
     switch (d.kind) {
       case 'assign':
-        return `${r}: ${d.team ? 'közös briefing csapattal, ' : ''}${dateTimeShort(d.slot.start, timezone)}, ${resourceLabel(bundle, d.slot.resourceId ?? d.slot.classroomId)}${d.fromDraft ? ' (kézi mozgatás)' : d.acceptWarnings ? ' (figyelmeztetés vállalásával)' : ''}${auto}`
+        return `${r}: ${d.team ? 'közös briefing csapattal, ' : ''}${slotShort(d.slot, request?.kind, timezone)}, ${resourceLabel(bundle, d.slot.resourceId ?? d.slot.classroomId)}${d.fromDraft ? ' (kézi mozgatás)' : d.acceptWarnings ? ' (figyelmeztetés vállalásával)' : ''}${auto}`
       case 'teamOff':
         return `${r}: ezen a héten egyénileg, a közös briefing csapat nélkül${auto}`
       case 'standby':
@@ -412,7 +413,7 @@ function DilemmaDetail(props: { dilemma: Dilemma; requests: readonly BookingRequ
               </div>
             )}
           </div>
-          <SlotPicker key={pickRequest.id} request={pickRequest} onDecide={onDecide} />
+          <SlotPicker key={pickRequest.id} request={pickRequest} onDecide={onDecide} initial={offeredSlot(dilemma, pickRequest.id)} />
         </div>
       )}
 
@@ -436,11 +437,20 @@ interface Pick {
 }
 
 /**
+ * A dilemma által felkínált hely az igénynek (HJ-060): az ajánlott lehetőségé, ha az helyet ad neki, különben az első
+ * olyan lehetőségé, amely helyet ad. A térkép ezt választja ki előre, hogy ugyanazt mutassa, mint a kérdés.
+ */
+function offeredSlot(dilemma: Dilemma, requestId: string): Slot | undefined {
+  const slotOf = (o: DilemmaOption | undefined): Slot | undefined => (o?.decision.kind === 'assign' && o.decision.requestId === requestId ? o.decision.slot : undefined)
+  return slotOf(dilemma.options.find((o) => o.id === dilemma.recommendedOptionId)) ?? dilemma.options.map(slotOf).find((s) => s !== undefined)
+}
+
+/**
  * Heti időpont-térkép: sorok a napok, oszlopok a félórák (a fő rész kezdete), a cella
  * színe a legjobb gépen (vagy a kiválasztotton) elérhető állapot. A sötét sáv az esti
  * polgári szürkület utáni (éjszakai) idő, a halványabb a szürkület.
  */
-export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decision) => void }) {
+export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decision) => void; initial?: Slot | undefined }) {
   const { result, bundle, settings, weekPlan, timezone, planNow, planInput, navigate } = useApp()
   const { request } = props
   const [placeFilter, setPlaceFilter] = useState<string>('')
@@ -476,9 +486,16 @@ export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decis
     return map
   }, [grid, placeFilter])
 
-  // Kiinduló kijelölés: a legjobb hely, amíg az oktató mást nem választ.
+  // Kiinduló kijelölés: a dilemma által felkínált hely (HJ-060), ennek híján a legjobb hely, amíg az oktató mást nem választ.
+  const offered = useMemo((): Pick | null => {
+    const s = props.initial
+    const placeId = s?.resourceId ?? s?.classroomId
+    if (!s || !placeId) return null
+    const p = localParts(toMs(s.flightStart ?? s.start), timezone)
+    return { date: p.date, minutes: p.minutes, placeId }
+  }, [props.initial, timezone])
   const first = grid?.best[0]
-  const pick: Pick | null = chosen ?? (first ? { date: first.date, minutes: first.minutes, placeId: first.placeId } : null)
+  const pick: Pick | null = chosen ?? offered ?? (first ? { date: first.date, minutes: first.minutes, placeId: first.placeId } : null)
 
   if (!explorer || !grid) return null
   if (explorer.places.length === 0) {
@@ -525,22 +542,31 @@ export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decis
         ))}
       </div>
 
-      {grid.best.length > 0 && (
-        <div className="row wrap best-row">
-          <span className="small muted">Legjobb helyek:</span>
-          {grid.best.map((c) => (
-            <button
-              key={`${c.date}|${c.minutes}|${c.placeId}`}
-              type="button"
-              className={`best-chip st-${c.status}${pick && pick.date === c.date && pick.minutes === c.minutes && pick.placeId === c.placeId ? ' selected' : ''}`}
-              onClick={() => selectCandidate(c)}
-              title={[...c.overrides, ...c.approvals].join('\n') || 'szabad'}
-            >
-              {dayLabel(c.date)} {hhmm(c.minutes)} · {place(c.placeId)}
-            </button>
-          ))}
-        </div>
-      )}
+      {(
+        [
+          ['Legjobb helyek:', grid.best.filter((c) => c.status !== 'blocked')],
+          // A tiltott helyek csak felülbírálással foglalhatók: külön sorban, hogy ne tűnjenek „legjobbnak” (HJ-060).
+          ['Csak felülbírálással:', grid.best.filter((c) => c.status === 'blocked')],
+        ] as const
+      )
+        .filter(([, list]) => list.length > 0)
+        .map(([title, list]) => (
+          <div key={title} className="row wrap best-row">
+            <span className="small muted">{title}</span>
+            {list.map((c) => (
+              <button
+                key={`${c.date}|${c.minutes}|${c.placeId}`}
+                type="button"
+                className={`best-chip st-${c.status}${pick && pick.date === c.date && pick.minutes === c.minutes && pick.placeId === c.placeId ? ' selected' : ''}`}
+                onClick={() => selectCandidate(c)}
+                title={[...c.overrides, ...c.approvals].join('\n') || 'szabad'}
+              >
+                {dayLabel(c.date)} {request.kind === 'theory' ? '' : `${mainLabel} `}
+                {hhmm(c.minutes)} · {place(c.placeId)}
+              </button>
+            ))}
+          </div>
+        ))}
 
       <div className="slot-grid" style={{ gridTemplateColumns: `104px repeat(${columns.length}, minmax(12px, 1fr))` }} role="grid" aria-label="Időpont-térkép">
         <span />
@@ -595,7 +621,7 @@ export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decis
           </div>
           <div className="row wrap">
             <label className="row small">
-              Kezdés
+              {request.kind === 'theory' ? 'Kezdés' : request.kind === 'simulator' ? 'Gépidő kezdete' : 'Repülés kezdete'}
               <input
                 type="time"
                 className="input"

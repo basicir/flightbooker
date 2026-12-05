@@ -1,5 +1,5 @@
 import type { DataBundle } from '@core/model/dataBundle'
-import { theoryTypeOf, type BookingRequest, type ExistingBooking, type TheoryType } from '@core/model/planning'
+import { theoryTypeOf, type BookingRequest, type ExistingBooking, type Slot, type TheoryType } from '@core/model/planning'
 import { WEEKDAY_LABELS } from '@core/model/time'
 import { localParts, localToMs, toMs } from '@core/time/zoned'
 
@@ -40,6 +40,16 @@ export function dateTimeFull(iso: string, tz: string): string {
 export function dateTimeShort(iso: string, tz: string): string {
   const p = localParts(toMs(iso), tz)
   return `${WEEKDAY_LABELS[p.weekday]} ${hhmm(p.minutes)}`
+}
+
+/**
+ * Egy hely rövid szövege (HJ-059): „szerda 10:15–12:30 (repülés 11:00)”. A foglalás kezdete és vége, és ha más, a
+ * repülés (szimulátornál a gépidő) kezdete – ahogy a motor dilemmaszövegei is írják.
+ */
+export function slotShort(slot: Slot, kind: BookingRequest['kind'] | undefined, tz: string): string {
+  const range = `${dateTimeShort(slot.start, tz)}–${timeOf(slot.end, tz)}`
+  if (kind === 'theory' || !slot.flightStart || slot.flightStart === slot.start) return range
+  return `${range} (${kind === 'simulator' ? 'gépidő' : 'repülés'} ${timeOf(slot.flightStart, tz)})`
 }
 
 /** `<input type="datetime-local">` értéke a repülőtér idejében. */

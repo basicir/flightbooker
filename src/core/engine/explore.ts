@@ -5,6 +5,7 @@ import type { LocalDate } from '../model/time'
 import { civilTwilight } from '../time/solar'
 import { localParts, localToMs } from '../time/zoned'
 import { acceptedLimitsOf, PlanningContext, severityOf, type Evaluation } from './context'
+import { warningSeverity } from './plan'
 
 /**
  * Időpont-felderítő a dilemmákhoz (9.2, TRV-16): egy igény minden lehetséges helyét
@@ -49,6 +50,8 @@ export interface SlotCandidate {
   readonly acceptedLimits: readonly string[]
   /** Súlyozott pont 0 és 100 között. */
   readonly score: number
+  /** A jóváhagyást kérő figyelmeztetések súlya, a motorral azonos mérce szerint (`warningSeverity`, H22, HJ-060). */
+  readonly warningLevel: number
 }
 
 export interface SlotGrid {
@@ -76,11 +79,12 @@ export interface SlotExplorer {
 const APPROVAL: ReadonlySet<PlanWarning['kind']> = new Set(['limitExceeded', 'doubleBooking', 'outsideAvailability'])
 const STATUS_RANK: Readonly<Record<CandidateStatus, number>> = { free: 0, warning: 1, blocked: 2 }
 
-/** Rendezés: jobb státusz, enyhébb és kevesebb akadály, magasabb pont, korábbi időpont. */
+/** Rendezés: jobb státusz, enyhébb és kevesebb akadály, enyhébb figyelmeztetés (HJ-060), magasabb pont, korábbi időpont. */
 export function compareCandidates(a: SlotCandidate, b: SlotCandidate): number {
   return (
     STATUS_RANK[a.status] - STATUS_RANK[b.status] ||
     a.severity - b.severity ||
+    a.warningLevel - b.warningLevel ||
     a.hardCodes.length - b.hardCodes.length ||
     b.score - a.score ||
     a.slot.start.localeCompare(b.slot.start) ||
@@ -117,6 +121,7 @@ export function createSlotExplorer(input: ExploreInput, requestId: string): Slot
       approvals: [...new Set(approvals)],
       acceptedLimits: acceptedLimitsOf(e.warnings),
       score: Math.round(e.weighted.score),
+      warningLevel: warningSeverity(e),
     }
   }
 

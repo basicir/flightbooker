@@ -209,11 +209,22 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   const blockedFromLoop = new Set<string>()
   const recordedInFlightLogger: BookedInFlightLogger[] = []
 
+  const clock = (ms: number): string => {
+    const p = localParts(ms, ctx.tz)
+    return `${String(Math.floor(p.minutes / 60)).padStart(2, '0')}:${String(p.minutes % 60).padStart(2, '0')}`
+  }
   const label = (ms: number): string => {
     const p = localParts(ms, ctx.tz)
-    const hh = String(Math.floor(p.minutes / 60)).padStart(2, '0')
-    const mm = String(p.minutes % 60).padStart(2, '0')
-    return `${WEEKDAY_LABELS[p.weekday]} ${p.date.slice(5).replace('-', '.')}. ${hh}:${mm}`
+    return `${WEEKDAY_LABELS[p.weekday]} ${p.date.slice(5).replace('-', '.')}. ${clock(ms)}`
+  }
+  /**
+   * Egy hely a dilemmák szövegében (HJ-059): a teljes foglalás (briefinggel, debriefinggel), és ha más, a repülés
+   * (szimulátornál a gépidő) kezdete is, hogy a térkép időpontjával (a repülés kezdete) összevethető legyen.
+   */
+  const slotLabel = (times: Times, request: BookingRequest): string => {
+    const range = `${label(times.startMs)}–${clock(times.endMs)}`
+    if (request.kind === 'theory' || times.flightStartMs === times.startMs) return range
+    return `${range} (${request.kind === 'simulator' ? 'gépidő' : 'repülés'} ${clock(times.flightStartMs)})`
   }
 
   const callSign = (resourceId: string): string => ctx.snapshot.fleet.find((a) => a.id === resourceId)?.callSign ?? resourceId
@@ -242,7 +253,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
     let closestText: string | undefined
     if (d.closest) {
       const where = d.closest.times.resourceId ? `, ${callSign(d.closest.times.resourceId)}` : ''
-      closestText = `Legközelebb ez állt: ${label(d.closest.times.startMs)}${where} – itt csak ez akadályozott: ${d.closest.details.join('; ')}.`
+      closestText = `Legközelebb ez állt: ${slotLabel(d.closest.times, request)}${where} – itt csak ez akadályozott: ${d.closest.details.join('; ')}.`
       text += ` ${closestText}`
     }
     return { text, blockers, ...(d.closest ? { closest: d.closest } : {}), ...(closestText ? { closestText } : {}) }
@@ -662,7 +673,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
       const mild = warningSeverity(warn) <= 1
       unplaced.push({
         requestId: id,
-        reason: `Szabad hely nincs, csak figyelmeztetéssel fér be (${label(warn.times.startMs)}${warn.times.resourceId ? `, ${callSign(warn.times.resourceId)}` : ''}): ${reasons.join('; ') || 'figyelmeztetés'}.`,
+        reason: `Szabad hely nincs, csak figyelmeztetéssel fér be (${slotLabel(warn.times, request)}${warn.times.resourceId ? `, ${callSign(warn.times.resourceId)}` : ''}): ${reasons.join('; ') || 'figyelmeztetés'}.`,
         suggestion: ctx.slotOf(warn.times, request),
       })
       dilemmas.push({
@@ -670,10 +681,10 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
         type: 'warningSlot',
         requestIds: [id],
         question: 'Vállalod a figyelmeztetést?',
-        summary: `${req(id)} a héten csak figyelmeztetéssel fér be: ${label(warn.times.startMs)}.`,
+        summary: `${req(id)} a héten csak figyelmeztetéssel fér be: ${slotLabel(warn.times, request)}.`,
         recommendedOptionId: mild ? `${dId}:accept` : `${dId}:defer`,
         options: [
-          option(`${dId}:accept`, `Foglalás ${label(warn.times.startMs)}, a figyelmeztetés vállalásával`, ['A heti terv teljes marad.'], reasons, 'A foglalás a figyelmeztetéssel együtt kerül a tervezetbe.', {
+          option(`${dId}:accept`, `Foglalás ${slotLabel(warn.times, request)}, a figyelmeztetés vállalásával`, ['A heti terv teljes marad.'], reasons, 'A foglalás a figyelmeztetéssel együtt kerül a tervezetbe.', {
             kind: 'assign',
             requestId: id,
             slot: ctx.slotOf(warn.times, request),
@@ -712,7 +723,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
         gain: own.weighted.weightedSum - other.evaluation.weighted.weightedSum,
         option: option(
           `${dId}:csere:${otherId}`,
-          `${req(id)} kapja ${req(otherId)} helyét: ${label(own.times.startMs)}`,
+          `${req(id)} kapja ${req(otherId)} helyét: ${slotLabel(own.times, request)}`,
           diff.pros,
           diff.cons,
           `${req(otherId)} újratervezésre kerül; ha nincs más helye, ő kerül dilemmába.`,
@@ -726,7 +737,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
     const forceOption = closest
       ? option(
           `${dId}:force`,
-          `Foglalás erőltetése: ${label(closest.times.startMs)}${closest.times.resourceId ? `, ${callSign(closest.times.resourceId)}` : ''}`,
+          `Foglalás erőltetése: ${slotLabel(closest.times, request)}${closest.times.resourceId ? `, ${callSign(closest.times.resourceId)}` : ''}`,
           ['Az igény a héten teljesül.'],
           closest.details.map((x) => `Felülbírálod: ${x}.`),
           'A foglalás kézi felülbírálással kerül a tervezetbe; a tervezet figyelmeztetésként jelzi a sértett feltételt.',
@@ -880,16 +891,16 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
         type: 'competition',
         requestIds: [R.id, rival.request.id],
         question: 'Melyik kapja a helyet?',
-        summary: `${req(R.id)} és ${req(rival.request.id)} ugyanarra a helyre pályázik: ${label(S.times.startMs)}. Ajánlás: ${req(win.request.id)} (előny ${(Math.abs(adv) / Math.max(1, weightSum(R.kind)) * 100).toFixed(1)} pont).`,
+        summary: `${req(R.id)} és ${req(rival.request.id)} ugyanarra a helyre pályázik: ${slotLabel(S.times, R)}. Ajánlás: ${req(win.request.id)} (előny ${(Math.abs(adv) / Math.max(1, weightSum(R.kind)) * 100).toFixed(1)} pont).`,
         recommendedOptionId: `${dId}:${win.request.id}`,
         options: [
-          option(`${dId}:${R.id}`, `${req(R.id)} kapja: ${label(S.times.startMs)}`, optR.pros, optR.cons, `${req(rival.request.id)} a következő legjobb helyre kerül.`, {
+          option(`${dId}:${R.id}`, `${req(R.id)} kapja: ${slotLabel(S.times, R)}`, optR.pros, optR.cons, `${req(rival.request.id)} a következő legjobb helyre kerül.`, {
             kind: 'assign',
             requestId: R.id,
             slot: ctx.slotOf(S.times, R),
             acceptWarnings: false,
           }),
-          option(`${dId}:${rival.request.id}`, `${req(rival.request.id)} kapja: ${label(rival.at.times.startMs)}`, optQ.pros, optQ.cons, `${req(R.id)} a következő legjobb helyre kerül.`, {
+          option(`${dId}:${rival.request.id}`, `${req(rival.request.id)} kapja: ${slotLabel(rival.at.times, rival.request)}`, optQ.pros, optQ.cons, `${req(R.id)} a következő legjobb helyre kerül.`, {
             kind: 'assign',
             requestId: rival.request.id,
             slot: ctx.slotOf(rival.at.times, rival.request),
