@@ -9,11 +9,12 @@ import { localParts } from '../core/time/zoned'
 import { WeekPlanSchema } from '../core/draft/weekPlan'
 import type { DataBundle } from '../core/model/dataBundle'
 import type { TheoryCatalog } from '../core/model/theoryCatalog'
-import { IPC, type ConnectionTest, type RefreshProgress, type RouteWeatherResult, type SettingsLoad, type UpdateState, type WeatherCheckResult } from '../shared/api'
+import { IPC, type ConnectionTest, type RouteWeatherResult, type SettingsLoad, type UpdateState, type WeatherCheckResult } from '../shared/api'
 import type { ConfigStore } from './configStoreCore'
 import { createCatalogCacheStore } from './catalogCache'
 import { CACHE_DIR_NAME, createBundleCacheStore, createHistoryCacheStore, type CacheCipher } from './dataCache'
-import { refreshLive, type UserDirectoryCache } from './data/refresh'
+import type { UserDirectoryCache } from './data/refresh'
+import { createRefreshRunner } from './data/refreshRunner'
 import { ignored } from './ignoredErrors'
 import { createTheoryCatalogCacheStore, loadTheoryCatalog } from './data/theoryCatalog'
 import { fetchRouteWeather, MAX_ROUTE_AIRPORTS } from './data/routeWeather'
@@ -21,7 +22,7 @@ import { fetchWeatherCheck } from './data/weatherCheck'
 import { MAX_IMAGE_BYTES } from './maintenanceSheet/decode'
 import type { TesseractPaths } from './maintenanceSheet/ocrEngine'
 import { readSheetImage } from './maintenanceSheet/readSheet'
-import { FlightLoggerAbortedError, FlightLoggerClient } from './net/flightLogger/client'
+import { FlightLoggerClient } from './net/flightLogger/client'
 import { ViewerQuery } from './net/flightLogger/queries'
 import { fetchForecast } from './net/openMeteo'
 import { fetchMetars } from './net/metar'
@@ -86,9 +87,6 @@ function cacheCipher(): CacheCipher | undefined {
   return { encrypt: (plain) => safeStorage.encryptString(plain), decrypt: (data) => safeStorage.decryptString(data) }
 }
 
-/** A folyamatban lévő frissítés: az újabb (például gyors hétváltásnál) leállítja a régit (H24). */
-let currentRefresh: AbortController | undefined
-
 const weekStartSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const apiKeySchema = z.string().trim().min(8).max(500)
 /** Az importálható beállításfájl felső mérethatára (a valódi fájl néhány tíz kB). */
@@ -150,8 +148,25 @@ export function registerIpc(deps: IpcDeps): void {
 
   handle(IPC.clearApiKey, async () => deps.secretStore.clearApiKey())
 
+  // A frissítés futtatója (6.4): egyszerre egy frissítés, az újabb leállítja a régit (H24).
+  const refreshRunner = createRefreshRunner({
+    loadApiKey: () => deps.secretStore.loadApiKey(),
+    createClient: (options) => new FlightLoggerClient(options),
+    loadSyllabi: () => loadSyllabi(bundledSyllabusDir(), userSyllabusDir()),
+    fetchForecast: (r) => fetchForecast(r),
+    skill: skillSource,
+    caches: () => {
+      const catalogCache = createCatalogCacheStore(join(cacheDir(), 'feladatkatalogus.json'))
+      const cipher = cacheCipher()
+      const historyCache = createHistoryCacheStore(join(cacheDir(), 'elozmenyek.bin'), cipher)
+      return { catalogCache, historyCache, saveWeek: (bundle, keepIds) => createBundleCacheStore(join(cacheDir(), 'hetek'), cipher).saveNarrowed(bundle, keepIds) }
+    },
+    userCache,
+    now: () => new Date(),
+  })
+
   handle(IPC.cancelRefresh, async () => {
-    currentRefresh?.abort()
+    refreshRunner.cancel()
   })
 
   handle(IPC.clearCache, async () => {
@@ -163,59 +178,15 @@ export function registerIpc(deps: IpcDeps): void {
     const weekStart = weekStartSchema.parse(week)
     const settings = parseSettings(value)
     const scope = z.object({ scope: z.enum(['full', 'directory']).optional() }).optional().parse(opts)?.scope ?? 'full'
-    const now = new Date()
-    const apiKey = await deps.secretStore.loadApiKey()
-    if (!apiKey) throw new Error('Nincs megadva API-kulcs. Add meg a Beállítások oldalon.')
-    // Előrehaladás a felületnek: a rész neve, a kérések száma és a korlát miatti várakozás.
-    let progress = { stage: '', done: 0, total: 0 }
-    let requests = 0
-    let waited = 0
-    const send = (): void => {
-      if (event.sender.isDestroyed()) return
-      const payload: RefreshProgress = { ...progress, requests, waitedSeconds: Math.round(waited / 1000) }
-      event.sender.send(IPC.refreshProgress, payload)
-    }
-    // Az előző, még futó frissítés leáll: a gyors hétváltás nem indít párhuzamos teljes letöltéseket.
-    currentRefresh?.abort()
-    const controller = new AbortController()
-    currentRefresh = controller
-    const client = new FlightLoggerClient({
-      apiKey,
-      signal: controller.signal,
-      onRequest: () => {
-        requests++
-        send()
-      },
-      // A tényleges kiesés: a párhuzamos kérések közös várakozása csak egyszer számít.
-      onPause: (ms) => {
-        waited += ms
-        send()
+    return refreshRunner.refresh({
+      weekStart,
+      settings,
+      scope,
+      send: (payload) => {
+        if (event.sender.isDestroyed()) return
+        event.sender.send(IPC.refreshProgress, payload)
       },
     })
-    const syllabi = await loadSyllabi(bundledSyllabusDir(), userSyllabusDir())
-    const onProgress = (p: { stage: string; done: number; total: number }): void => {
-      progress = p
-      send()
-    }
-    // A feladatkatalógus gyorsítótára: a következő frissítésnél csak a változások jönnek le.
-    const catalogCache = createCatalogCacheStore(join(cacheDir(), 'feladatkatalogus.json'))
-    // A haladás és a saját repülések: a következő frissítésnél csak a változások jönnek le.
-    const cipher = cacheCipher()
-    const historyCache = createHistoryCacheStore(join(cacheDir(), 'elozmenyek.bin'), cipher)
-    try {
-      const bundle = await refreshLive({ client, fetchForecast: (r) => fetchForecast(r), skill: skillSource(), now, syllabi, scope, onProgress, catalogCache, userCache, historyCache }, settings, weekStart)
-      if (controller.signal.aborted) throw new FlightLoggerAbortedError()
-      // A hét adata a következő indításhoz: azonnal betölthető, amíg a friss letöltődik.
-      // Titkosítva, és a névjegyzékből csak a hozzárendelt növendékek neve kerül lemezre (B1).
-      if (scope === 'full') {
-        await createBundleCacheStore(join(cacheDir(), 'hetek'), cipher)
-          .saveNarrowed(bundle, settings.students.map((s) => s.userId))
-          .catch(ignored('cache'))
-      }
-      return bundle
-    } finally {
-      if (currentRefresh === controller) currentRefresh = undefined
-    }
   })
 
   handle(IPC.loadCachedData, async (_e, week: unknown): Promise<DataBundle | null> => {
