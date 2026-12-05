@@ -68,7 +68,7 @@ Open-Meteo előrejelzéséből heti foglalási tervezetet készít egy oktatóna
   nem használ; a nevek álnevesítve. Kimenete (ZIP) a `tests/local/fl-felvetel/` alá kerül.
 - `src/main/dev/` – csak a Foglalástervező DEV eszközei (koncepció FRS-09–FRS-11): a fő változat beállításainak
   (első indításkor magától) és API-kulcsának (gombbal, Kulcskarika-engedéllyel) átvétele, a „Kiadás: dev → main” gomb.
-  **A fő kiadásba a kódjuk sem kerül bele:** a `@dev-tools/main`, `@dev-tools/ui` és `@dev-tools/shadow` aliasok a fő buildben üres
+  **A fő kiadásba a kódjuk sem kerül bele:** a `@dev-tools/main` és `@dev-tools/ui` aliasok a fő buildben üres
   modulra mutatnak (`electron.vite.config.ts`, a verzióból: `-dev.N` = DEV-build), és a csomagoló ezt ellenőrzi
   (`tools/release/buildGuard.ts`). DEV-elemet csak ezeken az aliasokon át szabad bekötni.
 - Bemutató mód nincs (megszűnt 2026-11-25). A szintetikus adat (`src/core/demo/`) csak a tesztekhez és a böngészős
@@ -100,9 +100,6 @@ Terv és haladás: `docs/refaktor-terv.md`; feltárt hibák: `docs/hibajegyzek.m
   átalakítani.
 - A feltárás közben talált hibát nem javítjuk menet közben: HJ-bejegyzés és `it.fails` bizonyító teszt, a javítás
   sorrendjéről a felhasználó dönt.
-- A 3–4. fázis alatt a `src/core/engineLegacy/` a motor befagyasztott másolata (`motor-elotte`), a Foglalástervező
-  DEV árnyékfutásához (refaktor-terv 3.0, `src/renderer/src/shadow/`). Átalakítani tilos; ha viselkedés-commit kell,
-  ugyanaz a javítás ide is bekerül (a `tests/core/engineLegacy` ezt ellenőrzi). A 4. fázis végén törlődik.
 - A motor invariánsai (refaktor-terv 3.4, `src/core/engine/pipeline/invariants.ts`) a tesztekben minden szakasz után
   ellenőrizve (`tests/setupInvariants.ts`): az „A motor invariánsa sérült” hiba motorhiba (HJ-bejegyzés), nem a teszt
   hibája. Az igények helyét (`placed`, `deferred`, `unplaced` …) csak a `pipeline/state.ts` műveletei írhatják; minden

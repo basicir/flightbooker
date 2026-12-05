@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { PromotionRun, PromotionState, StableImportSummary } from '../../../shared/api'
 import { api } from '../bridge'
 import { useUpdateState } from '../update/UpdateGate'
 import { Button, Field, TextInput } from './ui'
-import { shadowStore } from '@dev-tools/shadow'
 
 /**
  * A fejlesztői (DEV) változat felületelemei (FRS-09–FRS-11). Csak a DEV-buildbe kerülnek: a fő
@@ -17,116 +16,6 @@ export function DevBadge(props: { readonly version: string }) {
     <span className="dev-flag" title={`Fejlesztői változat (${props.version})`}>
       DEV
     </span>
-  )
-}
-
-/**
- * Az árnyékfutás jelvénye (refaktor-terv 3.0): a legutóbbi tervezésnél ugyanazt adta-e az átalakított és a
- * befagyasztott (refaktor előtti) motor. Eltérésnél a részletek – csak mezőnevek és azonosítók – kinyithatók
- * és kimásolhatók, hogy a hibát szintetikus héten reprodukálni lehessen. Ha az átalakított motor futás közben
- * megsértette egy invariánsát (3.4), mellette külön jelvény mutatja. A lépésnapló (3.6) gombnyomásra kimásolható.
- */
-export function ShadowBadge() {
-  const state = useSyncExternalStore(shadowStore.subscribe, shadowStore.get)
-  if (state.kind === 'idle') return null
-  const done = state.kind === 'match' || state.kind === 'mismatch' ? state : undefined
-  const invariants = done?.invariants
-  return (
-    <>
-      {state.kind === 'mismatch' ? (
-        <DetailsBadge
-          label={`Árnyékmotor: ${state.differences.count} eltérés`}
-          title="A két motor eredménye eltér: részletek"
-          intro="A legutóbbi tervezésnél az átalakított motor mást adott, mint a befagyasztott. A lista csak mezőneveket és azonosítókat tartalmaz."
-          items={state.differences.paths}
-          count={state.differences.count}
-        />
-      ) : (
-        <EngineFlag kind={state.kind} />
-      )}
-      {invariants && invariants.count > 0 && (
-        <DetailsBadge
-          label={`Invariáns: ${invariants.count} sértés`}
-          title="Az átalakított motor futás közben megsértette egy belső szabályát: részletek"
-          intro="A legutóbbi tervezésnél a motor egy belső szabálya sérült: egy igény nem pontosan egy helyen volt (elhelyezett, zárolt, FlightLoggerben rögzített, halasztott vagy el nem helyezett), vagy az elhelyezés és a tervezési kontextus eltért. A lista csak a szakaszt, a szabályt és az azonosítókat tartalmazza."
-          items={invariants.items}
-          count={invariants.count}
-        />
-      )}
-      {done && done.trace.length > 0 && <TraceCopy lines={done.trace} />}
-    </>
-  )
-}
-
-/**
- * A legutóbbi tervezés lépésnaplójának kimásolása (refaktor-terv 3.6): melyik szakaszban hova került egy igény, és
- * miért. Csak azonosítók és idő; hibabejelentéshez.
- */
-function TraceCopy(props: { readonly lines: readonly string[] }) {
-  const { lines } = props
-  const [copied, setCopied] = useState<readonly string[] | null>(null)
-  const copy = async (): Promise<void> => {
-    await api.copyText([`Lépésnapló – a legutóbbi tervezés, ${lines.length} lépés`, ...lines].join('\n'))
-    setCopied(lines)
-  }
-  return (
-    <button
-      type="button"
-      className="shadow-flag"
-      onClick={() => void copy()}
-      title="A legutóbbi tervezés lépésnaplója: melyik szakaszban hova került egy igény, ki döntött, melyik döntés vagy dilemma alapján. Csak azonosítók és idő. Kattintásra kimásolja."
-    >
-      {copied === lines ? 'Lépésnapló kimásolva' : `Lépésnapló (${lines.length})`}
-    </button>
-  )
-}
-
-/** Az árnyékmotor egyszerű állapota: számol, egyezik vagy hiba. */
-function EngineFlag(props: { readonly kind: 'running' | 'match' | 'failed' }) {
-  const [text, title, tone] =
-    props.kind === 'running'
-      ? ['számol…', 'A befagyasztott motor a legutóbbi tervet számolja.', '']
-      : props.kind === 'match'
-        ? ['egyezik', 'A legutóbbi tervezésnél az átalakított és a befagyasztott (refaktor előtti) motor ugyanazt adta.', ' ok']
-        : ['hiba', 'A befagyasztott motor a legutóbbi tervezésnél hibát dobott (vagy a szála nem indult el).', ' diff']
-  return (
-    <span className={`shadow-flag${tone}`} title={title} role="status">
-      Árnyékmotor: {text}
-    </span>
-  )
-}
-
-/** Kinyitható jelvény a részletekkel (csak azonosítók és mezőnevek) és a kimásolásukkal. */
-function DetailsBadge(props: { readonly label: string; readonly title: string; readonly intro: string; readonly items: readonly string[]; readonly count: number }) {
-  const { label, title, intro, items, count } = props
-  const [open, setOpen] = useState(false)
-  const [copied, setCopied] = useState(false)
-  const copy = async (): Promise<void> => {
-    await api.copyText([label, ...items, ...(count > items.length ? [`… és még ${count - items.length}`] : [])].join('\n'))
-    setCopied(true)
-  }
-  return (
-    <>
-      <button type="button" className="shadow-flag diff" aria-expanded={open} onClick={() => setOpen((o) => !o)} title={title}>
-        {label}
-      </button>
-      {open && (
-        <div className="shadow-details" role="status">
-          <p>{intro}</p>
-          <ul>
-            {items.map((p, i) => (
-              <li key={i}>
-                <code>{p}</code>
-              </li>
-            ))}
-          </ul>
-          {count > items.length && <p>… és még {count - items.length}</p>}
-          <button type="button" className="btn btn-small" onClick={() => void copy()}>
-            {copied ? 'Kimásolva' : 'Részletek másolása'}
-          </button>
-        </div>
-      )}
-    </>
   )
 }
 

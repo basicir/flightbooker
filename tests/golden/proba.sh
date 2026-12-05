@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # A biztonsági háló próbája (refaktor-terv 0.6): szándékos, apró motorhibák egyenként. Minden hibát egy
 # teszt vagy az aranyminta el kell kapjon. A forrást utána visszaállítja (git checkout), ezért csak tiszta
-# src/ mellett fut. A minta szövegét a src/core alatt keresi, így a kód áthelyezése után is működik; a befagyasztott
-# motormásolatot (src/core/engineLegacy, refaktor-terv 3.0) kihagyja, hogy a hiba az élő motorba kerüljön.
+# src/ mellett fut. A minta szövegét a src/core alatt keresi, így a kód áthelyezése után is működik.
 # Használat: npm run golden:proba   (kb. 3 perc)
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -16,7 +15,7 @@ slipped=0
 probe() {
   local label="$1" old="$2" new="$3"
   local file
-  file="$(grep -rlF --exclude-dir=engineLegacy -- "$old" src/core | head -1)"
+  file="$(grep -rlF -- "$old" src/core | head -1)"
   if [[ -z "$file" ]]; then echo "NINCS MEG:  $label (a minta már nem szerepel a kódban – frissítsd a próbát)"; return; fi
   python3 -I -c "import sys;p,o,n=sys.argv[1:4];s=open(p,encoding='utf-8').read();open(p,'w',encoding='utf-8').write(s.replace(o,n,1))" "$file" "$old" "$new"
   if GOLDEN_STRICT=0 npx vitest run tests/core tests/renderer >"$log" 2>&1; then

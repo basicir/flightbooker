@@ -8,7 +8,6 @@ export default defineConfig({
       '@browser-demo': resolve('src/renderer/src/browserDemo/browserDemoApi.ts'),
       '@dev-tools/main': resolve('src/main/dev/devTools.ts'),
       '@dev-tools/ui': resolve('src/renderer/src/components/devTools.tsx'),
-      '@dev-tools/shadow': resolve('src/renderer/src/shadow/shadowEngine.ts'),
     },
   },
   test: {
@@ -23,7 +22,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/core/**/*.ts'],
-      exclude: ['src/core/demo/**', 'src/core/engineLegacy/**'],
+      exclude: ['src/core/demo/**'],
       reporter: ['text-summary', 'text', 'html', 'json-summary'],
       reportsDirectory: 'coverage',
     },

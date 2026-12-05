@@ -8,7 +8,7 @@ import type { PlanState } from './state'
  * A tervezési futás lépésnaplója (refaktor-terv 3.6): melyik szakaszban hova került egy igény, és miért – ki döntött,
  * melyik döntés vagy dilemma alapján. Az igények helyét író műveletek (`state.ts`) jegyzik fel, a szakasz végén
  * (`endStage`) a bejegyzések megkapják a szakasz nevét. A futás eredményét nem befolyásolja, és abba nem kerül bele: a
- * figyelő (`observeTrace`, a Foglalástervező DEV árnyékszála és a tesztek) a futás végén kapja meg.
+ * figyelő (`observeTrace`, a tesztek) a futás végén kapja meg.
  *
  * Csak azonosítók, idő és kódok kerülnek bele: név, e-mail, komment vagy indoklásszöveg nem.
  */
@@ -62,7 +62,7 @@ export type TraceObserver = (trace: readonly TraceEntry[]) => void
 
 let observer: TraceObserver | undefined
 
-/** A lépésnapló figyelője (a tesztek és a DEV árnyékszála); `undefined`: senki. Az előzőt adja vissza. */
+/** A lépésnapló figyelője (a tesztek); `undefined`: senki. Az előzőt adja vissza. */
 export function observeTrace(next: TraceObserver | undefined): TraceObserver | undefined {
   const previous = observer
   observer = next

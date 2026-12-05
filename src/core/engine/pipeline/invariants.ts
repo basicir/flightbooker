@@ -2,9 +2,9 @@ import type { PlanEnv } from './env'
 import type { PlanState } from './state'
 
 /**
- * A tervezési futás invariánsai (refaktor-terv 3.4). A program maga nem ellenőrzi őket; a tesztek és a
- * Foglalástervező DEV árnyékszála kapcsolja be a figyelést (`observeInvariants`), és a `planOnce` minden
- * szakasz után szól, ha valamelyik sérül. A figyelő nélkül a futás ugyanaz, mint előtte.
+ * A tervezési futás invariánsai (refaktor-terv 3.4). A program maga nem ellenőrzi őket; a tesztek kapcsolják be a
+ * figyelést (`observeInvariants`, `tests/setupInvariants.ts`), és a `planOnce` minden szakasz után szól, ha valamelyik
+ * sérül. A figyelő nélkül a futás ugyanaz, mint előtte.
  *
  * - Egy igény legfeljebb egy helyen van: elhelyezett, zárolt, FlightLoggerben rögzített, halasztott vagy el nem
  *   helyezett; a futás végén pontosan egy helyen.
@@ -148,7 +148,7 @@ export type InvariantObserver = (stage: PlanStage, violations: readonly Invarian
 let observer: InvariantObserver | undefined
 
 /**
- * A figyelő be- és kikapcsolása (a tesztek és a DEV árnyékszála); `undefined`: nincs ellenőrzés. Az előző figyelőt
+ * A figyelő be- és kikapcsolása (a tesztek); `undefined`: nincs ellenőrzés. Az előző figyelőt
  * adja vissza, hogy a hívó visszaállíthassa.
  */
 export function observeInvariants(next: InvariantObserver | undefined): InvariantObserver | undefined {

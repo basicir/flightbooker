@@ -30,9 +30,6 @@
     "src/renderer/src/pendingSaves.ts",
     "src/renderer/src/importRefresh.ts",
     "src/renderer/src/warningCount.ts",
-    "src/renderer/src/shadow/compare.ts",
-    "src/renderer/src/shadow/invariantFindings.ts",
-    "src/renderer/src/shadow/traceLines.ts",
     "src/shared/**/*"
   ]
 }

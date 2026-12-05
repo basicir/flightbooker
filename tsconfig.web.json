@@ -12,8 +12,7 @@
     "paths": {
       "@core/*": ["./src/core/*"],
       "@browser-demo": ["./src/renderer/src/browserDemo/browserDemoApi.ts"],
-      "@dev-tools/ui": ["./src/renderer/src/components/devTools.tsx"],
-      "@dev-tools/shadow": ["./src/renderer/src/shadow/shadowEngine.ts"]
+      "@dev-tools/ui": ["./src/renderer/src/components/devTools.tsx"]
     }
   },
   "include": [

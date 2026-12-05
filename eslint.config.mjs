@@ -31,15 +31,6 @@ const electronNet = {
   message: 'Az Electron net modulja megkerülné az engedélyezési listát.',
 }
 
-/**
- * Refaktor-terv 3.0: a befagyasztott motort (src/core/engineLegacy) csak az árnyékfutás szála és a saját
- * tesztje használhatja, így a fő kiadásba nem kerülhet bele.
- */
-const LEGACY_ENGINE = {
-  regex: 'engineLegacy',
-  message: 'A befagyasztott motort (src/core/engineLegacy) csak az árnyékfutás szála használhatja (refaktor-terv 3.0).',
-}
-
 const CORE_FORBIDDEN = ['electron', 'fs', 'node:fs', 'fs/promises', 'node:fs/promises', 'child_process', 'node:child_process', 'os', 'node:os'].map(
   (name) => ({ name, message: 'A src/core tiszta TypeScript: nincs benne Electron, fájl vagy hálózat.' }),
 )
@@ -56,14 +47,14 @@ export default defineConfig(
     rules: {
       'no-restricted-globals': ['error', ...NETWORK_GLOBALS],
       'no-restricted-properties': ['error', ...NETWORK_PROPERTIES],
-      'no-restricted-imports': ['error', { paths: [...networkPaths, electronNet], patterns: [LEGACY_ENGINE] }],
+      'no-restricted-imports': ['error', { paths: [...networkPaths, electronNet] }],
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
   {
     files: ['src/core/**/*.ts'],
     rules: {
-      'no-restricted-imports': ['error', { paths: [...networkPaths, ...CORE_FORBIDDEN], patterns: [LEGACY_ENGINE] }],
+      'no-restricted-imports': ['error', { paths: [...networkPaths, ...CORE_FORBIDDEN] }],
     },
   },
   {
@@ -72,10 +63,7 @@ export default defineConfig(
     plugins: { 'react-hooks': reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      'no-restricted-imports': [
-        'error',
-        { paths: RENDERER_PATHS, patterns: [LEGACY_ENGINE] },
-      ],
+      'no-restricted-imports': ['error', { paths: RENDERER_PATHS }],
     },
   },
   {
@@ -83,15 +71,6 @@ export default defineConfig(
     // olvassa. Hálózatot itt sem használhat (a tiltás érvényben marad).
     files: ['tools/tampermonkey/**/*.js'],
     languageOptions: { globals: { ...globals.browser }, sourceType: 'script' },
-  },
-  {
-    // Az árnyékfutás szála (DEV) és a befagyasztott motor tesztje: itt importálható az engineLegacy.
-    files: ['src/renderer/src/shadow/shadowWorker.ts'],
-    rules: { 'no-restricted-imports': ['error', { paths: RENDERER_PATHS }] },
-  },
-  {
-    files: ['tests/core/engineLegacy/**/*.ts'],
-    rules: { 'no-restricted-imports': ['error', { paths: [...networkPaths, electronNet] }] },
   },
   {
     // Az egyetlen kivétel: itt hívható a fetch.
