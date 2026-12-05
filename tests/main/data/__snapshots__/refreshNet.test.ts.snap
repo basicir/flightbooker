@@ -891,9 +891,9 @@ csomag: live, letöltve 2026-11-10T12:01:00.000Z
   termek: 1 #bc56b594c5cc4e2d
   foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
   ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
-  utolsó repülés: 0 #44136fa355b3678a
-  oktatói repülések: 0 #4f53cda18c2baa0c
-  növendéki repülések: 0 #eb045d78d2731073
+  utolsó repülés: 1 #8643b4b75643eb4a
+  oktatói repülések: 1 #696b8689c5648b9e
+  növendéki repülések: 1 #0a14ff4b9d2a44c8
   időjárás: 168 #f3773e01b66b7950
   időjárás forrása: 3 #d880540224f17144
   napfény: 1 #32c9fcaece028dd5
@@ -901,14 +901,14 @@ csomag: live, letöltve 2026-11-10T12:01:00.000Z
   termek nevei: 1 #641a9d2d98b0887e
   feladatok: 1 #c029d3e4530e2f48
   osztályok: 1 #7a2ac78e0eeb4996
-  haladás: 1 #ae9c3cb9aa8af6b2 (u-novendek-1)
+  haladás: 1 #f3a1ef35584d6888 (u-novendek-1)
   feladatsorok: 0 #4f53cda18c2baa0c
   feladatsor-hibák: 0 #4f53cda18c2baa0c
-  elkönyvelések: 0 #44136fa355b3678a
-  teljes csomag #b679fe963837821d
+  elkönyvelések: 1 #5c69d44beaf21caa
+  teljes csomag #015dd872fc7ef5e7
 hibák:
-  - Haladás: A FlightLogger hibát adott a(z) Trainings lekérdezésre: szintetikus hiba
-  - Repülések: A FlightLogger hibát adott a(z) Flights lekérdezésre: szintetikus hiba
+  - Haladás: A FlightLogger hibát adott a(z) Trainings lekérdezésre: szintetikus hiba – a tervezés a legutóbbi sikeres letöltés (2026-11-10 13:00) adatával számol.
+  - Repülések: A FlightLogger hibát adott a(z) Flights lekérdezésre: szintetikus hiba – a tervezés a legutóbbi sikeres letöltés (2026-11-10 13:00) adatával számol.
 előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
 kérések (13):
   Aircraft {"after":null,"first":25}
@@ -1029,29 +1029,7 @@ gyorsítótár:
 
 exports[`a frissítés hálója (refaktor-terv 6.0) > hibás rész: haladás 1`] = `
 "
-csomag: live, letöltve 2026-11-10T12:00:00.000Z
-  pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-10T12:00:00.000Z
-  gépek: 3 #13701b35827e0722 (a1, a2, s1)
-  termek: 1 #bc56b594c5cc4e2d
-  foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
-  ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
-  utolsó repülés: 0 #44136fa355b3678a
-  oktatói repülések: 1 #696b8689c5648b9e
-  növendéki repülések: 0 #eb045d78d2731073
-  időjárás: 168 #f3773e01b66b7950
-  időjárás forrása: 3 #d880540224f17144
-  napfény: 1 #32c9fcaece028dd5
-  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
-  termek nevei: 1 #641a9d2d98b0887e
-  feladatok: 1 #c029d3e4530e2f48
-  osztályok: 1 #7a2ac78e0eeb4996
-  haladás: 1 #ae9c3cb9aa8af6b2 (u-novendek-1)
-  feladatsorok: 0 #4f53cda18c2baa0c
-  feladatsor-hibák: 0 #4f53cda18c2baa0c
-  elkönyvelések: 0 #44136fa355b3678a
-  teljes csomag #712d186673444e88
-hibák:
-  - Haladás: A FlightLogger hibát adott a(z) Trainings lekérdezésre: szintetikus hiba
+végzetes hiba: Haladás: A FlightLogger hibát adott a(z) Trainings lekérdezésre: szintetikus hiba
 előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
 kérések (16):
   Aircraft {"after":null,"first":25}
@@ -1271,29 +1249,7 @@ kérések (16):
 
 exports[`a frissítés hálója (refaktor-terv 6.0) > hibás rész: saját repülések 1`] = `
 "
-csomag: live, letöltve 2026-11-10T12:00:00.000Z
-  pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-10T12:00:00.000Z
-  gépek: 3 #13701b35827e0722 (a1, a2, s1)
-  termek: 1 #bc56b594c5cc4e2d
-  foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
-  ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
-  utolsó repülés: 1 #8643b4b75643eb4a
-  oktatói repülések: 0 #4f53cda18c2baa0c
-  növendéki repülések: 1 #0a14ff4b9d2a44c8
-  időjárás: 168 #f3773e01b66b7950
-  időjárás forrása: 3 #d880540224f17144
-  napfény: 1 #32c9fcaece028dd5
-  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
-  termek nevei: 1 #641a9d2d98b0887e
-  feladatok: 1 #c029d3e4530e2f48
-  osztályok: 1 #7a2ac78e0eeb4996
-  haladás: 1 #f3a1ef35584d6888 (u-novendek-1)
-  feladatsorok: 0 #4f53cda18c2baa0c
-  feladatsor-hibák: 0 #4f53cda18c2baa0c
-  elkönyvelések: 1 #5c69d44beaf21caa
-  teljes csomag #116fcdd8969b13e9
-hibák:
-  - Repülések: A FlightLogger hibát adott a(z) Flights lekérdezésre: szintetikus hiba
+végzetes hiba: Repülések: A FlightLogger hibát adott a(z) Flights lekérdezésre: szintetikus hiba
 előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
 kérések (16):
   Aircraft {"after":null,"first":25}

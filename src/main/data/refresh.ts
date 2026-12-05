@@ -10,7 +10,7 @@ import { refreshContext, type RefreshDeps } from './refresh/context'
 import { assembleDirectory } from './refresh/directory'
 import type { HistoryCache } from './refresh/history'
 import { startParts } from './refresh/start'
-import { catalogSourcesFrom, collectAvailabilities, directoryBundle, instructorFlightsFrom, studentsFrom, weatherFrom, weekBundle } from './refresh/week'
+import { catalogSourcesFrom, collectAvailabilities, directoryBundle, instructorFlightsFrom, lastFlightsFrom, lastTrainingsFrom, studentsFrom, weatherFrom, weekBundle } from './refresh/week'
 
 // A homlokzat (refaktor-terv 6.2–6.3): a hívók és a tesztek innen importálnak, a részek a `refresh/` alatt vannak.
 export { CATALOG_FULL_REFRESH_DAYS, type LectureCatalogCache, type LectureCatalogCacheStore } from './refresh/catalog'
@@ -114,13 +114,11 @@ export async function refreshLive(deps: RefreshDeps, settings: Settings, weekSta
   const catalogOutcome = await parts.catalog!
   const catalogSources = catalogSourcesFrom(rawBookings, catalogOutcome, errors)
   const progressOutcome = parts.progress ? await parts.progress : undefined
-  const students = studentsFrom(ctx, catalogSources, syllabusLoad.syllabi, progressOutcome)
   const flightsOutcome = await parts.flights!
-  const instructorFlights = instructorFlightsFrom(ctx, directory.fleet, flightsOutcome)
 
   const nextHistory: { trainings?: HistoryCache['trainings']; flights?: HistoryCache['flights']; pastBookings?: HistoryCache['pastBookings'] } = {}
   if (pastEntry) nextHistory.pastBookings = pastEntry
-  if (students.trainings) nextHistory.trainings = students.trainings
+  if (progressOutcome?.ok) nextHistory.trainings = progressOutcome.value.entry
   if (flightsOutcome.ok) nextHistory.flights = flightsOutcome.value
 
   // A gyorsítótár hibája nem rontja el a betöltést; a hibás részt a korábbi érték pótolja.
@@ -131,6 +129,12 @@ export async function refreshLive(deps: RefreshDeps, settings: Settings, weekSta
     const pastBookings = nextHistory.pastBookings ?? previous?.pastBookings
     await deps.historyCache.save({ ...(trainings ? { trainings } : {}), ...(flights ? { flights } : {}), ...(pastBookings ? { pastBookings } : {}) }).catch(ignored('cache'))
   }
+
+  // A haladás vagy a saját repülések hibájánál a legutóbbi sikeres letöltés pótol (HJ-074, HJ-075); ha nincs, végzetes. A
+  // sikeresen letöltött részek ilyenkor is a gyorsítótárba kerültek (fent), így a következő frissítés csak a változásokat kéri.
+  const cached = progressOutcome?.ok === false || !flightsOutcome.ok ? await parts.history : undefined
+  const students = studentsFrom(ctx, catalogSources, syllabusLoad.syllabi, progressOutcome, lastTrainingsFrom(cached, ctx.assigned))
+  const instructorFlights = instructorFlightsFrom(ctx, directory.fleet, flightsOutcome, lastFlightsFrom(cached, parts.flightsFromMs))
 
   const weatherOutcome = parts.weather ? await parts.weather : undefined
   const weather = weatherFrom(weatherOutcome, errors)

@@ -87,7 +87,7 @@ describe('6.1: a frissítés részhibái (HJ-074 – HJ-076)', () => {
     expect(again!.trainingRecords[STUDENT]).toEqual(ok!.trainingRecords[STUDENT])
   })
 
-  it.fails('HJ-074: a saját repülések hibájánál a csomag nem nulla múltbeli repült idővel tervez', async () => {
+  it('HJ-074: a saját repülések hibájánál a csomag nem nulla múltbeli repült idővel tervez', async () => {
     const history = historyStore()
     await refresh({ history })
     const bundle = await refresh({ history, now: minuteLater(), fail: (op) => op === 'Flights' })
@@ -95,7 +95,7 @@ describe('6.1: a frissítés részhibái (HJ-074 – HJ-076)', () => {
     if (bundle !== null) expect(bundle.snapshot.instructorFlights.length).toBeGreaterThan(0)
   })
 
-  it.fails('HJ-075: a haladás hibájánál a csomag nem állítja, hogy a növendéknek nincs elkönyvelt feladata', async () => {
+  it('HJ-075: a haladás hibájánál a csomag nem állítja, hogy a növendéknek nincs elkönyvelt feladata', async () => {
     const history = historyStore()
     const ok = await refresh({ history })
     const bundle = await refresh({ history, now: minuteLater(), fail: (op) => op === 'Trainings' })

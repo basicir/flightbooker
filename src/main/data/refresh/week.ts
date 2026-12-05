@@ -2,8 +2,8 @@ import type { DataBundle } from '../../../core/model/dataBundle'
 import type { FlownActivity, Snapshot } from '../../../core/model/snapshot'
 import { mergeCatalog, type LectureInfo, type StudentProgress, type TrainingRecord } from '../../../core/progress/lectures'
 import { briefingLookup, resolveProgress, syllabusLectures, type Syllabus } from '../../../core/progress/syllabus'
-import { DAY_MS } from '../../../core/time/zoned'
-import type { Booking } from '../../net/flightLogger/types'
+import { DAY_MS, localParts } from '../../../core/time/zoned'
+import type { Booking, Flight, Training } from '../../net/flightLogger/types'
 import { lastFlights, lecturesFromBookings, lecturesFromTrainings, studentFlightsFrom, trainingRecordsByStudent } from '../mapping'
 import type { RefreshContext } from './context'
 import type { Directory } from './directory'
@@ -41,6 +41,42 @@ export function catalogSourcesFrom(rawBookings: Booking[], catalogOutcome: Outco
   return catalogSources
 }
 
+/** Egy rész legutóbbi sikeres letöltése az előzmény-gyorsítótárból (a letöltés ideje és az elemek). */
+export interface LastDownload<T> {
+  readonly fetchedAt: string
+  readonly items: readonly T[]
+}
+
+/** A haladás legutóbbi sikeres letöltése, ha minden hozzárendelt növendéket lefed (új növendéknek nincs benne semmi). */
+export function lastTrainingsFrom(cache: HistoryCache | undefined, assigned: readonly string[]): LastDownload<Training> | undefined {
+  const trainings = cache?.trainings
+  return trainings && assigned.every((id) => trainings.userIds.includes(id)) ? trainings : undefined
+}
+
+/** A saját repülések legutóbbi sikeres letöltése, a letöltéssel azonos egyéves ablakra szűrve. */
+export function lastFlightsFrom(cache: HistoryCache | undefined, fromMs: number): LastDownload<Flight> | undefined {
+  const flights = cache?.flights
+  return flights ? { fetchedAt: flights.fetchedAt, items: flights.items.filter((f) => Date.parse(f.offBlock) >= fromMs) } : undefined
+}
+
+/** Helyi idő a hibaüzenethez: „2026-11-16 08:05”. */
+function localStamp(iso: string, tz: string): string {
+  const { date, minutes } = localParts(Date.parse(iso), tz)
+  return `${date} ${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+}
+
+/**
+ * HJ-074, HJ-075: a le nem töltött haladás vagy saját repülés nem üres adat – a motor a feladatsor elejéről, illetve nulla
+ * múltbeli repült idővel tervezne. Hibánál a legutóbbi sikeres letöltés lép a helyére, és a hibalista megmondja, melyik
+ * időpont adatával számol a tervezés. Ha ilyen nincs, a frissítés meghiúsul, mint a foglalásoknál (HJ-003): a felületen
+ * a korábbi adat marad, és hiányos csomag a gyorsítótárba sem kerül.
+ */
+function lastDownloadInstead<T>(ctx: RefreshContext, error: string, last: LastDownload<T> | undefined): readonly T[] {
+  if (!last) throw new Error(error)
+  ctx.errors.push(`${error} – a tervezés a legutóbbi sikeres letöltés (${localStamp(last.fetchedAt, ctx.tz)}) adatával számol.`)
+  return last.items
+}
+
 /** A növendékek adatai a haladásból: feladatok, haladás, elkönyvelések, utolsó és múltbeli repülések. */
 export interface StudentData {
   readonly lectures: Record<string, LectureInfo>
@@ -48,29 +84,30 @@ export interface StudentData {
   readonly records: Record<string, TrainingRecord[]>
   readonly lastFlightAt: Record<string, string | null>
   readonly studentFlights: Record<string, FlownActivity[]> | undefined
-  /** A haladás előzmény-bejegyzése, ha lejött (a gyorsítótárba kerül). */
-  readonly trainings: HistoryCache['trainings']
 }
 
-export function studentsFrom(ctx: RefreshContext, catalogSources: LectureInfo[][], syllabi: readonly Syllabus[], progressOutcome: ProgressOutcome | undefined): StudentData {
-  const { settings, assigned, nowMs, errors } = ctx
+export function studentsFrom(
+  ctx: RefreshContext,
+  catalogSources: LectureInfo[][],
+  syllabi: readonly Syllabus[],
+  progressOutcome: ProgressOutcome | undefined,
+  lastTrainings: LastDownload<Training> | undefined,
+): StudentData {
+  const { settings, assigned, nowMs } = ctx
   let lastFlightAt: Record<string, string | null> = {}
   let apiLectures: Record<string, LectureInfo> = mergeCatalog(...catalogSources)
   let records: Record<string, TrainingRecord[]> = {}
   let studentFlights: Record<string, FlownActivity[]> | undefined
-  let trainingsEntry: HistoryCache['trainings']
   if (progressOutcome) {
     const outcome = progressOutcome
-    if (outcome.ok) {
-      trainingsEntry = outcome.value.entry
-      // A gyorsítótárban a korábbi növendékek elkönyvelései is lehetnek: csak a hozzárendeltek kellenek.
-      const assignedSet = new Set(assigned)
-      const trainings = outcome.value.entry.items.filter((t) => !t.student || assignedSet.has(t.student.id))
-      lastFlightAt = lastFlights(trainings, assigned)
-      apiLectures = mergeCatalog(lecturesFromTrainings(trainings), ...catalogSources)
-      records = trainingRecordsByStudent(trainings)
-      studentFlights = studentFlightsFrom(trainings, assigned, nowMs - 366 * DAY_MS)
-    } else errors.push(outcome.error)
+    const items = outcome.ok ? outcome.value.entry.items : lastDownloadInstead(ctx, outcome.error, lastTrainings)
+    // A gyorsítótárban a korábbi növendékek elkönyvelései is lehetnek: csak a hozzárendeltek kellenek.
+    const assignedSet = new Set(assigned)
+    const trainings = items.filter((t) => !t.student || assignedSet.has(t.student.id))
+    lastFlightAt = lastFlights(trainings, assigned)
+    apiLectures = mergeCatalog(lecturesFromTrainings(trainings), ...catalogSources)
+    records = trainingRecordsByStudent(trainings)
+    studentFlights = studentFlightsFrom(trainings, assigned, nowMs - 366 * DAY_MS)
   }
   // A feladatsorok feladatai a katalógusba; a briefing/debriefing az API-ból, ha ismert.
   const briefing = briefingLookup(Object.values(apiLectures), { briefing: settings.defaults.briefingMinutes, debriefing: settings.defaults.debriefingMinutes })
@@ -80,17 +117,15 @@ export function studentsFrom(ctx: RefreshContext, catalogSources: LectureInfo[][
     const chosen = settings.students.find((s) => s.userId === id)?.syllabusId
     progress[id] = resolveProgress(records[id] ?? [], apiLectures, lectures, syllabi, chosen)
   }
-  return { lectures, progress, records, lastFlightAt, studentFlights, trainings: trainingsEntry }
+  return { lectures, progress, records, lastFlightAt, studentFlights }
 }
 
 /** Az oktató saját repülései a limitekhez (block time; a szimulátor a beállítások szerint). */
-export function instructorFlightsFrom(ctx: RefreshContext, fleet: Directory['fleet'], flightsOutcome: FlightsOutcome): FlownActivity[] {
-  const { settings, errors } = ctx
+export function instructorFlightsFrom(ctx: RefreshContext, fleet: Directory['fleet'], flightsOutcome: FlightsOutcome, lastFlights: LastDownload<Flight> | undefined): FlownActivity[] {
+  const { settings } = ctx
   const simulatorIds = new Set(fleet.filter((a) => (settings.resources[a.id]?.kind ?? (a.aircraftClass === 'SIMULATOR' ? 'simulator' : 'aircraft')) === 'simulator').map((a) => a.id))
-  let instructorFlights: FlownActivity[] = []
-  if (flightsOutcome.ok) instructorFlights = flightsOutcome.value.items.map((f) => ({ start: f.offBlock, end: f.onBlock, simulator: f.aircraft ? simulatorIds.has(f.aircraft.id) : false }))
-  else errors.push(flightsOutcome.error)
-  return instructorFlights
+  const items = flightsOutcome.ok ? flightsOutcome.value.items : lastDownloadInstead(ctx, flightsOutcome.error, lastFlights)
+  return items.map((f) => ({ start: f.offBlock, end: f.onBlock, simulator: f.aircraft ? simulatorIds.has(f.aircraft.id) : false }))
 }
 
 export interface WeekWeather {

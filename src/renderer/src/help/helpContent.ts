@@ -616,6 +616,9 @@ export const HELP: readonly HelpChapter[] = [
             'Amit elfogadsz, azt te viszed át a FlightLoggerbe, majd jelölöd elvégzettnek.',
           ),
           info('A program a lehető legkevesebb módosítással javasol: egyszerre egy foglalás egy változtatását, nem a teljes hét átrendezését.'),
+          info(
+            'Ha a frissítés egy része nem jön le, a figyelmeztetések között látod. A növendékek haladása és a saját repüléseid helyett ilyenkor a legutóbbi sikeres letöltés számít (a figyelmeztetés megmondja, mikori); ha ilyen még nincs, a frissítés nem sikerül, és a korábbi adat marad – próbáld újra néhány perc múlva.',
+          ),
         ],
       },
       {

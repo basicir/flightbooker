@@ -177,8 +177,8 @@ A csapat 29 pontja és kilenc későbbi kérése 62 követelménnyé bomlott, az
 | ADT-01 | Az összes gép és foglalásaik beolvasása az API-ból. | Csapat | MVP |
 | ADT-02 | Az oktató és a növendékek foglalásainak és ráéréseinek beolvasása. | Csapat | MVP |
 | ADT-03 | A termek és foglalásaik beolvasása. | Csapat | MVP |
-| ADT-04 | A növendékek haladásának és következő feladatának beolvasása. | Csapat | MVP |
-| ADT-05 | Az oktató logbookjának beolvasása a limitekhez. | Csapat | MVP |
+| ADT-04 | A növendékek haladásának és következő feladatának beolvasása. Ha a letöltés hibás, a legutóbbi sikeres letöltés adatával számol, és a figyelmeztetés megmondja, mikoriból; ha ilyen nincs (vagy új növendék adata hiányzik belőle), a frissítés meghiúsul, és a korábbi adat marad (HJ-075, 2026-12-05). | Csapat | MVP |
+| ADT-05 | Az oktató logbookjának beolvasása a limitekhez. Ha a letöltés hibás, a legutóbbi sikeres letöltés adatával számol, és a figyelmeztetés megmondja, mikoriból; ha ilyen nincs, a frissítés meghiúsul, és a korábbi adat marad (HJ-074, 2026-12-05). | Csapat | MVP |
 | ADT-06 | Figyelmeztet, ha változik az elérhető gépek vagy termek listája. | Csapat | MVP |
 | ADT-07 | Az időjárás beolvasása az Open-Meteóból, a repülőtérre, útvonalas feladatnál az érintett repülőterekre is (SZB-19). | Csapat | MVP |
 | ADT-08 | Rögzítés előtt összeveti a tervet a FlightLogger friss állapotával: az importcsomag másolása előtt 15 percnél régebbi adatnál előbb frissít (a régi adattal is másolható, ha a frissítés nem lehetséges). | Új | MVP |

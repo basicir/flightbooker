@@ -158,6 +158,8 @@ export function startParts(ctx: RefreshContext, viewerId: string) {
     /** A korábbi foglalások ablaka (a hét foglalásaihoz fűzéskor szűr). */
     pastFromMs,
     pastToMs,
+    /** A saját repülések ablakának eleje (egy év; a legutóbbi letöltés pótlásánál is ez szűr, HJ-074). */
+    flightsFromMs,
   }
 }
 

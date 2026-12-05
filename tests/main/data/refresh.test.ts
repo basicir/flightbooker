@@ -38,9 +38,9 @@ describe('élő adatfrissítés szintetikus szerverrel (ADT-01–07)', () => {
   })
 
   it('egy rész hibája nem állítja meg a többit', async () => {
-    const client = new FlightLoggerClient({ apiKey: SYNTHETIC.apiKey, fetch: server(['Classes', 'Flights']) })
+    const client = new FlightLoggerClient({ apiKey: SYNTHETIC.apiKey, fetch: server(['Classes', 'TrainingLectures']) })
     const bundle = await refreshLive({ client, fetchForecast: forecast, now: syntheticNow() }, settings, '2026-11-16')
-    expect(bundle.errors.map((e) => e.split(':')[0])).toEqual(['Osztályok', 'Repülések'])
+    expect(bundle.errors.map((e) => e.split(':')[0])).toEqual(['Osztályok', 'Feladatlista'])
     expect(bundle.snapshot.bookings.length).toBeGreaterThan(0)
     expect(bundle.snapshot.fleet).toHaveLength(3)
   })
@@ -49,6 +49,9 @@ describe('élő adatfrissítés szintetikus szerverrel (ADT-01–07)', () => {
     for (const [failing, label] of [
       ['Aircraft', 'Gépek'],
       ['Bookings', 'Foglalások'],
+      // Előzmény-gyorsítótár nélkül a haladás és a saját repülések hibája is (HJ-074, HJ-075).
+      ['Trainings', 'Haladás'],
+      ['Flights', 'Repülések'],
     ] as const) {
       const client = new FlightLoggerClient({ apiKey: SYNTHETIC.apiKey, fetch: server([failing]) })
       await expect(refreshLive({ client, fetchForecast: forecast, now: syntheticNow() }, settings, '2026-11-16')).rejects.toThrow(new RegExp(`^${label}: `))
@@ -127,11 +130,12 @@ describe('élő adatfrissítés szintetikus szerverrel (ADT-01–07)', () => {
 
   describe('gyorsítás minőségvesztés nélkül', () => {
     const day = 86_400_000
-    const recordingServer = () => {
+    const recordingServer = (failing: readonly string[] = []) => {
       const calls: Array<{ op: string; variables: Record<string, unknown> }> = []
       const fetch = createAllowedFetch(async (_url, init) => {
         const body = JSON.parse(init.body as string) as { operationName: string; variables: Record<string, unknown> }
         calls.push({ op: body.operationName, variables: body.variables ?? {} })
+        if (failing.includes(body.operationName)) return new Response(JSON.stringify({ errors: [{ message: 'szintetikus hiba' }] }))
         return new Response(JSON.stringify({ data: respond(body.operationName, body.variables ?? {}) }))
       })
       return { calls, client: new FlightLoggerClient({ apiKey: SYNTHETIC.apiKey, fetch }) }
@@ -221,6 +225,50 @@ describe('élő adatfrissítés szintetikus szerverrel (ADT-01–07)', () => {
         expect(b.snapshot.studentFlights).toEqual(a.snapshot.studentFlights)
         expect(b.snapshot.instructorFlights).toEqual(a.snapshot.instructorFlights)
         expect(b.progress).toEqual(a.progress)
+      })
+
+      describe('a haladás és a saját repülések hibája (HJ-074, HJ-075)', () => {
+        const hour = 3_600_000
+        // A legutóbbi sikeres letöltés: a szintetikus „most” (2026-11-10 12:00 UTC) budapesti ideje.
+        const note = (label: string, op: string) =>
+          `${label}: A FlightLogger hibát adott a(z) ${op} lekérdezésre: szintetikus hiba – a tervezés a legutóbbi sikeres letöltés (2026-11-10 13:00) adatával számol.`
+
+        it('a legutóbbi sikeres letöltés pótol, a hibalista megmondja, melyik időpontból; a gyorsítótár nem frissül belőle', async () => {
+          const historyCache = historyStore()
+          const now = syntheticNow()
+          const a = await refreshLive({ client: recordingServer().client, fetchForecast: forecast, now, historyCache }, settings, '2026-11-16')
+          const saved = historyCache.value
+          const b = await refreshLive({ client: recordingServer(['Trainings', 'Flights']).client, fetchForecast: forecast, now: new Date(now.getTime() + hour), historyCache }, settings, '2026-11-16')
+          expect(b.errors).toEqual([note('Haladás', 'Trainings'), note('Repülések', 'Flights')])
+          expect(b.snapshot.instructorFlights).toEqual(a.snapshot.instructorFlights)
+          expect(b.snapshot.instructorFlights.length).toBeGreaterThan(0)
+          expect(b.snapshot.lastFlightAt).toEqual(a.snapshot.lastFlightAt)
+          expect(b.snapshot.studentFlights).toEqual(a.snapshot.studentFlights)
+          expect(b.trainingRecords).toEqual(a.trainingRecords)
+          expect(b.progress).toEqual(a.progress)
+          // A pótolt adat nem kerül vissza frissként: a következő frissítés a régi letöltés óta kérdez.
+          expect(historyCache.value?.trainings).toEqual(saved?.trainings)
+          expect(historyCache.value?.flights).toEqual(saved?.flights)
+        })
+
+        it('a régebbi (már nem friss) letöltés is pótol; az egy évnél régebbi repülés kimarad', async () => {
+          const now = syntheticNow()
+          const old = new Date(now.getTime() - 30 * day).toISOString()
+          const flight = (id: string, daysAgo: number) => ({ id, offBlock: new Date(now.getTime() - daysAgo * day).toISOString(), onBlock: new Date(now.getTime() - daysAgo * day + hour).toISOString(), flightType: 'DUAL', ftSeconds: 3600, aircraft: { id: 'a1' } })
+          const historyCache = historyStore({ flights: { fullAt: old, fetchedAt: old, items: [flight('f-uj', 40), flight('f-regi', 400)] } })
+          const bundle = await refreshLive({ client: recordingServer(['Flights']).client, fetchForecast: forecast, now, historyCache }, settings, '2026-11-16')
+          // Október 11-én még nyári idő van (UTC+2).
+          expect(bundle.errors).toEqual([expect.stringContaining('a legutóbbi sikeres letöltés (2026-10-11 14:00) adatával számol.')])
+          expect(bundle.snapshot.instructorFlights.map((f) => f.start)).toEqual([flight('f-uj', 40).offBlock])
+        })
+
+        it('ha a gyorsítótár haladása nem fedi le az új növendéket, a haladás hibája végzetes', async () => {
+          const historyCache = historyStore()
+          const now = syntheticNow()
+          await refreshLive({ client: recordingServer().client, fetchForecast: forecast, now, historyCache }, settings, '2026-11-16')
+          const more = { ...settings, students: [...settings.students, { userId: 'u-uj', allowedResources: [] }] }
+          await expect(refreshLive({ client: recordingServer(['Trainings']).client, fetchForecast: forecast, now, historyCache }, more, '2026-11-16')).rejects.toThrow(/^Haladás: /)
+        })
       })
 
       it('új növendéknél a haladást teljesen újratölti', async () => {
