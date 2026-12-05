@@ -35,7 +35,7 @@ export function resolveFixedConflicts(env: PlanEnv, state: PlanState): void {
       // A döntésig az ajánlott igény áll a helyén, a másik foglalatlan (HJ-034).
       const moved = keepB ? a : b
       blockedFromLoop.add(moved.id)
-      markUnplaced(state, { requestId: moved.id, reason: 'Fix időpontja ütközik egy másik fix időponttal.' })
+      markUnplaced(state, { requestId: moved.id, reason: 'Fix időpontja ütközik egy másik fix időponttal.' }, id)
       const prosA = ea && eb && a.kind === b.kind ? differences(ea, eb, criteriaFor(a.kind, ctx.replanning), input.settings.weights) : { pros: [], cons: [] }
       const prosB = ea && eb && a.kind === b.kind ? differences(eb, ea, criteriaFor(b.kind, ctx.replanning), input.settings.weights) : { pros: [], cons: [] }
       dilemmas.push({

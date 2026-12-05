@@ -1,6 +1,6 @@
 import type { Settings } from '../../../../src/core/config/schema'
 import { createPlanEnv, type PlanEnv } from '../../../../src/core/engine/pipeline/env'
-import { checkStage, invariantViolations, type PlanStage } from '../../../../src/core/engine/pipeline/invariants'
+import { invariantViolations, type PlanStage } from '../../../../src/core/engine/pipeline/invariants'
 import { applyDecisions, placeAcceptedLater } from '../../../../src/core/engine/pipeline/stages/decisions'
 import { resolveFixedConflicts } from '../../../../src/core/engine/pipeline/stages/fixedTimes'
 import { placeRecorded } from '../../../../src/core/engine/pipeline/stages/recorded'
@@ -8,6 +8,7 @@ import { applyStandbyDecisions, offerStandbys } from '../../../../src/core/engin
 import { applyTeamDecisions } from '../../../../src/core/engine/pipeline/stages/teamDecisions'
 import { placeByTiers } from '../../../../src/core/engine/pipeline/stages/tiers'
 import { createPlanState, type PlanState } from '../../../../src/core/engine/pipeline/state'
+import { endStage } from '../../../../src/core/engine/pipeline/trace'
 import type { PlanInput } from '../../../../src/core/engine/plan'
 import type { Slot } from '../../../../src/core/model/planning'
 import { baseSettings, baseSnapshot } from '../../../fixtures/syntheticWeek'
@@ -47,12 +48,12 @@ const STAGES: ReadonlyArray<readonly [Exclude<PlanStage, 'final'>, (env: PlanEnv
   ],
 ]
 
-/** A megadott szakasz előtti szakaszok, mindegyik után az invariánsok ellenőrzésével; `final`: mind. */
+/** A megadott szakasz előtti szakaszok, mindegyik végén (`endStage`) a lépésnapló és az invariánsok; `final`: mind. */
 export function before({ env, state }: Run, stage: PlanStage): void {
   for (const [name, run] of STAGES) {
     if (name === stage) return
     run(env, state)
-    checkStage(name, env, state)
+    endStage(name, env, state)
   }
 }
 

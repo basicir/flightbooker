@@ -28,9 +28,9 @@ export function applyDecisions(env: PlanEnv, state: PlanState): void {
             ctx.release(request.id)
             acceptedLater.splice(later, 1)
           } else ctx.unplace(request.id)
-          withdraw(state, request.id)
+          withdraw(state, request.id, index)
         }
-        defer(state, request.id)
+        defer(state, request.id, index)
         return
       }
       case 'comment':
@@ -87,7 +87,7 @@ export function applyDecisions(env: PlanEnv, state: PlanState): void {
           // limitekbe (HJ-012).
           ctx.reserve({ request, times, standby: false }, { counted: true, ...(d.acceptedLimits ? { acceptedLimits: d.acceptedLimits } : {}) })
           acceptedLater.push({ index, decision: d, request })
-          holdAccepted(state, e)
+          holdAccepted(state, e, index)
           if (ownRunUp) provisional.set(request.id, { index, accepted: true, runUp: true, budget: false })
           return
         }
@@ -98,7 +98,7 @@ export function applyDecisions(env: PlanEnv, state: PlanState): void {
           issues.push({ decisionIndex: index, message: `${req(request.id)}: a választott hely már nem szabad (${[...new Set(why)].join('; ')}). A döntés megdőlt, az igény újra sorra kerül.` })
           return
         }
-        commit(env, state, e, d.auto ? 'autoResolved' : 'instructor', false)
+        commit(env, state, e, d.auto ? 'autoResolved' : 'instructor', false, undefined, { decision: index })
         const budget = e.provisionalReserve !== undefined
         if (ownRunUp || budget) provisional.set(request.id, { index, accepted: false, runUp: ownRunUp, budget })
         if (d.comment) comments.set(request.id, d.comment)
@@ -115,10 +115,10 @@ export function applyDecisions(env: PlanEnv, state: PlanState): void {
 export function placeAcceptedLater(env: PlanEnv, state: PlanState): void {
   const { ctx } = env
   const { comments, acceptedLater } = state
-  for (const { decision, request } of acceptedLater) {
+  for (const { index, decision, request } of acceptedLater) {
     ctx.release(request.id)
     const e = ctx.evaluate(request, ctx.withRunUp(request, ctx.timesOfDecision(request, decision.slot)), 'forced')!
-    commit(env, state, e, decision.auto ? 'autoResolved' : 'instructor', false)
+    commit(env, state, e, decision.auto ? 'autoResolved' : 'instructor', false, undefined, { decision: index })
     if (decision.comment) comments.set(request.id, decision.comment)
   }
 }

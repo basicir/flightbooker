@@ -4,8 +4,8 @@ import type { Snapshot } from '../model/snapshot'
 import type { PlannedChange, RecordedEntry } from './bookingLink'
 import type { PlanOptions } from './context'
 import { createPlanEnv } from './pipeline/env'
-import { checkStage } from './pipeline/invariants'
 import { createPlanState } from './pipeline/state'
+import { endStage } from './pipeline/trace'
 // A tervezési futás szakaszai, a futás sorrendjében (refaktor-terv 3.3).
 import { placeRecorded } from './pipeline/stages/recorded'
 import { applyDecisions, placeAcceptedLater } from './pipeline/stages/decisions'
@@ -80,38 +80,39 @@ type PlanRun = { readonly kind: 'done'; readonly result: PlanResult } | { readon
 
 function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // A futás környezete (FlightLogger-párosítás, kontextus, igények, csapatok) és menet közbeni állapota (3.1). A
-  // szakaszok utáni `checkStage` csak figyelő mellett ellenőriz (invariants.ts, 3.4), különben nem csinál semmit.
+  // szakaszok utáni `endStage` a lépésnapló bejegyzéseit a szakaszhoz köti (trace.ts, 3.6), és csak figyelő mellett
+  // ellenőriz (invariants.ts, 3.4); a futás eredményére egyik sem hat.
   const env = createPlanEnv(input, firm)
   const state = createPlanState()
 
   // 0. A FlightLoggerben már meglévő igények (H02, 9.6)
   placeRecorded(env, state)
-  checkStage('recorded', env, state)
+  endStage('recorded', env, state)
 
   // 1. Oktatói döntések (TRV-06, TRV-12)
   applyDecisions(env, state)
-  checkStage('decisions', env, state)
+  endStage('decisions', env, state)
 
   // 1b. Csapatdöntések (KBR-07)
   applyTeamDecisions(env, state)
-  checkStage('teamDecisions', env, state)
+  endStage('teamDecisions', env, state)
 
   // 2. Fix időpontok ütközése (9.1)
   resolveFixedConflicts(env, state)
-  checkStage('fixedTimes', env, state)
+  endStage('fixedTimes', env, state)
 
   // 2b–3. Elsőbbségi rétegek (ELS-02): csapatok, mohó elhelyezés, helyi javítás, ismétlő kör
   placeByTiers(env, state)
-  checkStage('tiers', env, state)
+  endStage('tiers', env, state)
 
   // 3b. A vállalt figyelmeztetéses döntések (LIM-02, 8.4)
   placeAcceptedLater(env, state)
-  checkStage('acceptedLater', env, state)
+  endStage('acceptedLater', env, state)
 
   // 4. Standby elmélet bizonytalan napra (SZB-15, E16): előbb a döntések, aztán az ajánlások
   applyStandbyDecisions(env, state)
   offerStandbys(env, state)
-  checkStage('standby', env, state)
+  endStage('standby', env, state)
 
   // 5. Javaslatok: a végleges terv szerinti értékelésekkel. Az ideiglenes ellenőrzéssel megállt döntés, ha a végleges
   // terv mellett sem tiszta, szigorúan újra (HJ-008, HJ-055).
@@ -123,8 +124,9 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // Általános figyelmeztetések (NOV-08, ERF-05, A6, A10, ERF-04, KBR-05)
   const warnings = planWarnings(env, proposals)
 
-  // A futás végén minden igénynek pontosan egy helye van (3.4; csak a tesztekben és a DEV-ben ellenőrizve).
-  checkStage('final', env, state)
+  // A futás végén minden igénynek pontosan egy helye van (3.4; csak a tesztekben és a DEV-ben ellenőrizve), és a
+  // figyelő megkapja a lépésnaplót (3.6).
+  endStage('final', env, state)
 
   return { kind: 'done', result: assemble(env, state, proposals, warnings, completedMoves) }
 }

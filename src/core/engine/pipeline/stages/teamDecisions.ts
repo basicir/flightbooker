@@ -35,7 +35,7 @@ export function applyTeamDecisions(env: PlanEnv, state: PlanState): void {
       })
       continue
     }
-    keepTeam(state, team, layout, v.evaluations, latest.decision.auto ? 'autoResolved' : 'instructor')
+    keepTeam(state, team, layout, v.evaluations, latest.decision.auto ? 'autoResolved' : 'instructor', latest.index)
     for (const { decision } of list) if (decision.comment) comments.set(decision.requestId, decision.comment)
   }
 }

@@ -12,6 +12,7 @@ import type { PlanState } from './state'
  * - A `recordedIds` pontosan a zárolt és a FlightLoggerben rögzített igények halmaza.
  * - Az elhelyezett igények és a tervezési kontextus elhelyezései (standby nélkül) egyeznek: minden elhelyezett igény
  *   pontosan egyszer van a kontextusban, kivéve a vállalt figyelmeztetéses döntést, amíg csak le van foglalva (3b).
+ * - A lépésnapló (3.6) visszajátszva pontosan a jelenlegi helyeket adja: minden helyváltozás benne van.
  */
 
 /** A futás szakaszai, amelyek után az ellenőrzés fut; a `final` a javaslatok után, az eredmény előtt. */
@@ -31,11 +32,13 @@ export type InvariantRule =
   | 'recordedMismatch'
   /** Az elhelyezett igény és a kontextus elhelyezése eltér. */
   | 'contextMismatch'
+  /** A lépésnapló visszajátszva más helyet ad, mint az állapot (egy helyváltozás kimaradt belőle). */
+  | 'traceMismatch'
 
 export interface InvariantViolation {
   readonly rule: InvariantRule
   readonly requestId: string
-  /** Az igény helyei (a `twoPlaces` és a `contextMismatch` magyarázatához). */
+  /** Az igény helyei (a `twoPlaces`, a `contextMismatch` és a `traceMismatch` magyarázatához). */
   readonly places: readonly RequestPlace[]
 }
 
@@ -51,6 +54,52 @@ function placesOf(state: PlanState): Map<string, RequestPlace[]> {
   for (const r of state.recordedInFlightLogger) add(r.requestId, 'inFlightLogger')
   for (const id of state.deferred) add(id, 'deferred')
   for (const u of state.unplaced) add(u.requestId, 'unplaced')
+  return out
+}
+
+/** Az igények helyei a lépésnapló visszajátszásával (3.6), a helyek műveleteinek szabályai szerint. */
+function placesFromTrace(state: PlanState): Map<string, RequestPlace[]> {
+  const out = new Map<string, RequestPlace[]>()
+  for (const t of state.trace) {
+    const list = out.get(t.requestId) ?? []
+    out.set(t.requestId, list)
+    // Az elhelyezettek egy azonosítónként egyszer szereplő gyűjtemény: az újabb elhelyezés felülírja a korábbit.
+    const at = list.findIndex((p) => p === 'placed' || p === 'locked')
+    const setPlaced = (place: 'placed' | 'locked'): void => {
+      if (at >= 0) list.splice(at, 1, place)
+      else list.push(place)
+    }
+    switch (t.event) {
+      case 'placed':
+      case 'team':
+      case 'held':
+        setPlaced('placed')
+        break
+      case 'locked':
+        setPlaced('locked')
+        break
+      case 'moved':
+        if (at < 0) list.push('placed')
+        break
+      case 'withdrawn':
+        if (at >= 0) list.splice(at, 1)
+        break
+      case 'deferred':
+        if (!list.includes('deferred')) list.push('deferred')
+        break
+      case 'inFlightLogger':
+        list.push('inFlightLogger')
+        break
+      case 'unplaced':
+        list.push('unplaced')
+        break
+      case 'retried': {
+        const u = list.indexOf('unplaced')
+        if (u >= 0) list.splice(u, 1)
+        break
+      }
+    }
+  }
   return out
 }
 
@@ -76,6 +125,12 @@ export function invariantViolations(env: PlanEnv, state: PlanState, final: boole
     const count = inContext.get(id) ?? 0
     const ok = state.placed.has(id) ? count === 1 || (count === 0 && held.has(id)) : false
     if (!ok) violations.push({ rule: 'contextMismatch', requestId: id, places: places.get(id) ?? [] })
+  }
+
+  const replayed = placesFromTrace(state)
+  const key = (list: readonly RequestPlace[] | undefined): string => [...(list ?? [])].sort().join(',')
+  for (const id of new Set([...places.keys(), ...replayed.keys()])) {
+    if (key(places.get(id)) !== key(replayed.get(id))) violations.push({ rule: 'traceMismatch', requestId: id, places: places.get(id) ?? [] })
   }
   return violations
 }

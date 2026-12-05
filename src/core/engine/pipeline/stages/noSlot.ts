@@ -22,7 +22,7 @@ export function noCleanSlot(env: PlanEnv, state: PlanState, id: string, warningL
       requestId: id,
       reason: `Szabad hely nincs, csak figyelmeztetéssel fér be (${slotLabel(env, warn.times, request)}${warn.times.resourceId ? `, ${callSign(env, warn.times.resourceId)}` : ''}): ${reasons.join('; ') || 'figyelmeztetés'}.`,
       suggestion: ctx.slotOf(warn.times, request),
-    })
+    }, dId)
     dilemmas.push({
       id: dId,
       type: 'warningSlot',
@@ -92,7 +92,7 @@ export function noCleanSlot(env: PlanEnv, state: PlanState, id: string, warningL
         { kind: 'assign', requestId: id, slot: ctx.slotOf(closest.times, request), acceptWarnings: true, acceptedLimits: [] },
       )
     : undefined
-  markUnplaced(state, { requestId: id, reason: why, ...(closest ? { suggestion: ctx.slotOf(closest.times, request) } : {}) })
+  markUnplaced(state, { requestId: id, reason: why, ...(closest ? { suggestion: ctx.slotOf(closest.times, request) } : {}) }, dId)
   dilemmas.push({
     id: dId,
     type: 'noSlot',

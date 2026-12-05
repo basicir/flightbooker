@@ -66,7 +66,7 @@ function teamDilemma(env: PlanEnv, state: PlanState, team: ActiveTeam, candidate
   const why = warn
     ? `Együtt csak figyelmeztetéssel fér be (${where}): ${reasons.join('; ') || 'figyelmeztetés'}.`
     : 'Egyik napon sem fér el együtt: a közös briefing, az egymás utáni repülések és a közös debriefing nem fér a munkaidőbe, vagy valamelyik tag minden időpontban akadályba ütközik.'
-  for (const id of ids) markUnplaced(state, { requestId: id, reason: `A közös briefing csapat a héten nem fér be együtt. ${why}` })
+  for (const id of ids) markUnplaced(state, { requestId: id, reason: `A közös briefing csapat a héten nem fér be együtt. ${why}` }, dId)
   const each = (make: (id: string) => Decision): { decision: Decision; also: Decision[] } => ({ decision: make(ids[0]!), also: ids.slice(1).map(make) })
   const options: DilemmaOption[] = []
   if (warn) {

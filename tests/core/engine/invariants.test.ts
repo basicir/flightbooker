@@ -3,6 +3,7 @@ import type { Evaluation } from '../../../src/core/engine/context'
 import { createPlanEnv } from '../../../src/core/engine/pipeline/env'
 import { checkStage, invariantViolations, observeInvariants, type InvariantObserver, type InvariantViolation } from '../../../src/core/engine/pipeline/invariants'
 import { clearUnplaced, createPlanState, defer, holdAccepted, markUnplaced, recordInFlightLogger, withdraw, type PlanState } from '../../../src/core/engine/pipeline/state'
+import type { TraceEntry } from '../../../src/core/engine/pipeline/trace'
 import type { BookingRequest } from '../../../src/core/model/planning'
 import { at, baseSettings, baseSnapshot, DAYS, flight, theory } from '../../fixtures/syntheticWeek'
 
@@ -13,9 +14,10 @@ import { at, baseSettings, baseSnapshot, DAYS, flight, theory } from '../../fixt
 
 const requests: BookingRequest[] = [flight('a', 'n1'), flight('b', 'n2'), theory('c', ['n1', 'n2'])]
 const env = () => createPlanEnv({ snapshot: baseSnapshot(), settings: baseSettings(), requests, decisions: [] }, new Set())
-/** Kontextus nélküli kiértékelés: a helyek műveleteinek csak az igény kell. */
-const evaluation = (id: string): Evaluation => ({ request: requests.find((r) => r.id === id)! }) as Evaluation
 const slot = { start: at(DAYS[1]!, '09:00'), end: at(DAYS[1]!, '11:00') }
+/** Kontextus nélküli kiértékelés: a helyek műveleteinek csak az igény és (a lépésnaplóhoz) az ideje kell. */
+const evaluation = (id: string): Evaluation =>
+  ({ request: requests.find((r) => r.id === id)!, times: { startMs: Date.parse(slot.start), endMs: Date.parse(slot.end), flightStartMs: Date.parse(slot.start), flightEndMs: Date.parse(slot.end), resourceId: 'p1', classroomId: undefined } }) as Evaluation
 const rules = (v: readonly InvariantViolation[]): string[] => v.map((x) => `${x.rule} ${x.requestId}${x.places.length ? ` ${x.places.join('+')}` : ''}`)
 
 /** Minden igénynek egy helye van, kontextus nélkül: halasztott, el nem helyezett, FlightLoggerben rögzített. */
@@ -59,13 +61,23 @@ describe('a futás invariánsai (3.4)', () => {
   it('az elhelyezett igény a kontextusban sincs (és nem vállalt, csak lefoglalt döntés): sértés', () => {
     const e = env()
     const state = createPlanState()
-    holdAccepted(state, evaluation('a'))
+    holdAccepted(state, evaluation('a'), 0)
     expect(rules(invariantViolations(e, state, false))).toEqual(['contextMismatch a placed'])
     // A vállalt figyelmeztetéses döntés a 3b. lépésig csak le van foglalva: ez rendben van.
     state.acceptedLater.push({ index: 0, decision: { kind: 'assign', requestId: 'a', slot, acceptWarnings: true }, request: requests[0]! })
     expect(invariantViolations(e, state, false)).toEqual([])
     withdraw(state, 'a')
     expect(invariantViolations(e, state, false)).toEqual([])
+  })
+
+  it('a lépésnaplóból kimaradt vagy oda tévesen került helyváltozás: sértés (3.6)', () => {
+    const e = env()
+    const state = createPlanState()
+    everyoneSomewhere(state)
+    const trace = state.trace as TraceEntry[]
+    trace.pop()
+    trace.push({ event: 'deferred', requestId: 'b' })
+    expect(rules(invariantViolations(e, state, false))).toEqual(['traceMismatch c inFlightLogger', 'traceMismatch b unplaced'])
   })
 
   it('az ismétlő kör kivezeti az el nem helyezettek közül', () => {

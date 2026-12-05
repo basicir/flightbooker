@@ -1,8 +1,10 @@
 import type { BookedInFlightLogger, BookingRequest, Decision, DecisionIssue, Dilemma, Proposal, UnplacedRequest } from '../../model/planning'
+import { toMs } from '../../time/zoned'
 import type { Evaluation, Times } from '../context'
 import type { ActiveTeam, TeamLayout } from '../teams'
 import type { PlanEnv } from './env'
 import { keepFor } from './helpers'
+import type { TraceEntry, TracePlace } from './trace'
 
 /** Egy elhelyezett igény a futás közben. */
 export interface Placed {
@@ -24,7 +26,8 @@ type StandbyDecision = Extract<Decision, { kind: 'standby' }>
  *
  * Az igény helye (3.4) – elhelyezett (`placed`), zárolt (`placed`, `recorded`), FlightLoggerben rögzített
  * (`recordedInFlightLogger`), halasztott (`deferred`) vagy el nem helyezett (`unplaced`) – csak olvasható
- * nézet: írni csak a lenti műveletekkel lehet, így a helyek és a `recordedIds` együtt mozognak.
+ * nézet: írni csak a lenti műveletekkel lehet, így a helyek és a `recordedIds` együtt mozognak. Minden helyváltozás a
+ * lépésnaplóba (`trace`, 3.6) is bekerül.
  */
 export interface PlanState {
   /** Az elhelyezett igények (a standby döntéseké a `standbys`-ban). */
@@ -60,6 +63,8 @@ export interface PlanState {
   /** Igényenként a vizsgált kezdések és erőforrások (a mohó kör gyorsítótára). */
   readonly anchorCache: Map<string, number[]>
   readonly resourceCache: Map<string, Array<{ resourceId?: string; classroomId?: string }>>
+  /** A lépésnapló (3.6): az igények helyének változásai sorban; a szakasz nevét a szakasz végén kapják meg. */
+  readonly trace: readonly TraceEntry[]
 }
 
 /** Az igények helyeinek írható alakja: csak az itteni műveletek látják. */
@@ -69,9 +74,14 @@ interface Places {
   readonly unplaced: UnplacedRequest[]
   readonly recordedInFlightLogger: BookedInFlightLogger[]
   readonly recordedIds: Set<string>
+  readonly trace: TraceEntry[]
 }
 
 const places = (state: PlanState): Places => state as unknown as Places
+const placeOf = (t: Times): TracePlace => ({ startMs: t.startMs, resourceId: t.resourceId, classroomId: t.classroomId })
+const note = (state: PlanState, entry: TraceEntry): void => {
+  places(state).trace.push(entry)
+}
 
 export function createPlanState(): PlanState {
   const state: PlanState & Places = {
@@ -94,63 +104,87 @@ export function createPlanState(): PlanState {
     standbys: [],
     anchorCache: new Map(),
     resourceCache: new Map(),
+    trace: [],
   }
   return state
 }
 
 // ---------- Az igények helyének műveletei (3.4) ----------
 
-/** Az igény a helyére kerül: a kontextusban is, és az elhelyezettek közé. */
-export function commit(env: PlanEnv, state: PlanState, e: Evaluation, decidedBy: Proposal['decidedBy'], standby: boolean, dilemmaId?: string, extra: { recorded?: boolean } = {}): void {
+/**
+ * Az igény a helyére kerül: a kontextusban is, és az elhelyezettek közé. `extra.decision`: az oktatói döntés sorszáma
+ * (csak a lépésnaplóhoz).
+ */
+export function commit(env: PlanEnv, state: PlanState, e: Evaluation, decidedBy: Proposal['decidedBy'], standby: boolean, dilemmaId?: string, extra: { recorded?: boolean; decision?: number } = {}): void {
   env.ctx.place({ request: e.request, times: e.times, standby, keep: keepFor(e.request, decidedBy) })
   places(state).placed.set(e.request.id, { evaluation: e, decidedBy, standby, ...(dilemmaId ? { dilemmaId } : {}), ...(extra.recorded ? { recorded: true } : {}) })
+  note(state, {
+    event: extra.recorded ? 'locked' : 'placed',
+    requestId: e.request.id,
+    by: decidedBy,
+    ...(extra.decision !== undefined ? { decision: extra.decision } : {}),
+    ...(dilemmaId ? { dilemmaId } : {}),
+    place: placeOf(e.times),
+  })
 }
 
 /** A csapat tagjai a közös elrendezés szerinti helyükre kerülnek (KBR-07, KBR-09); a kontextusban már ott vannak. */
-export function keepTeam(state: PlanState, team: ActiveTeam, layout: TeamLayout, evaluations: readonly Evaluation[], decidedBy: Proposal['decidedBy']): void {
+export function keepTeam(state: PlanState, team: ActiveTeam, layout: TeamLayout, evaluations: readonly Evaluation[], decidedBy: Proposal['decidedBy'], decision?: number): void {
   team.members.forEach((m, i) => places(state).placed.set(m.id, { evaluation: evaluations[i]!, decidedBy, standby: false }))
   state.teamLayouts.set(team.id, layout)
+  team.members.forEach((m, i) =>
+    note(state, { event: 'team', requestId: m.id, by: decidedBy, ...(decision !== undefined ? { decision } : {}), teamId: team.id, place: placeOf(evaluations[i]!.times) }),
+  )
 }
 
 /**
  * A vállalt figyelmeztetéses döntés (LIM-02, 8.4) már a tervhez tartozik, de a kontextusban csak le van foglalva:
  * a mohó kör után kerül a helyére (`placeAcceptedLater`).
  */
-export function holdAccepted(state: PlanState, e: Evaluation): void {
+export function holdAccepted(state: PlanState, e: Evaluation, decision: number): void {
   places(state).placed.set(e.request.id, { evaluation: e, decidedBy: 'instructor', standby: false })
+  note(state, { event: 'held', requestId: e.request.id, by: 'instructor', decision, place: placeOf(e.times) })
 }
 
 /** Az elhelyezett igény jobb helyre került (helyi javítás); a kontextusban már ott van. */
 export function movePlaced(state: PlanState, id: string, placed: Placed): void {
   places(state).placed.set(id, placed)
+  note(state, { event: 'moved', requestId: id, by: placed.decidedBy, place: placeOf(placed.evaluation.times) })
 }
 
 /** Az igény kikerül az elhelyezettek közül (a későbbi halasztás, H17); a kontextusból a hívó veszi ki. */
-export function withdraw(state: PlanState, id: string): void {
+export function withdraw(state: PlanState, id: string, decision?: number): void {
   places(state).placed.delete(id)
+  note(state, { event: 'withdrawn', requestId: id, ...(decision !== undefined ? { decision } : {}) })
 }
 
-/** Halasztás a következő hétre. */
-export function defer(state: PlanState, id: string): void {
+/** Halasztás a következő hétre (a döntés sorszámával). */
+export function defer(state: PlanState, id: string, decision?: number): void {
   places(state).deferred.add(id)
+  note(state, { event: 'deferred', requestId: id, ...(decision !== undefined ? { decision } : {}) })
 }
 
-/** Az igény a héten nem került helyre (az okkal, és ha van, a legközelebbi hellyel). */
-export function markUnplaced(state: PlanState, entry: UnplacedRequest): void {
+/** Az igény a héten nem került helyre (az okkal, és ha van, a legközelebbi hellyel); `dilemmaId`: a dilemmája. */
+export function markUnplaced(state: PlanState, entry: UnplacedRequest, dilemmaId?: string): void {
   places(state).unplaced.push(entry)
+  note(state, { event: 'unplaced', requestId: entry.requestId, ...(dilemmaId ? { dilemmaId } : {}) })
 }
 
 /** Az ismétlő körben mégis helyet kapott igény kikerül az el nem helyezettek közül (A1). */
 export function clearUnplaced(state: PlanState, id: string): void {
   const unplaced = places(state).unplaced
   const u = unplaced.findIndex((x) => x.requestId === id)
-  if (u >= 0) unplaced.splice(u, 1)
+  if (u < 0) return
+  unplaced.splice(u, 1)
+  note(state, { event: 'retried', requestId: id })
 }
 
 /** A FlightLoggerben már meglévő foglalás (9.6): a motor nem tervezi újra, a foglalás foglalja a helyét. */
 export function recordInFlightLogger(state: PlanState, entry: BookedInFlightLogger): void {
   places(state).recordedIds.add(entry.requestId)
   places(state).recordedInFlightLogger.push(entry)
+  const { slot } = entry
+  note(state, { event: 'inFlightLogger', requestId: entry.requestId, bookingId: entry.bookingId, place: { startMs: toMs(slot.start), resourceId: slot.resourceId, classroomId: slot.classroomId } })
 }
 
 /** A rögzített, de a FlightLoggerben még nem látható igény helye le van zárva (H02, 9.6). */
