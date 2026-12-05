@@ -1,20 +1,16 @@
-import type { PlanInput } from '@core/engine/plan'
 import { flBookingMode } from '@core/config/schema'
 import { openImportEntries } from '@core/flImport/importBookings'
-import { sameDecisions } from '@core/draft/decisionList'
 import { changesInput, exportedInput, lockedCarriedIds, mondayOf, normalizeChanges, recordedInput, syncDeferred, type WeekPlan } from '@core/draft/weekPlan'
 import type { WeekWatch } from '@core/engine/weekWatch'
-import type { Decision, DecisionIssue, PlanResult } from '@core/model/planning'
+import type { PlanResult } from '@core/model/planning'
 import { routeAirports } from '@core/route/timing'
 import { addDays, toIso } from '@core/time/zoned'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api } from './bridge'
 import { buildPlanInput, hasWatchable, prepareRequests } from './planInput'
 import { createImportRefresher } from './importRefresh'
-import { createPlanner, type Planner } from './planner'
-import type { OpeningsList } from './openingsSession'
 import { progressMap } from './progress'
-import { DEFAULT_TZ, todayIn, useNow } from './state/clock'
+import { DEFAULT_TZ, todayIn } from './state/clock'
 import { AppContext } from './state/context'
 import {
   EMPTY_ROUTE_WEATHER,
@@ -23,16 +19,17 @@ import {
   WATCH_REFRESH_MS,
   missingRouteAirports,
   pickSideWatch,
-  restoreDismissedStudents,
   routeWeatherFailed,
   routeWeatherLoaded,
   watchable,
   type KeyedRouteWeather,
 } from './state/helpers'
-import type { AppContextValue, Planned, RouteWeatherState, SideWatch, ScreenId } from './state/types'
+import type { AppContextValue, RouteWeatherState, SideWatch, ScreenId } from './state/types'
 import { useWeekPlanStore } from './state/useWeekPlanStore'
 import { useWeekPlanSync } from './state/useWeekPlanSync'
 import { useDataLoader } from './state/useDataLoader'
+import { usePlannerWorker } from './state/usePlannerWorker'
+import { usePlanning } from './state/usePlanning'
 import { useSettingsStore } from './state/useSettingsStore'
 
 export { useApp } from './state/context'
@@ -50,23 +47,7 @@ export function AppProvider(props: { children: ReactNode }) {
   const [settingsTab, setSettingsTab] = useState<string | null>(null)
   const { weekStart, setWeekStart, weekPlan, setWeekPlan, nextLocks, setNextLocks, sideWatches, setSideWatches, saveError, savesRef, persist, updatePlan } = useWeekPlanStore()
   const leaveGuard = useRef<(() => boolean) | null>(null)
-  /** Az utolsó kiszámolt terv, a hete és a bemenete (más hét terve nem látszik). */
-  const [planned, setPlanned] = useState<Planned | null>(null)
-  const [planning, setPlanning] = useState(false)
-  const [planError, setPlanError] = useState<string | null>(null)
-  // A tervező szál lustán jön létre; leváláskor leáll (StrictMode-ban a React egyszer le- és
-  // visszacsatol, ezért a következő használat újra létrehozza).
-  const plannerRef = useRef<Planner | null>(null)
-  const planner = useCallback((): Planner => (plannerRef.current ??= createPlanner()), [])
-  useEffect(
-    () => () => {
-      plannerRef.current?.dispose()
-      plannerRef.current = null
-    },
-    [],
-  )
-  // A tervezés pillanata a tényleges idő (H20), ötpercenként frissítve.
-  const now = useNow(5 * 60_000)
+  const { planner, now } = usePlannerWorker()
 
   const {
     bundle,
@@ -87,7 +68,6 @@ export function AppProvider(props: { children: ReactNode }) {
     inventoryChange,
     acknowledgeInventory,
   } = useDataLoader({ setPhase, settings, setSettings, settingsRef, weekStart, setWeekStart, setWeekPlan, setNextLocks, setSideWatches, savesRef, persist, setScreen })
-
 
   // Útvonal-időjárás (K27, SZB-19): az útvonalas igények repülőtereire külön kérés megy, a
   // bázisé a hét adatában van. Új adatletöltés (más `fetchedAt`) vagy hét után minden újra jön.
@@ -112,55 +92,20 @@ export function AppProvider(props: { children: ReactNode }) {
   const routeWeatherNow: RouteWeatherState = routeWeather.key === routeKey ? routeWeather : EMPTY_ROUTE_WEATHER
   const routeSnapshotWeather = routeWeather.key === routeKey ? routeWeather.weather : EMPTY_ROUTE_WEATHER.weather
 
-  // A motor bemenete csak a tervet érintő részekből áll (H04): a rögzítési állapot vagy a
-  // mentés ideje nem indít újratervezést, a rögzítve jelölt helyek viszont igen (H02).
-  const requests = weekPlan?.requests
-  const decisions = weekPlan?.decisions
-  const previousPlan = weekPlan?.previousPlan
-  const recordedKey = weekPlan ? JSON.stringify(recordedInput(weekPlan)) : ''
-  // A foglalási tervbe tett FlightLogger-változtatások (9.7) is a terv bemenetei.
-  const changesKey = weekPlan ? JSON.stringify(changesInput(weekPlan)) : ''
-  // Az importba kiküldött új foglalások helye: a frissítés ezen a helyen keresi őket (FLI-08).
-  const exportedKey = weekPlan ? JSON.stringify(exportedInput(weekPlan)) : ''
-  const planWeek = weekPlan?.weekStart
-  const nowIso = toIso(Math.floor(now / 300_000) * 300_000)
-  const planInput = useMemo((): PlanInput | null => {
-    if (!bundle || !settings || !requests || !decisions || bundle.snapshot.weekStart !== planWeek) return null
-    const recorded = JSON.parse(recordedKey || '[]') as NonNullable<PlanInput['recorded']>
-    const changes = JSON.parse(changesKey || '[]') as NonNullable<PlanInput['changes']>
-    const exported = JSON.parse(exportedKey || '[]') as NonNullable<PlanInput['exported']>
-    return buildPlanInput(bundle, settings, { requests, decisions, previousPlan, recorded, changes, exported }, nowIso, routeSnapshotWeather)
-  }, [bundle, settings, requests, decisions, previousPlan, recordedKey, changesKey, exportedKey, planWeek, nowIso, routeSnapshotWeather])
-
-  // Késleltetett újratervezés: gépelés közben (időtartam, megjegyzés) nem indul minden betűnél.
-  useEffect(() => {
-    if (!planInput) return
-    let cancelled = false
-    const timer = setTimeout(() => {
-      setPlanning(true)
-      planner()
-        .plan(planInput)
-        .then(
-          (r) => {
-            if (cancelled) return
-            setPlanned({ week: planInput.snapshot.weekStart, result: r, input: planInput })
-            setPlanError(null)
-          },
-          (error: unknown) => {
-            if (!cancelled) setPlanError(error instanceof Error ? error.message : String(error))
-          },
-        )
-        .finally(() => {
-          if (!cancelled) setPlanning(false)
-        })
-    }, 120)
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [planInput, planner])
-
-  const result = planInput && planned?.week === planInput.snapshot.weekStart ? planned.result : null
+  // A motor bemenete, a késleltetett újratervezés (E7) és a terv műveletei. Az `autoResolve` a tervezet legfrissebb
+  // állapotát a `weekPlanRef`-ből olvassa (a frissítő effektje a háttérfigyelésnél marad).
+  const weekPlanRef = useRef(weekPlan)
+  const { planInput, nowIso, planned, planning, planError, result, autoResolve, autoResolving, previewIssues, findOpenings, trialOpening } = usePlanning({
+    bundle,
+    settings,
+    weekPlan,
+    nextLocks,
+    now,
+    routeSnapshotWeather,
+    planner,
+    updatePlan,
+    weekPlanRef,
+  })
 
   // Hét közbeni figyelés (TRV-15): a kiszámolt terv mellett, ugyanazzal a bemenettel.
   const [watched, setWatched] = useState<{ readonly result: PlanResult; readonly watch: WeekWatch } | null>(null)
@@ -188,55 +133,6 @@ export function AppProvider(props: { children: ReactNode }) {
 
   // A tervezet igazítása (E9–E11): FlightLogger-átvétel, dilemma-mérőszám, automatikus feladatválasztás.
   useWeekPlanSync({ bundle, settings, weekPlan, planInput, planned, result, updatePlan })
-
-  const autoResolveRunning = useRef(false)
-  const [autoResolving, setAutoResolving] = useState(false)
-  const autoResolve = useCallback(async (): Promise<number> => {
-    if (!planInput || autoResolveRunning.current) return 0
-    autoResolveRunning.current = true
-    setAutoResolving(true)
-    const week = planInput.snapshot.weekStart
-    const base = planInput.decisions
-    try {
-      const added = await planner().autoResolve(planInput)
-      // Ha a számolás alatt hetet váltott, vagy közben döntött, az eredmény elavult: nem kerül a tervezetbe (HJ-031).
-      const current = (p: WeekPlan): boolean => p.weekStart === week && sameDecisions(p.decisions, base)
-      if (added.length === 0) return 0
-      const latest = weekPlanRef.current
-      updatePlan((p) => (current(p) ? { ...p, decisions: [...p.decisions, ...added] } : p))
-      return latest && current(latest) ? added.length : 0
-    } finally {
-      autoResolveRunning.current = false
-      setAutoResolving(false)
-    }
-  }, [planInput, updatePlan, planner])
-
-  const previewIssues = useCallback(
-    async (next: readonly Decision[]): Promise<readonly DecisionIssue[]> => (planInput ? planner().issues({ ...planInput, decisions: next }) : []),
-    [planInput, planner],
-  )
-
-  // „Van még hely?” (KIT-01–04): csak a mostani bemenet kész tervéhez keres, hogy a lista és a próba
-  // ugyanazt a tervet lássa. Akinek a visszahozását elutasították, az kimarad (KIT-03).
-  const findOpenings = useCallback(
-    async (options?: { readonly days?: number }): Promise<OpeningsList | null> => {
-      if (!planned || !planInput || planned.input !== planInput || !bundle || !weekPlan) return null
-      const s = planned.input.settings
-      const excludeStudents = restoreDismissedStudents(planned.input, weekPlan)
-      return planner().openings({
-        input: planned.input,
-        result: planned.result,
-        catalog: bundle.directory.lectures,
-        progress: progressMap(bundle, s),
-        ...(options?.days !== undefined ? { days: options.days } : {}),
-        ...(excludeStudents.length > 0 ? { excludeStudents } : {}),
-        ...(nextLocks.length > 0 ? { restoreLocked: nextLocks } : {}),
-      })
-    },
-    [planned, planInput, bundle, weekPlan, nextLocks, planner],
-  )
-  const trialOpening = useCallback((token: number, studentId: string, key: string) => planner().trial(token, studentId, key), [planner])
-
 
   const navigate = useCallback((next: ScreenId, options?: { readonly settingsTab?: string }) => {
     if (leaveGuard.current && !leaveGuard.current()) return
@@ -268,7 +164,6 @@ export function AppProvider(props: { children: ReactNode }) {
   useEffect(() => {
     bundleFetchedAtRef.current = bundleFetchedAt
   }, [bundleFetchedAt])
-  const weekPlanRef = useRef(weekPlan)
   useEffect(() => {
     weekPlanRef.current = weekPlan
   }, [weekPlan])
