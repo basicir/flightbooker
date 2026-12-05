@@ -21,15 +21,13 @@ import { placeRecorded } from './pipeline/stages/recorded'
 import { applyDecisions } from './pipeline/stages/decisions'
 import { applyTeamDecisions } from './pipeline/stages/teamDecisions'
 import { resolveFixedConflicts } from './pipeline/stages/fixedTimes'
-import { evaluateAll, placeGreedy } from './pipeline/stages/greedy'
+import { placeGreedy } from './pipeline/stages/greedy'
+import { repairLocally, retryUnplaced } from './pipeline/stages/localRepair'
 import { placeTeamsOf } from './pipeline/stages/teamPlacement'
 import {
-  alternativesCount,
   assumptionsFor,
-  bestOf,
   dedupe,
   finalEvaluation,
-  keepFor,
   label,
   option,
   orderDilemmas,
@@ -37,7 +35,6 @@ import {
   req,
   SAME_PLACE_TOLERANCE_MS,
   samePlaceAs,
-  scarcityOf,
   standbyTimes,
 } from './pipeline/helpers'
 
@@ -135,18 +132,6 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // vegye el. Jelöltek: közös kezdés × gépkiosztás; a legjobb tiszta jelöltek közül az első,
   // amely a csapattársakkal együtt (limitek) is tiszta marad.
   const fixedReserved = requests.filter((r) => r.timing?.kind === 'fixed' && !placed.has(r.id) && !deferred.has(r.id) && !recordedIds.has(r.id) && !blockedFromLoop.has(r.id) && !teamOf.has(r.id))
-  /** A helyi javítás után: a bővült szomszédos elhelyezések tiszták maradnak-e (H01). */
-  const stillClean = (ids: ReadonlySet<string>, except: string): boolean => {
-    for (const other of ids) {
-      if (other === except) continue
-      const e = ctx.reevaluate(other)
-      if (!e) continue
-      const before = placed.get(other)?.evaluation
-      const newIssue = e.hardViolations.length > (before?.hardViolations.length ?? 0) || (e.needsApproval && !before?.needsApproval)
-      if (newIssue) return false
-    }
-    return true
-  }
 
   // ---------- Elsőbbségi rétegek (ELS-02) ----------
   // Rétegenként, a legfontosabbal kezdve: a réteg csapatai, mohó elhelyezése, helyi javítása és
@@ -167,67 +152,11 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
     // 3. Mohó elhelyezés dilemma-felismeréssel (7.1, 9.1)
     placeGreedy(env, state, remaining)
 
-    // ---------- Helyi javítás (7.1) ----------
-    // A motor által egyértelműen elhelyezett foglalásokat egyenként újra kipróbálja a többi
-    // mellett; ha van legalább 1 súlyozott egységgel jobb tiszta hely, oda teszi át. Ha az
-    // áthelyezés miatt egy másik repülés a gép napi első repülésévé válik, és a motorpróbával
-    // bővülő ideje ütközne, az áthelyezés elmarad (H01).
-    for (const id of [...placed.keys()].sort()) {
-      const p = placed.get(id)!
-      if (!members.has(id)) continue
-      if (p.decidedBy !== 'engine' || p.dilemmaId || p.standby || teamOf.has(id)) continue
-      const request = p.evaluation.request
-      const original = ctx.timesOf(id) ?? p.evaluation.times
-      const before = new Map(ctx.placements.filter((x) => !x.standby).map((x) => [x.request.id, x.times]))
-      ctx.unplace(id)
-      const options = evaluateAll(env, state, request).filter((e) => !e.needsApproval)
-      const scarcity = scarcityOf(alternativesCount(options))
-      for (const e of options) ctx.setScarcity(e, scarcity)
-      const same = (e: Evaluation): boolean =>
-        e.times.flightStartMs === original.flightStartMs && e.times.resourceId === original.resourceId && e.times.classroomId === original.classroomId
-      const current = options.find(same)
-      const best = bestOf(request, options)
-      const next = best && (!current || best.weighted.weightedSum > current.weighted.weightedSum + 1) ? best : current
-      if (!next || same(next)) {
-        ctx.place({ request, times: original, standby: false, keep: keepFor(request, 'engine') })
-        continue
-      }
-      ctx.place({ request, times: next.times, standby: false, keep: keepFor(request, 'engine') })
-      // Az áthelyezés előtti állapothoz képest bővült elhelyezések (a kivételnél és a
-      // visszatételnél is bővülhet egy szomszéd motorpróbája).
-      const grown = new Set(
-        ctx.placements
-          .filter((x) => !x.standby && x.request.id !== id)
-          .filter((x) => {
-            const b = before.get(x.request.id)
-            return b !== undefined && (x.times.startMs < b.startMs || x.times.endMs > b.endMs)
-          })
-          .map((x) => x.request.id),
-      )
-      if (!stillClean(grown, id)) {
-        ctx.unplace(id)
-        ctx.place({ request, times: original, standby: false, keep: keepFor(request, 'engine') })
-        continue
-      }
-      placed.set(id, { ...p, evaluation: next })
-    }
+    // Helyi javítás (7.1)
+    repairLocally(env, state, members)
 
-    // Ismétlő kör (A1): a javítás felszabadíthatott helyet egy korábban „nincs hely” vagy
-    // figyelmeztetéses igénynek; ha most van tiszta helye, dilemma nélkül bekerül.
-    for (const d of [...dilemmas]) {
-      if (d.type !== 'noSlot' && d.type !== 'warningSlot') continue
-      const id = d.requestIds[0]!
-      if (!members.has(id)) continue
-      if (placed.has(id) || deferred.has(id)) continue
-      const request = byId.get(id)!
-      const clean = evaluateAll(env, state, request).filter((e) => !e.needsApproval)
-      const best = bestOf(request, clean)
-      if (!best) continue
-      commit(env, state, best, 'engine', false)
-      dilemmas.splice(dilemmas.indexOf(d), 1)
-      const u = unplaced.findIndex((x) => x.requestId === id)
-      if (u >= 0) unplaced.splice(u, 1)
-    }
+    // Ismétlő kör (A1)
+    retryUnplaced(env, state, members)
   }
 
   // A vállalt figyelmeztetéses döntések elhelyezése (LIM-02, 8.4)
