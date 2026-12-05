@@ -142,7 +142,7 @@ A tervezés központi egysége a foglalási igény, vagyis egy tétel, amelyet a
 | Limit-szabály | Alany, mérőszám, időablak, határérték, súlyosság és forrásdokumentum | Helyi beállítás |
 | Foglalásjavaslat | Igény, erőforrás, időpontok, pontszám és indoklás együtt | Számolt |
 | Dilemma | Olyan helyzet, amely oktatói döntést igényel | Számolt |
-| Standby foglalás | Tudatosan kettősen foglalt hely, a tartalék kommentben jelölve | Oktató döntése |
+| Standby elmélet | Önálló elméleti foglalás, amely szándékosan az oktató egy repülésével esik egybe: jó időben a repülés, rossz időben az elmélet valósul meg. Kommentben jelölve (SZB-15). | Oktató döntése |
 | Tervezet | Egy hét foglalásjavaslatai a döntésekkel és kommentekkel | Helyben tárolt |
 
 ### Egy foglalás időszerkezete
@@ -223,7 +223,7 @@ A csapat 29 pontja és kilenc későbbi kérése 62 követelménnyé bomlott, az
 | SZB-01 | A repülések elhelyezése figyelembe veszi az időjárást. | Csapat | MVP |
 | SZB-02 | Beállítható, hogy a rendszer válasszon-e feladatot, és foglalásonként felülírható. | Csapat | MVP |
 | SZB-03 | Figyelembe veszi a növendék és az oktató ráérését és foglalásait. | Csapat | MVP |
-| SZB-04 | Kettős foglalást (a gép, az oktató vagy a növendék ütközése) csak végső esetben javasol, figyelmeztetéssel. Kivétel a bizonytalan időjárásra ajánlott standby elmélet (SZB-15). | Csapat | MVP |
+| SZB-04 | Kettős foglalást (a gép, az oktató vagy a növendék ütközése) csak végső esetben javasol, figyelmeztetéssel. Kivétel a standby elmélet (SZB-15). | Csapat | MVP |
 | SZB-05 | A gép napi első repülésénél a motorpróba idejével nő a briefing-szakasz. | Csapat | MVP |
 | SZB-06 | Úgy választ gépet, hogy a kirepülhető időből tartalék maradjon. A tartalék mennyisége beállítható, alapból 2 óra, és negatív is lehet. | Csapat | MVP |
 | SZB-07 | Szimulátor is foglalható, az időjárás nem korlátozza, a rossz idő előnyt jelent. | Csapat | MVP |
@@ -234,7 +234,7 @@ A csapat 29 pontja és kilenc későbbi kérése 62 követelménnyé bomlott, az
 | SZB-12 | A nappali feladatok csak napkelte és napnyugta közé kerülnek. | Új | MVP |
 | SZB-13 | Megadható az oktató heti munkaidő-ablaka. Naponként megadható az operáció kezdete és vége, ezen belül pedig tiltott időszakok vehetők fel (SZB-14). | Új | MVP |
 | SZB-14 | A FlightLogger ráérésein túl a programban is megadhatók időszakok, amelyekre a rendszer semmiképp nem tesz foglalást. Ez az oktató személyes beállítása, a saját ráérését tükrözi. | Csapat | MVP |
-| SZB-15 | A hét későbbi, bizonytalan időjárású napjain a rendszer a repülést előnyben tartva standby elméleti foglalást ajánlhat. | Csapat | MVP |
+| SZB-15 | Ha zsúfolt héten egy elméleti vagy repülési igény a szabályok szerint nem kap külön helyet, a „nincs hely” dilemma standby elméletet is felajánlhat: az elmélet az oktató valamelyik tervezett repülésével (bármelyikkel) egy időbe kerül, repülésnél a repülés egy tervezett elmélet idejére. Jó időben a repülés, rossz időben az elmélet valósul meg. A standby elmélet önálló foglalás, az elméleti igény egyetlen helye, és ugyanúgy jelenik meg, mint bármely elmélet; csak a komment jelzi. Mindig az oktató dönt róla. A felhasználó döntése: 2026. december 5. Korábban bizonytalan időjárású napra ajánlotta, az elmélet saját helye mellé (HJ-072). | Csapat | MVP |
 | SZB-16 | A rossz idő küszöbe globálisan beállítható, és rossz időnek számít az az óra is, amelyben a szóba jövő növendékek limitjei alapján senki sem repülhet. | Csapat | MVP |
 | SZB-17 | Az adott nap hét közbeni átszervezésekor a METAR/TAF nagyobb súlyt kap, mint a modellből származó időjárás. | Csapat | 2. kör |
 | SZB-18 | A foglalásokat lehetőleg olyan gépekre teszi, amelyek aznap már repülnek, hogy kevesebbszer kelljen motorpróba. Súlyozott, nem kizáró feltétel (7.3). | Csapat | MVP |
@@ -463,7 +463,7 @@ A minősítés két rétegű. Az iskolai minimum minden növendékre érvényes,
 | 3–5 nap | ICON-EU, kb. 4,7 napig | A limiten kívüli óra pontlevonás, a tervezeten bizonytalannak látszik. |
 | 6 naptól | best\_match, durvább modell, kb. 6 napig | Csak enyhe pontlevonás, a nap megbízhatatlanként jelölve. |
 
-**Standby elmélet bizonytalan napokra.** Ha a hét későbbi szakaszában nem egyértelmű az időjárás, a repülés marad az elsődleges foglalás, és a rendszer mellé standby elméleti foglalást ajánlhat. Az ajánlás dilemmaként jelenik meg, és az oktató hagyja jóvá. A standby elmélet is termet foglal, ezért a terem szabadságát ugyanúgy ellenőrizni kell.
+**Standby elmélet (SZB-15).** Nem az időjárás indítja: csak akkor jön elő, ha zsúfolt héten egy elmélet vagy egy repülés a szabályok szerint nem kap külön helyet. Ilyenkor a „nincs hely” dilemma egyik lehetősége, hogy az elmélet az oktató valamelyik tervezett repülésével egy időbe kerül; az időjárás csak abban számít, hogy jó időben a repülés, rossz időben az elmélet valósul meg. Az elmélet ilyenkor is egyetlen foglalás, nem a repülés tartozéka. Termet foglal, és a résztvevőinek szabadnak kell lenniük (a repülés növendéke kivétel, ha az elméletnek is résztvevője); az oktató szándékosan kettősen foglalt. A felhasználó döntése: 2026. december 5. (HJ-072).
 
 **METAR/TAF az adott napra.** Ha az oktató az adott napot szervezi át hét közben, az időjárási pontszámban a METAR/TAF nagyobb súlyt kap, mint a modell. A többi napra a modell marad az alap.
 
@@ -576,7 +576,7 @@ A kártyán egy mondat mondja el az ütközést, egy másik az ajánlást, alatt
 Az oktató választási lehetőségei:
 
 - Az egyik igény kapja az ajánlott helyet, a másik a következő legjobbat.
-- Mindkettő bekerül ugyanoda, az egyik standbyként.
+- Ha valamelyik igény így sem kapna külön helyet, a „nincs hely” dilemma standby elméletet is felajánlhat (SZB-15).
 - Kézzel ad meg másik időpontot vagy gépet.
 - Az igény későbbre halasztódik, és átkerül a következő heti igények listájába.
 - Bármelyik mellé megjegyzést ír.

@@ -9,7 +9,7 @@ import { defer, markUnplaced, type Placed, type PlanState } from '../../../../sr
 import type { BookingRequest, Decision, Dilemma, Proposal, Slot } from '../../../../src/core/model/planning'
 import { localParts, toMs } from '../../../../src/core/time/zoned'
 import { at, baseSettings, baseSnapshot, DAYS, flight, goodHour, PLANNED_AT, theory, TZ, weekWeather } from '../../../fixtures/syntheticWeek'
-import { before, setup, violations, type Run } from './kit'
+import { before, setup, violations, workingOnly, type Run } from './kit'
 
 /**
  * A tervezési futás utolsó szakaszai külön-külön (refaktor-terv 3.5): 4. standby döntések és ajánlások, 5. a
@@ -80,6 +80,23 @@ describe('4. standby ajánlások (offerStandbys)', () => {
       offerStandbys(run.env, run.state)
       expect(run.state.dilemmas.filter((x) => x.type === 'standby')).toEqual([])
     }
+  })
+})
+
+describe('HJ-072: a standby elmélet csak zsúfolt héten, a „nincs hely” dilemmában (SZB-15, 2026-12-05)', () => {
+  it.fails('bizonytalan idő miatt nem ajánl standbyt, ha az elmélet külön helyet kap', () => {
+    const run = setup({ snapshot: baseSnapshot({ weather: marginalFromWednesday() }), requests: [flight('f', 'n1'), theory('th', ['n1'])], decisions: [assign('f', flightAt(THU))] })
+    before(run, 'standby')
+    offerStandbys(run.env, run.state)
+    expect(run.state.dilemmas.filter((x) => x.type === 'standby').map((x) => x.id)).toEqual([])
+  })
+
+  it.fails('a helyet nem kapó elméletnek a „nincs hely” dilemma az oktató bármelyik repülésének idejét is felajánlja', () => {
+    // Egyetlen munkaidő-sáv, abban az n1 repülése: az n2 elmélete külön helyet nem kap.
+    const run = setup({ settings: workingOnly({ thu: { start: '08:00', end: '10:30' } }), requests: [flight('f', 'n1'), theory('th', ['n2'])], decisions: [assign('f', flightAt(THU))] })
+    before(run, 'final')
+    const none = run.state.dilemmas.find((d) => d.type === 'noSlot' && d.requestIds.includes('th'))!
+    expect(none.options.map((o) => o.decision)).toContainEqual(expect.objectContaining({ kind: 'standby', requestId: 'th', pairedRequestId: 'f' }))
   })
 })
 

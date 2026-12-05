@@ -1065,6 +1065,31 @@ szigorú újrafutást kér.
 H06 felmentés tükre). A javítás az `engineLegacy`-be is kell (3.0).
 **Döntés / állapot:** javítva (6dd9993, 2026-12-05), a felhasználó kérésére a 4. fázis előtt. A `reevaluate` a repüléshez párosított standby elméleteket nem tekinti ütközésnek (`ignoreRefs`), az `engineLegacy`-ben is. Aranyminta: csak a review.test.ts H06 kézi mozgatásának javaslatáról tűnt el a hamis figyelmeztetés. A hét közbeni figyelést nem érintette: standby csak tervezett (nem FlightLogger-beli) repüléshez párosul.
 
+### HJ-072 · S2 · motor/standby (koncepcióváltozás, SZB-15, a felhasználó döntése) · megerősítve
+**Mi a hiba:** a standby elmélet a felhasználó szándéka szerint önálló elméleti foglalás, amely szándékosan az oktató
+egy repülésével esik egybe (jó időben a repülés, rossz időben az elmélet valósul meg), és csak zsúfolt héten kell, amikor
+az elmélet vagy a repülés a szabályok szerint nem kap külön helyet. A program ezzel szemben a bizonytalan időjárású napra
+eső repülés mellé akkor is standbyt ajánl, ha bőven van hely, és az elméletet megkettőzi: a saját helyén is marad, a
+második példánya a repüléshez kötve mozog (a repülés „tartozéka”). A „nincs hely” dilemmában nincs standby lehetőség.
+**Mikor jön elő:** minden heti tervben, ahol egy legalább 3 nappal későbbi repülés bizonytalan időjárású napra esik, és
+ugyanannak a növendéknek van elméleti igénye; illetve zsúfolt héten, amikor egy elmélet nem kap helyet.
+**Bizonyíték:** `tests/core/engine/stages/results.test.ts` – két `it.fails` a „HJ-072” blokkban (szép időben is van
+standby-ajánlás; a „nincs hely” dilemmában nincs standby lehetőség).
+**Gyökérok:** a korábbi koncepció (SZB-15, 7.4 „Standby elmélet bizonytalan napokra”, a 2026-11-12-i áttekintés Q4
+válasza: az elmélet saját helye is megmarad) szerint készült; a felhasználó 2026-12-05-én pontosította a szabályt.
+**Érintett követelmény:** SZB-15, SZB-04, 7.4, 9.2 (a koncepcióban 2026-12-05-én átírva); a megvalósítással együtt
+frissítendő: KIT-06 („a standby-ajánlást nem számítva”), FLI-19 („A standby-dilemma nem tart vissza”), 9.3 és a súgó
+(„Versenyek eldöntése az ajánlás szerint” a standby-dilemmáknál), a fogalomtár többi helye.
+**Javaslat:** a motorban: az `offerStandbys` időjárás alapú ajánlása és a `standby` dilemmatípus megszűnik; a „nincs
+hely” dilemma (elméletnél és repülésnél is) lehetőségként kínálja a standby elméletet az oktató bármelyik tervezett
+repülésének idejére (repülésnél a repülést egy tervezett elmélet idejére), a résztvevők és a terem szabadságával; a döntés
+után az elmélet egyetlen helye ez (nincs saját helye mellette), és ugyanúgy jelenik meg, mint bármely elmélet (tervezet,
+rögzítési lista, FlightLogger-komment). A meglévő `standby` döntések átvitele (régi tervek) külön átgondolandó. A javítás
+az `engineLegacy`-be is kell, amíg az létezik (3.0). A HJ-071 javítása (a repülés mellé szándékosan tett elmélet nem
+ütközés) ebben a modellben is érvényes.
+**Döntés / állapot:** megerősítve, a felhasználó döntése 2026-12-05 („bármelyik repülés szóba jöhet”); a megvalósítás
+sorrendje (a 4. fázis előtt vagy után) a felhasználó döntése.
+
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
 A `bash .claude/skills/fb-szalak/kovetes.sh --csak-hianyos` szerint ezekre az MVP-követelményekre a kód (`src/`,
