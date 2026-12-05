@@ -39,7 +39,8 @@ import {
   watchable,
   type KeyedRouteWeather,
 } from './state/helpers'
-import type { AppContextValue, Phase, RouteWeatherState, SideWatch, ScreenId } from './state/types'
+import type { AppContextValue, RouteWeatherState, SideWatch, ScreenId } from './state/types'
+import { useSettingsStore } from './state/useSettingsStore'
 
 export { useApp } from './state/context'
 export { todayIn, useNow } from './state/clock'
@@ -51,13 +52,7 @@ export type { RouteWeatherState, ScreenId, SideWatch } from './state/types'
  */
 
 export function AppProvider(props: { children: ReactNode }) {
-  const [phase, setPhase] = useState<Phase>({ kind: 'loading' })
-  const [settings, setSettings] = useState<Settings | null>(null)
-  /** A legutóbbi beállítás a háttérben futó műveletekhez (ne írjunk felül közben mentett módosítást). */
-  const settingsRef = useRef<Settings | null>(null)
-  useEffect(() => {
-    settingsRef.current = settings
-  }, [settings])
+  const { phase, setPhase, settings, setSettings, settingsRef, timezone } = useSettingsStore()
   const [bundle, setBundle] = useState<DataBundle | null>(null)
   const [dataLoading, setDataLoading] = useState(false)
   const [dataBackground, setDataBackground] = useState(false)
@@ -121,8 +116,6 @@ export function AppProvider(props: { children: ReactNode }) {
   // A tervezés pillanata a tényleges idő (H20), ötpercenként frissítve.
   const now = useNow(5 * 60_000)
 
-  const timezone = settings?.airport?.timezone ?? DEFAULT_TZ
-
   const showBundle = useCallback((b: DataBundle) => {
     bundleWeek.current = b.snapshot.weekStart
     setBundle(b)
@@ -166,7 +159,7 @@ export function AppProvider(props: { children: ReactNode }) {
         }
       }
     },
-    [showBundle],
+    [showBundle, setSettings, settingsRef],
   )
 
   const persist = useCallback((plan: WeekPlan) => {
@@ -239,7 +232,7 @@ export function AppProvider(props: { children: ReactNode }) {
       const tz = settings.airport?.timezone ?? DEFAULT_TZ
       await loadWeek(defaultWeekStart(todayIn(tz)), settings)
     })()
-  }, [loadWeek])
+  }, [loadWeek, setPhase, setSettings])
 
   const saveSettings = useCallback(
     async (s: Settings) => {
@@ -250,7 +243,7 @@ export function AppProvider(props: { children: ReactNode }) {
       // adata újratöltődik (H16); a motor különben a hiányzó ráérést szabadnak venné.
       if (before && dataAffecting(before) !== dataAffecting(s)) await loadData(weekStart, s)
     },
-    [settings, loadData, weekStart],
+    [settings, loadData, weekStart, setSettings],
   )
 
   const finishSetup = useCallback(
@@ -260,7 +253,7 @@ export function AppProvider(props: { children: ReactNode }) {
       setPhase({ kind: 'ready' })
       await loadWeek(defaultWeekStart(todayIn(s.airport?.timezone ?? DEFAULT_TZ)), s)
     },
-    [loadWeek],
+    [loadWeek, setPhase, setSettings],
   )
 
   const refresh = useCallback(async () => {
@@ -299,7 +292,7 @@ export function AppProvider(props: { children: ReactNode }) {
     setScreen('dashboard')
     const fresh = createDefaultSettings()
     setPhase({ kind: 'setup', draft: fresh })
-  }, [])
+  }, [setPhase, setSettings])
 
   // Útvonal-időjárás (K27, SZB-19): az útvonalas igények repülőtereire külön kérés megy, a
   // bázisé a hét adatában van. Új adatletöltés (más `fetchedAt`) vagy hét után minden újra jön.
@@ -475,7 +468,7 @@ export function AppProvider(props: { children: ReactNode }) {
       await api.saveSettings(next)
       setSettings(next)
     },
-    [],
+    [setSettings],
   )
   const acknowledgeInventory = useCallback(async () => {
     if (bundle && settings) await rememberInventory(bundle, settings)
@@ -561,7 +554,7 @@ export function AppProvider(props: { children: ReactNode }) {
         sideRunning.current = false
       }
     },
-    [planner],
+    [planner, settingsRef],
   )
 
   // A nyitott hét betöltése után a többi figyelt hét is sorra kerül.
@@ -627,7 +620,7 @@ export function AppProvider(props: { children: ReactNode }) {
       return
     }
     void checkOtherWeeks(weekStartRef.current)
-  }, [loadData, checkOtherWeeks])
+  }, [loadData, checkOtherWeeks, settingsRef])
   useEffect(() => {
     if (phase.kind !== 'ready') return
     const id = setInterval(watchTick, 5 * 60_000)
@@ -649,7 +642,7 @@ export function AppProvider(props: { children: ReactNode }) {
     setSettingsTab(null)
     setScreen('recording')
     window.scrollTo({ top: 0 })
-  }, [sideWatch, loadWeek])
+  }, [sideWatch, loadWeek, settingsRef])
 
   const value: AppContextValue = {
     phase,
