@@ -268,7 +268,7 @@ megszüntette; más okból megdőlő ajánlásnál (HJ-055, `randomWorld(74)`) a
 A megdőlt döntés egyszer, üzenettel marad (a Dilemmák képernyő „Megdőlt döntések törlése” gombja törli). Aranyminta:
 meglévő kimenet nem változott (a meglévő tesztekben nem volt ismétlés), csak az új teszt hívásai kerültek be.
 
-### HJ-010 · S2 · motor/standby és halasztás (plan) · megerősítve
+### HJ-010 · S2 · motor/standby és halasztás (plan) · javítva
 **Mi a hiba:** ha az oktató standby elméletet tesz egy repülés mellé, majd az elméletet halasztja, az elmélet a halasztottak
 között van, de standbyként a héten is a tervezetben és a rögzítési listában marad. Mellékesen: a motor helyet nem kapott
 elmélethez is ajánl standbyt, „az elmélet saját helye is megmarad” szöveggel.
@@ -279,7 +279,10 @@ elmélethez is ajánl standbyt, „az elmélet saját helye is megmarad” szöv
 **Érintett követelmény:** SZB-15, TRV-12, TRV-17, H17
 **Javaslat:** a `defer` vegye ki az igény korábbi standby-döntését (H17 mintájára); standby-ajánlás csak elhelyezett
 elmélethez, vagy a szöveg igazodjon.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (2181256, 2026-12-05) a HJ-072 új standby-modelljével: a standby döntés csak még el nem
+helyezett, nem halasztott elméletre hat, és a 4. lépés a halasztott elméletet kihagyja; a helyet nem kapott elmélethez
+a standby a „nincs hely” dilemma szándékos lehetősége (az elméletnek nincs mellette saját helye). A két `it.fails`
+rendes teszt lett (`tests/feltaras/motor-plan.test.ts`, „standby és halasztás”).
 
 ### HJ-011 · S2 · motor/fix időpontok ütközése (plan) · megerősítve
 **Mi a hiba:** két fix időpont ütközik, de az egyiket (a) sehogy sem lehet elhelyezni (például karbantartáson a gépe). A
@@ -315,7 +318,7 @@ limitben sem. Aranyminta: a mező miatt 437 kimenet kapott új mezőt, a mezőt 
 `worlds.test.ts` 42 kimenete változott: a motor saját repülésein a limit-túllépés 8 → 0, összesen 281 → 214,
 egy hívásban sem nőtt. A koncepció LIM-02 pontja pontosítva.
 
-### HJ-013 · S2 · motor/standby és FlightLogger (plan) · megerősítve
+### HJ-013 · S2 · motor/standby és FlightLogger (plan) · javítva
 **Mi a hiba:** miután az oktató felviszi a FlightLoggerbe a standbyhoz párosított repülést, a következő frissítés után a
 standby kiesik a tervből ezzel a hamis üzenettel: „a standby mellé párosított repülés már nincs a terven. A döntés
 megdőlt.” Új standby-ajánlás sem jön.
@@ -325,7 +328,8 @@ megdőlt.” Új standby-ajánlás sem jön.
 **Érintett követelmény:** SZB-15, 9.4, 9.6, H06
 **Javaslat:** a párosított repülés idejét a FlightLogger-foglalás helyéből is vegye; az üzenet ne állítsa, hogy a repülés
 nincs a terven.
-**Döntés / állapot:** megerősítve.
+**Döntés / állapot:** javítva (2181256, 2026-12-05) a HJ-072-vel: a standby párja a FlightLoggerben rögzített repülés is
+lehet (a foglalás helyéből), és a foglalása nem ütközés az elméletnek. Az `it.fails` rendes teszt lett.
 
 ### HJ-014 · S2 · motor/időpont-térkép (explore) · megerősítve
 **Mi a hiba:** egy áthelyezendőnek jelölt FlightLogger-foglalás régi helyét a motor szabadnak veszi, a dilemmák
@@ -1065,7 +1069,7 @@ szigorú újrafutást kér.
 H06 felmentés tükre). A javítás az `engineLegacy`-be is kell (3.0).
 **Döntés / állapot:** javítva (6dd9993, 2026-12-05), a felhasználó kérésére a 4. fázis előtt. A `reevaluate` a repüléshez párosított standby elméleteket nem tekinti ütközésnek (`ignoreRefs`), az `engineLegacy`-ben is. Aranyminta: csak a review.test.ts H06 kézi mozgatásának javaslatáról tűnt el a hamis figyelmeztetés. A hét közbeni figyelést nem érintette: standby csak tervezett (nem FlightLogger-beli) repüléshez párosul.
 
-### HJ-072 · S2 · motor/standby (koncepcióváltozás, SZB-15, a felhasználó döntése) · megerősítve
+### HJ-072 · S2 · motor/standby (koncepcióváltozás, SZB-15, a felhasználó döntése) · javítva
 **Mi a hiba:** a standby elmélet a felhasználó szándéka szerint önálló elméleti foglalás, amely szándékosan az oktató
 egy repülésével esik egybe (jó időben a repülés, rossz időben az elmélet valósul meg), és csak zsúfolt héten kell, amikor
 az elmélet vagy a repülés a szabályok szerint nem kap külön helyet. A program ezzel szemben a bizonytalan időjárású napra
@@ -1087,8 +1091,18 @@ után az elmélet egyetlen helye ez (nincs saját helye mellette), és ugyanúgy
 rögzítési lista, FlightLogger-komment). A meglévő `standby` döntések átvitele (régi tervek) külön átgondolandó. A javítás
 az `engineLegacy`-be is kell, amíg az létezik (3.0). A HJ-071 javítása (a repülés mellé szándékosan tett elmélet nem
 ütközés) ebben a modellben is érvényes.
-**Döntés / állapot:** megerősítve, a felhasználó döntése 2026-12-05 („bármelyik repülés szóba jöhet”); a megvalósítás
-sorrendje (a 4. fázis előtt vagy után) a felhasználó döntése.
+**Döntés / állapot:** javítva (2181256, 2026-12-05; a felhasználó döntése: „bármelyik repülés szóba jöhet”, a 4. fázis
+előtt). A motor (és az `engineLegacy`) a „nincs hely” és a figyelmeztetéses dilemmában kínálja a standbyt: elméletnél
+a legjobb pontú repülés idejét (tervezett, zárolt vagy FlightLoggerben rögzített; a motor által tervezett repülést a
+döntés a helyén rögzíti), repülésnél egy motor által tervezett elmélet kezdetét. A döntés (`crowded: true`) után az
+elmélet egyetlen javaslata a standby, a repüléssel együtt mozog; ha nem fér el, a döntés megdől, és az elmélet a mohó
+körrel újra sorra kerül. A régi (jelölés nélküli) standby döntés döntési hibát ad, az elmélet a saját helyét kapja; a
+`noStandby` hatástalan; az automatikus döntés standbyt nem választ. A rögzített standby elmélet a repülésének nem
+ütközés (tervezés, hét közbeni figyelés), és a fizetett időbe sem számít. Felület: a tervezeten húzható (máshová téve
+önálló helyet kap), a rögzítési listán és az importban rendes tétel. Ezzel a HJ-010 és a HJ-013 is megszűnt. Aranyminta:
+196 eltérés (23 eltűnt időjárás-standby dilemma, 61 + 4 új standby lehetőség, 4 kimaradt automatikus standby döntés, a
+többi az átírt tesztek és a worlds döntési útjainak új hívása). A koncepció (KIT-06, FLI-19, 9.3, 9.4, 7.4, SZB-15)
+frissítve.
 
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
