@@ -48,7 +48,7 @@ export interface Placement {
 }
 
 /**
- * Lefoglalt, de még el nem helyezett idő (a kontextus `reserve`-je). A `counted` (vállalt figyelmeztetéses döntés) a gép
+ * Lefoglalt, de még el nem helyezett idő (a foglaltság `reserve`-je). A `counted` (vállalt figyelmeztetéses döntés) a gép
  * keretébe (HJ-005) és a limitekbe (HJ-012) is beszámít, kivéve az `exemptLimits` szabályait (`all`: egyikben sem).
  */
 export type Reservation = Placement & { readonly counted: boolean; readonly exemptLimits: ReadonlySet<string> | 'all' }

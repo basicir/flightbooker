@@ -1,16 +1,9 @@
 import type { Settings } from '../config/schema'
-import type { EffectiveStudent } from '../model/people'
-import type { BookingRequest, ExistingBooking, HardCode, Slot } from '../model/planning'
-import type { EffectiveResource, ResourceKind } from '../model/resources'
-import type { FlightRoute } from '../model/route'
+import type { BookingRequest, HardCode, Slot } from '../model/planning'
 import type { Snapshot } from '../model/snapshot'
 import type { LocalDate } from '../model/time'
-import type { LimitActivity } from '../limits/evaluate'
 import { MINUTE_MS, toIso, toMs } from '../time/zoned'
-import type { HourAssessment } from '../weather/rating'
-import type { MaintenanceLimits, MaintenanceProjection } from './maintenance'
-import type { Familiarity } from './scoring'
-import type { Evaluation, EvaluateOptions, EvaluationMode, Placement, PlanOptions, Times } from './context/types'
+import type { Evaluation, EvaluateOptions, EvaluationMode, PlanOptions, Times } from './context/types'
 import { WeekCalendar } from './context/calendar'
 import { Catalog } from './context/catalog'
 import { WeatherView } from './context/weather'
@@ -26,14 +19,16 @@ export { hoursText, shortDate } from './context/format'
 export { HARD_CODE_LABELS, HARD_CODE_SEVERITY, acceptedLimitsOf, severityOf } from './context/hardCodes'
 export type { Evaluation, EvaluateOptions, EvaluationMode, Placement, PlanOptions, Times } from './context/types'
 
-/**
- * A tervezés kontextusa: a pillanatképből és a beállításokból előre kiszámolt adatok,
- * valamint egy jelölt hely teljes kiértékelése (kizáró feltételek, figyelmeztetések,
- * részpontok). Minden számítás determinisztikus. A részei a `context/` alatt (refaktor-terv 4.).
- */
-
 export type { HardCode }
 
+/**
+ * A tervezés kontextusa, a részei homlokzata (refaktor-terv 4.): a pillanatképből és a beállításokból előre
+ * kiszámolt részek a `context/` alatt, a közös időkeret (`tz`, `nowMs`, `today`, `weekDays`, `horizonEnd`,
+ * `stepMinutes`), és ami több részt fog össze: a csapatok, a standby párok és a feladatsor megadása (a jelöltek
+ * gyorsítótárát is üríti), a teljes kiértékelés (`evaluate`, `reevaluate`) és az időpontok számítása (`timesAt`,
+ * `timesOf…`, `slotOf`). Egy rész saját műveletét a hívó közvetlenül a részen éri el (például `ctx.occupancy.place`,
+ * `ctx.catalog.resourcesFor`, `ctx.candidates.evaluate`). Minden számítás determinisztikus.
+ */
 export class PlanningContext {
   readonly snapshot: Snapshot
   readonly settings: Settings
@@ -45,15 +40,12 @@ export class PlanningContext {
   readonly horizonEnd: LocalDate
   readonly stepMinutes: number
   readonly replanning: boolean
-  readonly bookings: readonly ExistingBooking[]
   /** A hét naptára (4.2): idő, munkaidő-ablak, tiltott időszak, napkelte és szürkület, jelölt kezdőidők. */
   readonly calendar: WeekCalendar
   /** Törzsadat (4.3): növendékek, erőforrások, flotta, limitszabályok, a kérés lehetséges gépei és termei. */
   readonly catalog: Catalog
-
   /** Időjárás (4.4): a repülőterek órái, az óránkénti megítélés, a repülés és a „rossz idő” megítélése. */
   readonly weather: WeatherView
-
   /** A FlightLoggerben már meglévő foglalások és indexeik (4.5). */
   readonly existing: ExistingBookings
   /** Limitek (4.6): alap-tevékenységek, a tervvel bővített naplók és változataik, limit-figyelmeztetések. */
@@ -84,9 +76,8 @@ export class PlanningContext {
     this.stepMinutes = this.calendar.stepMinutes
     this.replanning = snapshot.previousPlan !== undefined
     this.existing = new ExistingBookings(snapshot, this.calendar, this.catalog)
-    this.bookings = this.existing.bookings
 
-    this.limits = new LimitBook(snapshot, settings, this.calendar, this.catalog, this.bookings)
+    this.limits = new LimitBook(snapshot, settings, this.calendar, this.catalog, this.existing.bookings)
     this.occupancy = new Occupancy(this.calendar, this.catalog, this.existing, this.limits)
     this.budget = new AircraftBudget(settings, this.calendar, this.catalog, this.existing, () => this.occupancy.budgetFlights())
     this.evaluator = new Evaluator({
@@ -112,43 +103,7 @@ export class PlanningContext {
     })
   }
 
-  // ---------- gépóra-keret (SZB-06) ----------
-
-  /** A gép kerete; `undefined`, ha a kirepülhető idő nincs megadva. */
-  maintenanceLimitsOf(resourceId: string): MaintenanceLimits | undefined {
-    return this.budget.maintenanceLimitsOf(resourceId)
-  }
-
-  /** A gép várható karbantartása a jelenlegi terv szerint. */
-  maintenanceOutlook(resourceId: string): { limits: MaintenanceLimits; projection: MaintenanceProjection } | undefined {
-    return this.budget.maintenanceOutlook(resourceId)
-  }
-
-  /** A repülés a gép keretének tételei között a saját tervezett repülés vagy az oktató FlightLogger-foglalása (SZB-20). */
-  isOwnUsage(ref: string): boolean {
-    return this.budget.isOwnUsage(ref)
-  }
-
-  timeText(ms: number): string {
-    return this.calendar.timeText(ms)
-  }
-
-  // ---------- alapadatok ----------
-
-  student(id: string): EffectiveStudent | undefined {
-    return this.catalog.student(id)
-  }
-
-  /** Az erőforrás beállításai a géptípussal együtt (ERF-08, ERF-10). */
-  resource(id: string): EffectiveResource {
-    return this.catalog.resource(id)
-  }
-
-  resourceKind(id: string): ResourceKind {
-    return this.catalog.resourceKind(id)
-  }
-
-  // ---------- közös briefing csapatok (KBR-01) ----------
+  // ---------- csapatok, standby párok, feladatsor (a jelöltek gyorsítótárát is ürítik) ----------
 
   /**
    * A csapatok megadása a kiértékelések előtt. A csapat tagjai azonos időben kezdenek és végeznek,
@@ -172,44 +127,14 @@ export class PlanningContext {
     this.candidates.clear()
   }
 
-  /** Két igény sorrendje a feladatsorban (ELS-05): negatív, ha `a` a korábbi; `undefined`, ha nem egy sorban vannak. */
-  sequenceOrder(a: string, b: string): number | undefined {
-    return this.occupancy.sequenceOrder(a, b)
-  }
+  // ---------- kiértékelés ----------
 
-  /** Az igény csapata, ha egy közös briefing csapat tagja. */
-  teamOf(requestId: string): string | undefined {
-    return this.occupancy.teamOf(requestId)
-  }
-
-  // ---------- elhelyezések ----------
-
-  get placements(): readonly Placement[] {
-    return this.occupancy.placements
-  }
-
-  /** Az utolsó változtatás után mely elhelyezések ideje bővült a motorpróba miatt (H01). */
-  get lastGrown(): ReadonlySet<string> {
-    return this.occupancy.lastGrown
-  }
-
-  place(p: Placement): void {
-    this.occupancy.place(p)
-  }
-
-  /** A (nem standby) elhelyezés kivétele. */
-  unplace(requestId: string): void {
-    this.occupancy.unplace(requestId)
-  }
-
-  /** Az elhelyezés jelenlegi ideje (a motorpróba-igazítással együtt). */
-  timesOf(requestId: string, standby = false): Times | undefined {
-    return this.occupancy.timesOf(requestId, standby)
-  }
-
-  /** Egy leendő elhelyezés ideje a motorpróbával igazítva (kézi döntésnél, H12). */
-  withRunUp(request: BookingRequest, t: Times, keep: 'flight' | 'start' = 'flight'): Times {
-    return this.occupancy.withRunUp(request, t, keep)
+  /**
+   * Egy jelölt hely teljes kiértékelése. `normal` módban kizáró sértésnél `undefined`: ilyenkor
+   * az olcsó vizsgálatok után azonnal kilép, a limiteket és a karbantartást nem számolja (H04).
+   */
+  evaluate(request: BookingRequest, times: Times, mode: EvaluationMode, options: EvaluateOptions = {}): Evaluation | undefined {
+    return this.evaluator.evaluate(request, times, mode, options, true)
   }
 
   /**
@@ -220,87 +145,18 @@ export class PlanningContext {
     return this.occupancy.withoutPlacement(requestId, (p) => this.evaluate(p.request, p.times, 'forced'))
   }
 
-  /**
-   * Az időpont lefoglalása; a mohó elhelyezés ezt kerüli. A `counted` (vállalt döntés) lefoglalás a gép keretébe
-   * (HJ-005) és a limitekbe (HJ-012) is beszámít, a többi csak ütközés. Az `acceptedLimits` szabályaiban a vállalt
-   * repülés a vállaláskori tervvel együtt értendő, ezért ott nem számít; ha hiányzik (régebbi döntés), egyikben sem.
-   */
-  reserve(p: Placement, options: { readonly counted?: boolean; readonly acceptedLimits?: readonly string[] } = {}): void {
-    this.occupancy.reserve(p, options)
-  }
-
-  release(requestId: string): void {
-    this.occupancy.release(requestId)
-  }
-
-  activityOf(request: BookingRequest, t: Times): LimitActivity {
-    return this.limits.activityOf(request, t)
-  }
-
-  // ---------- időablak, időjárás ----------
-
-  /** Az operációs idő és a munkaidő-ablak metszete a napon (ERF-09, SZB-13), percben. */
-  windowFor(date: LocalDate): { start: number; end: number } | undefined {
-    return this.calendar.windowFor(date)
-  }
-
-  /** Tiltott időszak (SZB-14, K35): a motor soha nem használja. */
-  blockedPeriodHit(startMs: number, endMs: number): string | undefined {
-    return this.calendar.blockedPeriodHit(startMs, endMs)
-  }
-
-  /** `icao`: útvonal-repülőtér; hiányában a bázis. */
-  assessment(studentId: string | undefined, hourMs: number, icao?: string): HourAssessment | undefined {
-    return this.weather.assessment(studentId, hourMs, icao)
-  }
-
-  /** Repülés: a legrosszabb óra a növendék limitjei szerint, helyi vagy útvonalas repülésnél (K27, SZB-19). */
-  flightWeather(
-    studentId: string,
-    startMs: number,
-    endMs: number,
-    route?: FlightRoute,
-  ): { raw: number; schoolViolated: boolean; known: boolean; thunder: boolean; missing: string[]; schoolViolatedAt: string[]; thunderAt: string[] } {
-    return this.weather.flightWeather(studentId, startMs, endMs, route)
-  }
-
-  /** Elmélet és szimulátor: mennyire repülhető az óra a szóba jövő növendékek szerint (SZB-16); órák átlaga. */
-  flyabilityRaw(startMs: number, endMs: number, priority: number = Number.POSITIVE_INFINITY): number {
-    return this.weather.flyabilityRaw(startMs, endMs, priority)
-  }
-
-  // ---------- ütközések ----------
-
-  /** Az oktató foglalt ideje a napon órában (meglévő és tervezett foglalások). */
-  instructorHoursOn(date: LocalDate): number {
-    return this.occupancy.instructorHoursOn(date)
-  }
-
-  /** Az oktató aznapi legközelebbi másik foglalása és a megadott idő közötti szünet percben (`undefined`: nincs más). */
-  instructorGapMinutes(date: LocalDate, startMs: number, endMs: number, requestId: string): number | undefined {
-    return this.occupancy.instructorGapMinutes(date, startMs, endMs, requestId)
-  }
-
-  /** Az első repülés-e a gépen aznap (SZB-05): meglévő és tervezett foglalásokkal. */
-  isFirstFlightOfDay(resourceId: string, flightStartMs: number, excludeRequestId?: string): boolean {
-    return this.occupancy.isFirstFlightOfDay(resourceId, flightStartMs, excludeRequestId)
-  }
-
-  /** Repül-e már a gép aznap másik foglalással (meglévő vagy tervezett, standby nélkül). */
-  aircraftFliesOnDay(resourceId: string, flightStartMs: number, excludeRequestId?: string): boolean {
-    return this.occupancy.aircraftFliesOnDay(resourceId, flightStartMs, excludeRequestId)
-  }
+  // ---------- időpontok ----------
 
   /** Időpontok egy kezdő (repülési vagy órakezdési) időpontból. */
   timesAt(request: BookingRequest, anchorMs: number, resourceId: string | undefined, classroomId: string | undefined): Times {
     const d = request.durations
     // Fix időpontnál a foglalás kezdete a megadott idő; a motorpróba a repülést tolja (Q1, H11).
     if (request.timing?.kind === 'fixed' && request.kind === 'flight' && resourceId && anchorMs === toMs(request.timing.start) + d.briefing * MINUTE_MS) {
-      return this.withRunUp(request, { startMs: toMs(request.timing.start), endMs: anchorMs + (d.main + d.debriefing) * MINUTE_MS, flightStartMs: anchorMs, flightEndMs: anchorMs + d.main * MINUTE_MS, resourceId, classroomId }, 'start')
+      return this.occupancy.withRunUp(request, { startMs: toMs(request.timing.start), endMs: anchorMs + (d.main + d.debriefing) * MINUTE_MS, flightStartMs: anchorMs, flightEndMs: anchorMs + d.main * MINUTE_MS, resourceId, classroomId }, 'start')
     }
     let briefing = d.briefing
-    if (request.kind === 'flight' && resourceId && this.isFirstFlightOfDay(resourceId, anchorMs, request.id)) {
-      briefing += this.resource(resourceId).engineRunUpMinutes
+    if (request.kind === 'flight' && resourceId && this.occupancy.isFirstFlightOfDay(resourceId, anchorMs, request.id)) {
+      briefing += this.catalog.resource(resourceId).engineRunUpMinutes
     }
     const flightEnd = anchorMs + d.main * MINUTE_MS
     return {
@@ -330,7 +186,7 @@ export class PlanningContext {
    * Egy döntésben rögzített hely ideje az igény jelenlegi időtartamaival. A döntés a repülés
    * (elméletnél az óra) kezdetét rögzíti; ha azóta a feladat vagy az időtartam változott
    * (például 2 órásról másfél órásra), a foglalás vége és a briefing kezdete ehhez igazodik,
-   * nem a döntéskori hosszt tartja meg. A motorpróbát a `withRunUp` teszi hozzá.
+   * nem a döntéskori hosszt tartja meg. A motorpróbát az `occupancy.withRunUp` teszi hozzá.
    */
   timesOfDecision(request: BookingRequest, slot: Slot): Times {
     const t = this.timesOfSlot(slot)
@@ -359,13 +215,13 @@ export class PlanningContext {
     if (request.kind === 'theory') {
       return minutes(t.endMs - t.startMs) === d.briefing + d.main + d.debriefing ? t : this.timesOfDecision(request, slot)
     }
-    const runUp = t.resourceId ? this.resource(t.resourceId).engineRunUpMinutes : 0
+    const runUp = t.resourceId ? this.catalog.resource(t.resourceId).engineRunUpMinutes : 0
     const briefing = minutes(t.flightStartMs - t.startMs)
     const same =
       minutes(t.flightEndMs - t.flightStartMs) === d.main &&
       minutes(t.endMs - t.flightEndMs) === d.debriefing &&
       (briefing === d.briefing || briefing === d.briefing + runUp)
-    return same ? t : this.withRunUp(request, this.timesOfDecision(request, slot))
+    return same ? t : this.occupancy.withRunUp(request, this.timesOfDecision(request, slot))
   }
 
   slotOf(t: Times, request: BookingRequest): Slot {
@@ -376,72 +232,5 @@ export class PlanningContext {
       ...(t.resourceId ? { resourceId: t.resourceId } : {}),
       ...(t.classroomId ? { classroomId: t.classroomId } : {}),
     }
-  }
-
-  // ---------- kiértékelés ----------
-
-  /**
-   * NOV-04: preferált gép vagy típus. Ha a gép nem preferált, de egy preferált géppel azonos
-   * típusú, az „azonos típus” (közel olyan jó, mint a preferált).
-   */
-  familiarity(student: EffectiveStudent | undefined, resourceId: string): Familiarity {
-    return this.catalog.familiarity(student, resourceId)
-  }
-
-  /**
-   * Egy jelölt hely teljes kiértékelése. `normal` módban kizáró sértésnél `undefined`: ilyenkor
-   * az olcsó vizsgálatok után azonnal kilép, a limiteket és a karbantartást nem számolja (H04).
-   */
-  evaluate(request: BookingRequest, times: Times, mode: EvaluationMode, options: EvaluateOptions = {}): Evaluation | undefined {
-    return this.evaluator.evaluate(request, times, mode, options, true)
-  }
-
-  /**
-   * Jelölt kiértékelése `normal` módban, gyorsítótárral. Ugyanazt adja, mint az
-   * `evaluate(…, 'normal')`, csak a változatlan jelölteket nem számolja újra.
-   */
-  evaluateCandidate(request: BookingRequest, times: Times): Evaluation | undefined {
-    return this.candidates.evaluate(request, times)
-  }
-
-  setScarcity(e: Evaluation, scarcity: number): void {
-    this.evaluator.setScarcity(e, scarcity)
-  }
-
-  /** A kérés lehetséges erőforrásai (NOV-03) vagy termei (ERF-07). */
-  resourcesFor(request: BookingRequest): Array<{ resourceId?: string; classroomId?: string }> {
-    return this.catalog.resourcesFor(request)
-  }
-
-  /**
-   * Résekhez igazított kezdőidők a rácson kívül (5 percre kerekítve). A gép csak a repülés
-   * idejére és a fordulóidőre foglalt, ezért egy szűk lyukba úgy fér be a repülés, ha
-   * közvetlenül egy gépfoglalás után kezdődik, vagy épp a következő előtt ér véget; az oktató
-   * és a növendék foglalásainál ugyanez a briefinggel és a debriefinggel számolva.
-   */
-  gapAnchorsFor(request: BookingRequest, resourceId: string): number[] {
-    return this.slots.gapAnchorsFor(request, resourceId)
-  }
-
-  /**
-   * Miért nincs hely (TRV-16): minden jelöltet kiértékel a kizáró feltételek gyűjtésével,
-   * és megszámolja, melyik feltétel hányszor zárta ki a helyet. A legkevesebb akadállyal
-   * járó jelöltet is visszaadja, mert az mutatja meg, mi hiányzik a legkevésbé.
-   */
-  diagnoseNoSlot(request: BookingRequest):
-    | { readonly kind: 'noResource' }
-    | { readonly kind: 'noTime' }
-    | { readonly kind: 'blocked'; readonly checked: number; readonly counts: ReadonlyArray<readonly [HardCode, number]>; readonly closest?: { readonly times: Times; readonly codes: readonly HardCode[]; readonly details: readonly string[] } } {
-    return this.slots.diagnoseNoSlot(request)
-  }
-
-  /** Az esti polgári szürkület vége a napon (éjszakai repülés legkorábbi kezdete), ha ismert. */
-  duskOf(date: LocalDate): number | undefined {
-    return this.calendar.duskOf(date)
-  }
-
-  /** Jelölt kezdő időpontok a héten: a rács pontjai az operációs időn belül. */
-  anchorsFor(request: BookingRequest): number[] {
-    return this.calendar.anchorsFor(request)
   }
 }

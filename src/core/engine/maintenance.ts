@@ -16,7 +16,7 @@ import { HOUR_MS } from '../time/zoned'
  *
  * A vetítés mindenki repülését egyformán kezeli; hogy a karbantartásra szoruló repülések közül
  * melyik akadály, azt a hívó dönti el (SZB-20: csak az oktató saját foglalása és tervezett
- * repülése, `PlanningContext.isOwnUsage`).
+ * repülése, `AircraftBudget.isOwnUsage`).
  */
 
 export interface UsageInterval {
