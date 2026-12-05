@@ -1832,6 +1832,11 @@
     "c3d77367df4f26c2": "8af2a6f35ec0a50f"
    }
   },
+  "tests/feltaras/zaras-atnezes.test.ts": {
+   "draft/weekPlan.createWeekPlan": {
+    "c87eae54c7f849b3": "23d0dd1fecfc916e"
+   }
+  },
   "tests/main/planStore.test.ts": {
    "draft/weekPlan.createWeekPlan": {
     "c87eae54c7f849b3": "23d0dd1fecfc916e"

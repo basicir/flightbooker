@@ -564,6 +564,27 @@ itt is előbb háló jön, és a csendes hibák javítása viselkedésváltozás
 `/code-review high` a `refaktor-alap..dev` különbségre, a dokumentáció (koncepció, CLAUDE.md „Felépítés”)
 frissítése, a Claude Docs-beli koncepciódokumentum szinkronizálása. A `main`-re a felhasználó adja ki.
 
+Lépések (2026-12-06, a felhasználó „Mehet a 7. fázis” jóváhagyásával):
+
+- **7.0** Kódátnézés: `/code-review high` a `refaktor-alap..dev` különbség `src/` részére (147 fájl, kb. 18 ezer
+  módosított sor). A talált hibák HJ-bejegyzést kapnak (bizonyíthatónál `it.fails` teszttel); javítás nincs, a
+  sorrendről a felhasználó dönt.
+  **Kész (2026-12-06):** a négy szempont (soronkénti átnézés, a törölt viselkedések nyomon követése, a hívók és hívottak,
+  a CLAUDE.md szabályai) két hibát talált, mindkettő a refaktor előttről vagy a hibajavítások hiányos pontjáról, nem a
+  refaktor-lépésekből: **HJ-078** (S4, a „Van még hely?” ablak a le nem jött ráérést „nincs megadott”-nak írja; a HJ-076
+  javítása ide nem jutott el; levezetés) és **HJ-079** (S3, gyors A → B → A hétváltásnál a visszatöltött tervezet a
+  módosítás előtti lehet, mert a tároló a mentést és a betöltést nem sorolja egymás után; `tests/feltaras/zaras-atnezes.test.ts`).
+  A 6.4a átalakításai (a `.catch(() => …)` helyek) mind ugyanazt az alapértéket adják, mint előtte.
+- **7.1** Követelmény-lefedettség (aranyszabály 5): a `kovetes.sh` kimenete a `refaktor-alap`-hoz képest nem romlott.
+- **7.2** A 7.0-ban talált hibák javítása a felhasználó döntése szerint, külön „Viselkedés: HJ-xxx” commitokban.
+- **7.3** Dokumentáció: a CLAUDE.md „Felépítés” része (a motor `pipeline/` és `context/` részei, a felület `state/`
+  hookjai és képernyő-részei, a `data/refresh/`, a `refreshRunner`, az `ignoredErrors`), a koncepció érintett részei, a
+  refaktor-terv lezárása.
+- **7.4** A Claude Docs-beli koncepciódokumentum szinkronizálása a `docs/koncepcio.md` refaktor alatti változásaival
+  (például HJ-072, ADT-04, ADT-05, SZB-03).
+- **7.5** Zárás, mérföldkő: `golden:proba`, `refresh:proba`, futásidő, minden háló zöld; kipróbálás a Foglalástervező
+  DEV-ben. A `main`-re a felhasználó adja ki.
+
 ## Haladás
 
 | Fázis | Állapot | Megjegyzés |
@@ -575,7 +596,7 @@ frissítése, a Claude Docs-beli koncepciódokumentum szinkronizálása. A `main
 | 4. PlanningContext | 4.1 kész (2026-12-05): típusok és tiszta segédek a `context/` alatt (`types.ts`, `hardCodes.ts`, `format.ts`), a `context.ts` 1781 sorról 1629 sorra fogyott; 4.2 kész (2026-12-05): naptár (`context/calendar.ts`), a `context.ts` 1552 sor; 4.3 kész (2026-12-05): törzsadat (`context/catalog.ts`), 1486 sor; 4.4 kész (2026-12-05): időjárás (`context/weather.ts`), 1385 sor; 4.5 kész (2026-12-05): FlightLogger-foglalások (`context/existing.ts`), 1311 sor; 4.6 kész (2026-12-05): limitek (`context/limits.ts`), 1144 sor; 4.7 kész (2026-12-05): gépóra-keret (`context/aircraftBudget.ts`), 1071 sor; 4.8 kész (2026-12-05): foglaltság (`context/occupancy.ts`), 880 sor; 4.9 kész (2026-12-05): kiértékelés (`context/evaluate.ts`, 548 sor), majd a jelöltek gyorsítótára és a helykeresés (`context/candidates.ts`, `context/slotSearch.ts`), 447 sor; 4.10 kész (2026-12-05): a hívók a részeket használják, a homlokzat 236 sor; 4.11 kész (2026-12-05): a befagyasztott motor és a DEV árnyékszál törölve. **A fázis kész, mérföldkő (2026-12-05):** 12 rész, a leghosszabb az `evaluate.ts` (416 sor); aranyminta azonos (1528 hívás); golden:proba 9/10, mint kiinduláskor | a lépések: 4.1–4.11 a fázis leírásában |
 | 5. Felület | 5.0 kész (2026-12-05): felületi háló (`tests/ui/`, 8 teszt, 43 pillanatkép, 455 motorhívás a manifestben); 5.1 kész (2026-12-05): a `state.tsx` típusai, kontextusa, órája és tiszta segédei a `state/` alatt (867 → 697 sor), a területi határok és az effektek sorrendje (E1–E21) rögzítve; 5.2 kész (2026-12-05): `useSettingsStore`; 5.3 kész (2026-12-05): `useWeekPlanStore`, `useWeekPlanSync`; 5.4 kész (2026-12-05): `useDataLoader`; 5.5 kész (2026-12-05): `usePlannerWorker`, `usePlanning`; 5.6 kész (2026-12-05): `useRouteWeather`, `useWeekWatch`, `useBackgroundWatch` – a `state.tsx` bontása kész (867 → 156 sor); 5.7 kész (2026-12-05): `RecordingList` 1330 → 316 sor, `screens/recording/` (HJ-073); 5.8 kész (2026-12-05): `settingsEditors` → `components/settings/` (10 modul); 5.9 kész (2026-12-05): `DraftView` 960 → 301 sor, `screens/draft/`. **A fázis kész, mérföldkő (2026-12-05):** a `state.tsx` 13 hookra és modulra, a három nagy képernyő részekre bontva; aranyminta azonos (1983 hívás), a felületi háló pillanatképei változatlanok, golden:proba 9/10, mint kiinduláskor | a lépések: 5.0–5.10 a fázis leírásában |
 | 6. Főfolyamat | 6.0 kész (2026-12-05): frissítési háló (`tests/main/data/refreshNet.test.ts`, 37 forgatókönyv, a próbán 13/14); 6.1 kész (2026-12-05): 81 `catch` besorolva, 4 csendes hiba (HJ-074–HJ-077); 6.2 kész (2026-12-05): `refresh.ts` 591 → 385 sor, 4 rész a `data/refresh/` alatt; 6.3 kész (2026-12-05): `refreshLive` vezérlő, szakaszok a `start.ts`-ben és a `week.ts`-ben, `refresh.ts` 135 sor; 6.4 kész (2026-12-05): a szándékosan elnyelt hibák az `ignoredErrors` segéden át (ESLint-szabállyal), a frissítés IPC-logikája a `refreshRunner`-ben, tesztelve; 6.5 kész (2026-12-06): HJ-074, HJ-075 javítva (`e7b0080`), HJ-076 javítva (`d292732`), HJ-077 javítva (`50808f6`), HJ-073 javítva (`6b4ae09`); 6.6 kész (2026-12-06). **A fázis kész, mérföldkő (2026-12-06):** a `refresh.ts` 591 → 142 sor (vezérlő), 7 rész a `data/refresh/` alatt, a frissítés IPC-logikája a tesztelt `refreshRunner`-ben; 81 `catch` besorolva, a szándékosan elnyelt hibák megnevezett okkal (ESLint-szabály); 5 hiba javítva (HJ-073–HJ-077); golden:proba 9/10, mint kiinduláskor; a frissítési háló próbája 20/28 (+2 a célzott tesztekben), a 6.0-hoz képest veszteség nélkül; nyolc új forgatókönyvvel 28/28 (`npm run refresh:proba`) | a lépések: 6.0–6.6 a fázis leírásában; a 6.5 javításainak sorrendje a felhasználó döntése |
-| 7. Zárás | nincs elkezdve | |
+| 7. Zárás | elkezdve (2026-12-06): a lépések 7.0–7.5 a fázis leírásában; 7.0 kész (2026-12-06): kódátnézés, HJ-078 (S4), HJ-079 (S3) | a 7.2 javításainak sorrendje a felhasználó döntése |
 
 ## Eszközök
 

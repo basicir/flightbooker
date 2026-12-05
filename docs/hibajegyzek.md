@@ -1204,6 +1204,39 @@ indul elölről a mérés; a beállítások, a tervek és a kulcs tárolója is 
 mérés hibái közé („Időjárás – modellpontosság: …”), és ilyenkor a frissítés ne mentsen.
 **Döntés / állapot:** javítva (50808f6, 2026-12-05; a felhasználó döntése: a 6.5-ben a HJ-076 után). A tároló csak az ENOENT-et veszi üres mérésnek (a sérült fájl szándékosan továbbra is elölről indít); a többi olvasási hibánál az `updateModelSkill` nem kér METAR-t és nem ment, az induló súlyokkal számol, és „Időjárás – modellpontosság: A korábbi mérés nem olvasható …” hibát ad.
 
+### HJ-078 · S4 · felület/Van még hely? (le nem jött ráérés) · megerősítve (levezetés)
+**Mi a hiba:** ha egy növendék ráérése nem jött le a FlightLoggerből, a „Van még hely?” ablak úgy írja ki, mintha meg sem
+adta volna: „· nincs megadott ráérés”, illetve „Nincs megadott ráérése a hétre: a motor szabadnak veszi, ezért a hely csak
+feltételes.” A figyelmeztetések és a Heti igények képernyő közben (HJ-076 óta) helyesen azt mondják, hogy a ráérés nem jött
+le, és újra kell frissíteni. Az oktató két ellentmondó jelzést lát, és a növendéktől kérheti a már megadott ráérést.
+**Mikor jön elő:** a frissítésben egy növendék `UserAvailabilities` lekérdezése hibás (a pillanatkép
+`availabilityFailed` listájában van), és az oktató megnyitja a „Van még hely?” ablakot.
+**Bizonyíték:** levezetés. `src/core/engine/openings.ts:231` a `missingAvailability` jelzőt csak az üres ráérésből számolja
+(`availabilityFailed`-et nem néz); `src/renderer/src/components/openings.tsx:168` és `:268` erre a „nincs megadott”
+szöveget írja. A HJ-076 javítása a `missingAvailabilityNote()`-ot csak a motor figyelmeztetéseibe és a Heti igényekbe kötötte be.
+A 7.0 kódátnézése (`/code-review high`, `refaktor-alap..dev`) találta.
+**Érintett követelmény:** SZB-03, KIT-07
+**Javaslat:** a helykeresés eredménye külön jelezze a le nem jött ráérést (vagy a felület a pillanatkép `availabilityFailed`
+listáját nézze), és a szöveg a `missingAvailabilityNote()`-ból jöjjön. A sorrend (a ráérés nélküliek a végén) maradhat.
+Viselkedés-változás (felület), külön commit.
+**Döntés / állapot:** megerősítve; a javítás sorrendjéről a felhasználó dönt.
+
+### HJ-079 · S3 · tervezet tárolása (gyors hétváltás, main/planStoreCore, state/useDataLoader) · megerősítve
+**Mi a hiba:** ha az oktató egy hét tervezetét módosítja, majd nagyon gyorsan másik hétre és vissza vált, a visszaváltáskor
+betöltött tervezet a módosítás előtti lehet. A felület ezt mutatja, és a következő mentés felülírja vele a lemezen az újabbat:
+a módosítás nyom nélkül elveszik.
+**Mikor jön elő:** A hét módosítása függő mentéssel → váltás B-re (a `loadWeek` kiírja a függő mentést, de nem várja meg:
+`void savesRef.current?.flush()`, `src/renderer/src/state/useDataLoader.ts:142`) → visszaváltás A-ra, mielőtt a mentés a
+lemezre ért. A főfolyamat tárolója (`src/main/planStoreCore.ts`) ugyanarra a fájlra a mentést (ideiglenes fájl, majd átnevezés)
+és a betöltést nem sorolja egymás után, így a betöltés a régi fájlt olvassa. Ritka: a visszaváltásnak a fájlírás ideje
+alatt kell történnie (lassú lemez, felhőszinkronos mappa).
+**Bizonyíték:** `tests/feltaras/zaras-atnezes.test.ts` – a még íródó mentés után indított betöltés a régi tervezetet adja
+(`it.fails`; az előfeltétel: megvárt mentés után az újat). A 7.0 kódátnézése találta.
+**Érintett követelmény:** 4. fejezet (Tervezet – helyben tárolt), HJ-029
+**Javaslat:** a tárolóban (`planStoreCore`) hetenként egymás után futó mentés és betöltés (egy ígéretlánc a fájlútra), így
+minden hívót véd; a felületen a `loadWeek` a hét betöltése előtt várhatja meg a `flush`-t is. Viselkedés-változás, külön commit.
+**Döntés / állapot:** megerősítve; a javítás sorrendjéről a felhasználó dönt.
+
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
 A `bash .claude/skills/fb-szalak/kovetes.sh --csak-hianyos` szerint ezekre az MVP-követelményekre a kód (`src/`,
