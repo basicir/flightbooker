@@ -1104,6 +1104,22 @@ körrel újra sorra kerül. A régi (jelölés nélküli) standby döntés dönt
 többi az átírt tesztek és a worlds döntési útjainak új hívása). A koncepció (KIT-06, FLI-19, 9.3, 9.4, 7.4, SZB-15)
 frissítve.
 
+### HJ-073 · S4 · felület/Rögzítési lista (renderelés közbeni óra) · megerősítve (levezetés)
+**Mi a hiba:** a „Mind a FlightLoggerbe” gomb felirata és címe (ADT-08: 15 percnél régebbi adatnál „Frissítés, utána
+import”) renderelés közben, `Date.now()`-val dönti el, hogy az adat elavult-e. A lista csak akkor rajzolódik újra, ha az
+alkalmazás állapota változik (legalább ötpercenként, a tervezés pillanatával), így a 15 perc elteltével legfeljebb kb. 5
+percig még a „Mind a FlightLoggerbe (N)” felirat látszik. Kattintáskor a program újra megnézi az időt, és előbb frissít,
+tehát elavult adattal nem kerül semmi a vágólapra; csak a felirat késik.
+**Mikor jön elő:** a Rögzítési lista nyitva, az adat 15–20 perce frissült, közben semmi nem változik.
+**Bizonyíték:** levezetés (`src/renderer/src/screens/RecordingList.tsx`, `dataAgeMs` és `staleForImport`); a React Compiler
+lintje (`react-hooks/purity`) a 5.7 bontás óta jelzi. A bontás előtt a nagy komponenst a fordító kihagyta, ezért a lint nem
+látta; a kód nem változott. A lint a sorra kivétellel (`eslint-disable-next-line`) hallgat, amíg a javítás nem dől el.
+**Érintett követelmény:** ADT-08
+**Javaslat:** a képernyő a `useNow(60_000)` órájával számoljon (percenként újrarajzol, renderelés közben nem hív órát), és a
+kivétel törlődjön. Viselkedés-változás (felület), külön commit; a felületi háló pillanatképei nem változhatnak, mert a
+tesztek ideje rögzített.
+**Döntés / állapot:** megerősítve; a javítás sorrendjéről a felhasználó dönt.
+
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
 A `bash .claude/skills/fb-szalak/kovetes.sh --csak-hianyos` szerint ezekre az MVP-követelményekre a kód (`src/`,
