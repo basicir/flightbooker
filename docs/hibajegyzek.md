@@ -866,6 +866,170 @@ növendéklista a kártya fölé kerül, így „bal oldalt” nincs semmi.
 **Javaslat:** helyfüggetlen szöveg: „Kattints egy növendékre a Növendékek listában, vagy vedd fel mindenkit egyszerre…”.
 **Döntés / állapot:** megerősítve.
 
+### HJ-058 · S2 · felület/Tervezet (stabilitás elfogadás előtt) · megerősítve
+**Mi a hiba:** a terv elfogadása előtt egyetlen kézi mozgatás az egész hetet átrendezheti. A bejárásban Anna keddi
+repülését a → billentyűvel 15 perccel későbbre tettem. Erre az elmélet hétfő 08:00-ról kedd 11:00-ra ugrott, Ferenc és
+Dávid keddi repülése máshová került, a nyitott dilemmák száma 7-ről 8-ra nőtt, a figyelmeztetéseké 10-ről 8-ra csökkent,
+és a fizetett idő 20:00-ról 19:00-ra változott. Ráadásul megjelent a „Hét közbeni figyelés: 1 javasolt változtatás” sáv.
+A sáv annak az igénynek a visszahozását javasolta, amelyet az oktató egy perccel korábban, a dilemma ajánlására halasztott
+el, mert a hétfői elmélet elköltözött. Az oktató a terv átnézése közben azt látja, hogy amihez nem nyúlt, az is mozog.
+**Mikor jön elő:** elfogadatlan terv, kézi mozgatás vagy döntés. A terv stabilitásának viszonyítási alapja csak az
+elfogadott terv (`previousPlan`, `src/core/draft/weekPlan.ts:423`; koncepció 625. sor: „Tervezett (a motor szabadon
+tervezi)”). Elfogadás előtt nincs mihez igazodni, ezért minden újraszámolás szabad újratervezés.
+**Bizonyíték (bejárás, 2026-12-05):** Heti igények → Mindenki felvétele, mindenkinek 3 × „+ Igény”, egy elmélet mind a 6
+növendékkel → Dilemmák (egy döntés, egy halasztás) → Tervezet → kedd → Anna blokkja, majd a → billentyű.
+**Érintett követelmény:** koncepció 625. sor (állapotok), 436. sor (Terv stabilitása), súgó „Tervezet” (a motor azonnal
+újraellenőriz)
+**Javaslat:** koncepciós döntés kell. Lehetőségek:
+(a) elfogadás előtt a legutóbb megmutatott terv legyen a stabilitás alapja (a kézi mozgatás vagy döntés előtti állapot
+pillanatképe), így csak az mozdul, aminek muszáj;
+(b) maradjon a szabad újratervezés, de a mozgatás után egy sáv mondja meg, mi mozdult még („A mozgatás miatt 3 másik tétel
+is új helyre került: … · Visszavonás”).
+Az (a) a javasolt, mert a hét közbeni figyelés ugyanígy viszonyít.
+**Döntés / állapot:** megerősítve; koncepciós döntésre vár.
+
+### HJ-059 · S3 · felület/Dilemmák (kétféle időpont) · megerősítve
+**Mi a hiba:** ugyanaz a hely kétféle időponttal jelenik meg. A dilemma kérdése, a lehetőségek és a Döntések lista a
+foglalás kezdését írja (briefinggel együtt), a „Legjobb helyek” gombjai, a térkép kijelölése és a „Kezdés” mező viszont a
+repülés kezdését. Ferenc dilemmájában az 1. lehetőség „Foglalás csütörtök 12.10. 08:00”, a térkép gombja ugyanerre a
+helyre „csütörtök 12.10. 08:45 · HA-DPA”. Az oktató két különböző helynek hiszi.
+**Bizonyíték (bejárás, 2026-12-05):** Dilemmák → „Csak figyelmeztetéssel” dilemma; a kérdés szövege
+`src/core/engine/plan.ts:212` (`label(times.startMs)`), a gombok `src/renderer/src/screens/DilemmaWizard.tsx:539`
+(`hhmm(c.minutes)`, a repülés kezdete).
+**Érintett követelmény:** 9.3 (dilemmák), U-terminológia
+**Javaslat:** mindkét helyen mondja ki, melyik időpont ez: a lehetőségben „csütörtök 12.10. 08:00–10:15 (repülés
+08:45)”, a gombon „csütörtök 12.10. repülés 08:45 · HA-DPA”. Ugyanígy a Döntések listában.
+**Döntés / állapot:** megerősítve.
+
+### HJ-060 · S3 · felület/Dilemmák (térkép előválasztása, Legjobb helyek sorrendje) · megerősítve
+**Mi a hiba:** a dilemma térképe nem a kérdésben felkínált helyet választja ki előre, hanem a „Legjobb helyek” elsőjét,
+és ez rosszabb lehet. Ferenc „Csak figyelmeztetéssel” dilemmájában a motor csütörtököt ajánlja egy figyelmeztetéssel
+(„Kettős foglalás: gép”), a térkép viszont a keddi helyet jelöli ki két figyelmeztetéssel („Kettős foglalás: oktató”,
+„Kettős foglalás: gép”). A figyelmeztetéses helyek sorrendjében a figyelmeztetések súlya nem számít, csak a pont. A sor
+végén tiltott (piros) helyek is vannak, „Legjobb helyek” cím alatt.
+**Bizonyíték (bejárás, 2026-12-05):** Dilemmák → Ferenc dilemmája. A rangsor a `src/core/engine/explore.ts`
+`compareCandidates`-ében: állapot, `severity`, akadályszám, pont; a figyelmeztetések súlya nincs benne. A motor a
+figyelmeztetéses helyek közül a legenyhébbet választja (`mildestOf`, `plan.ts`). Az előválasztás:
+`DilemmaWizard.tsx:480` (`grid.best[0]`).
+**Érintett követelmény:** 9.3, H22 (legenyhébb figyelmeztetés)
+**Javaslat:** a térkép a dilemma ajánlott (vagy első) lehetőségének helyét válassza ki előre. A figyelmeztetéses helyeket a
+motorral azonos módon, a figyelmeztetés súlya szerint rangsorolja (`warningSeverity`), csak utána a pont szerint. A tiltott
+helyek külön, „Csak felülbírálással:” felirat alatt legyenek.
+**Döntés / állapot:** megerősítve.
+
+### HJ-061 · S3 · felület/Dilemmák (verseny ugyanannak a növendéknek két igénye között) · megerősítve
+**Mi a hiba:** ugyanannak a növendéknek két igénye között „Verseny” dilemma keletkezik: „Demó Anna – I./3. … és Demó Anna
+– I./4. … ugyanarra a helyre pályázik … Ajánlás: … I./3. (előny 0.0 pont)”. Ugyanannál a növendéknél a növendékhez kötött
+szempontok egyformák, így az előny mindig 0. A sorrendet a feladatsor amúgy is megköti (ELS-05). Az oktató egy
+értelmetlen kérdést kap, és a „0.0 pont” indoklás sem mond semmit.
+**Mikor jön elő:** egy növendéknek több igénye van a héten („+ Igény”), és két igénye ugyanarra a legjobb helyre pályázik.
+**Bizonyíték (bejárás, 2026-12-05):** Heti igények → mindenkinek „+ Igény” → Dilemmák → „Verseny” dilemma Anna két
+igényével; `src/core/engine/plan.ts:871–883`. A 2. lehetőséget választva a sorrend helyes maradt (I./3. kedd, I./4.
+szerda), tehát a döntésnek nincs valódi tétje.
+**Érintett követelmény:** ELS-03, ELS-05, 9.3
+**Javaslat:** ugyanannak a növendéknek az igényei között ne legyen verseny-dilemma: a korábbi feladat kapja a helyet
+(ELS-05), a másik a következő legjobbat. Ahol az előny kerekítve 0.0, a szöveg ezt mondja: „a két lehetőség pontra
+egyforma”.
+**Döntés / állapot:** megerősítve.
+
+### HJ-062 · S3 · felület/Dilemmák („A többit döntse el a rendszer”) · megerősítve
+**Mi a hiba:** a gomb csak a versenyeket és a standby-t dönti el, a súgó szerint viszont „a maradék dilemmáknál elfogadja
+az ajánlott lehetőséget”. A bejárásban a gomb után 7 nyitott dilemma maradt („Nincs hely”), a gomb pedig szürke lett.
+Hogy miért, azt csak az egérrel rámutatva megjelenő szöveg mondja meg. Az oktató hibának hiheti.
+**Bizonyíték (bejárás, 2026-12-05):** Dilemmák (9 nyitott) → „A többit döntse el a rendszer” → 7 nyitott, 4 döntés;
+`src/renderer/src/screens/DilemmaWizard.tsx:216` (`AUTO_RESOLVABLE`); súgó `helpContent.ts:495` és `:929`; koncepció
+590. sor („az ajánlásokat alkalmazza”).
+**Érintett követelmény:** 9.3, koncepció 590. sor
+**Javaslat:** a gomb felirata legyen „Versenyek eldöntése az ajánlás szerint”. Utána egy sáv mondja meg: „2 dilemmát
+eldöntöttem; 7 marad neked (figyelmeztetéses vagy nincs hely)”. A súgó két helyen és a koncepció 590. sora ugyanezt
+mondja.
+**Döntés / állapot:** megerősítve.
+
+### HJ-063 · S3 · felület/Elméletek (szövegek, időablak) · megerősítve
+**Mi a hiba:** két félreérthető szöveg.
+(1) Az időablak-szerkesztőben a nap „Bármely nap”, az összefoglaló viszont „Minden nap 10:00–13:00”, ami ismétlődést
+sugall (mintha minden nap lenne óra). Ez repülési igénynél is így van.
+(2) Az Elméletek fejléce: „ezek nélkül az elmélet rossz időre kerül”. Úgy is olvasható, hogy rossz időpontra kerül, holott
+a repülésre alkalmatlan időjárású órákat jelenti.
+**Bizonyíték (bejárás, 2026-12-05):** Elméletek → „+ Elmélet” → Időablak → Mentés;
+`src/renderer/src/components/timingEditor.tsx:78` („Minden nap”) és `:195` („Bármely nap”).
+**Érintett követelmény:** TRV-02, TRV-03
+**Javaslat:** (1) az összefoglaló is „Bármely nap 10:00–13:00” legyen. (2) „…ezek nélkül az elmélet a repülésre
+alkalmatlan órákra kerül, megfelelő teremmel.”
+**Döntés / állapot:** megerősítve.
+
+### HJ-064 · S3 · felület/Tervezet („Miért ide?” és az időablak) · megerősítve
+**Mi a hiba:** ha a motor a megadott (nem kizárólagos) időablakon kívülre teszi az igényt, ennek se oka, se nyoma nem
+látszik. A bejárásban az elmélet „bármely nap 10:00–13:00” ablakot kapott, és hétfő 08:00-ra került. A „Miért ide?”
+panel szempontjai között az időablak nem szerepel. Az áthelyező térkép szerint az ablakban valóban nem volt szabad hely,
+tehát a motor jól döntött, de az oktató ezt nem tudja meg.
+**Bizonyíték (bejárás, 2026-12-05):** Elméletek → időablak → Tervezet → az elmélet blokkja. A motorban nincs jelzés az
+ablakon kívüli elhelyezésre (`plan.ts`, `bestOf`).
+**Érintett követelmény:** TRV-02, TRV-16 (emberi nyelvű indoklás)
+**Javaslat:** a „Miért ide?” panelen egy sor: „Az időablakban (bármely nap 10:00–13:00) nem volt tiszta hely; ez a
+legjobb azon kívül.” A terv egyben enyhe jelzést is adhat (például „!”).
+**Döntés / állapot:** megerősítve.
+
+### HJ-065 · S3 · felület/Tervezet (áthelyező térkép az oldalsávban) · megerősítve
+**Mi a hiba:** az „Áthelyezés…” térképe a keskeny jobb oldali panelben nyílik meg. 1280 px széles ablakban ott csak
+06 és 13 óra között látszik, a délután egy belső vízszintes görgetés mögött van (a térkép 580 px, a hely 286 px). macOS-en
+a görgetősáv rejtett, így az oktató azt hiheti, hogy délután nincs hely.
+**Bizonyíték (bejárás, 2026-12-05):** Tervezet → egy foglalás → Áthelyezés…, 1280×800-as ablak.
+**Érintett követelmény:** 9.4 (Áthelyezés bármelyik napra)
+**Javaslat:** a térkép az idővonal alatt, teljes szélességben (vagy széles párbeszédablakban) nyíljon meg. Másik
+lehetőség, hogy a panelben órás oszlopokkal a teljes nap kiférjen.
+**Döntés / állapot:** megerősítve.
+
+### HJ-066 · S3 · felület/Rögzítési lista (időoszlop) · megerősítve
+**Mi a hiba:** a tételek bal oldali ideje kétféle. A közös briefing csapat tételeinél a repülés ideje (Bence
+„10:15–11:15”, mellette „kezdés 09:30, vége 13:05”), az összes többinél a teljes foglalásé (Anna „12:40–15:15”, benne a
+13:45-ös repülés). Egy napon belül a kétféle idő keveredik, a sorrend is félrevezető.
+**Bizonyíték (bejárás, 2026-12-05):** Rögzítési lista egy kétfős csapattal. `src/renderer/src/screens/RecordingList.tsx:507`
+és `:583` (`unit.flightStart`) szemben a `:374`-gyel (`p.slot.start`).
+**Érintett követelmény:** KBR-09, 5.10
+**Javaslat:** minden tételnél a foglalás ideje álljon bal oldalt (a FlightLogger-foglalás kezdete és vége). A csapattag
+sorában a részletek közt: „repülés 10:15–11:15”.
+**Döntés / állapot:** megerősítve.
+
+### HJ-067 · S3 · felület/Rögzítési lista (nyitott dilemmák) · megerősítve
+**Mi a hiba:** a rögzítési lista nem szól arról, hogy a hét egy része még dilemmára vár. A bejárásban 8 dilemma volt
+nyitva, a lista mégis „0/16 kész · Mind a FlightLoggerbe (16)” felirattal teljesnek látszott. Az import így hiányos hetet
+visz fel, és a hiány csak az oldalsáv jelvényén látszik. Jelzést most csak a FlightLoggerből újratervezésre elengedett
+foglalás kap („dilemmára vár”).
+**Bizonyíték (bejárás, 2026-12-05):** Dilemmák (8 nyitott) → Rögzítési lista; `RecordingList.tsx:415–435` (csak a
+`released` sor).
+**Érintett követelmény:** 5.10, 9.3
+**Javaslat:** az „Állás” dobozban egy sor: „8 igény még dilemmára vár, nincs a listán · Dilemmák →”.
+**Döntés / állapot:** megerősítve.
+
+### HJ-068 · S3 · felület/Figyelmeztetések (számlálók, „Nincs:” sor) · megerősítve
+**Mi a hiba:** (1) A figyelmeztetések száma három helyen háromféle. Az oldalsáv jelvénye 5, a Tervezet és a Rögzítési lista
+8, az oldalon 5 általános és 3 limit-közelítés. (2) Az oldal alján ez áll: „Nincs: … zivatarveszély, hiányzó adat.”,
+miközben fölötte öt „hiányzó adat” címkés általános figyelmeztetés van („Nincs megadva ráérés a hétre”).
+**Bizonyíték (bejárás, 2026-12-05):** a számlálók: `src/renderer/src/App.tsx:64` (általános + adathiba + megdőlt döntés),
+`DraftView.tsx:265` és `RecordingList.tsx:169` (foglaláshoz kötött + általános). A „Nincs:” sor csak a foglaláshoz
+kötött csoportokat nézi (`WarningsScreen.tsx`).
+**Érintett követelmény:** 10. fejezet (Figyelmeztetések)
+**Javaslat:** egyetlen közös számláló legyen, és az oldal tételeit számolja (általános, foglaláshoz kötött, adathiba,
+megdőlt döntés). A „Nincs:” sor a hiányzó adatnál az általános tételeket is vegye figyelembe, vagy a hiányzó adatos
+általános tételek kerüljenek a „Hiányzó adat” csoportba.
+**Döntés / állapot:** megerősítve.
+
+### HJ-069 · S3 · súgó (Beállítások fülei, import-útmutató) · megerősítve
+**Mi a hiba:**
+(1) A súgó „A tíz fül áttekintése” címet viseli, a táblázatában 11 sor van, a Beállításokban 12 fül. A
+„FlightLogger-import” fül hiányzik a táblázatból.
+(2) A Beállítások → FlightLogger-import útmutatója szerint „a tétel »FlightLoggerbe« gombja egy foglalást” másol. Ilyen
+gomb a Rögzítési listán nincs, csak a „Mind a FlightLoggerbe”.
+(3) Adatforrás fül: „Alaphelyzetbe állítás (Reset)”. Az angol „Reset” nem FlightLogger-kifejezés, ezért fölösleges.
+**Bizonyíték (bejárás, 2026-12-05):** `src/renderer/src/help/helpContent.ts:673–691`; `SettingsScreen.tsx:31` (12 fül);
+`src/renderer/src/components/flImportGuide.tsx:147`; Beállítások → Adatforrás.
+**Érintett követelmény:** súgó, FLI-03, U-terminológia
+**Javaslat:** (1) „A tizenkét fül áttekintése”, a szövegben is, és egy új sor: „FlightLogger-import – automatikus vagy
+kézi rögzítés, foglalásszínek, a szkript telepítése”. (2) A mondat legyen: „A Rögzítési lista fejlécében a »Mind a
+FlightLoggerbe« gomb az összes még fel nem vitt tételt másolja.” (3) „Alaphelyzetbe állítás”.
+**Döntés / állapot:** megerősítve.
+
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
 A `bash .claude/skills/fb-szalak/kovetes.sh --csak-hianyos` szerint ezekre az MVP-követelményekre a kód (`src/`,
