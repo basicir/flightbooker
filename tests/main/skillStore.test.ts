@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -34,5 +34,16 @@ describe('modellpontosság tárolása (ADT-07)', () => {
     const stats = [{ model: 'icon_eu', bucket: 0, group: 'wind', date: '2026-11-14', n: 3, sse: 12 }]
     await writeFile(path, JSON.stringify({ format: 1, archive: [], stats }))
     expect(await createSkillStore(path).load()).toEqual({ archive: [], stats })
+  })
+
+  it('hiányzó és sérült fájlnál üres mérés; a létező, de nem olvasható fájl hibája továbbmegy (HJ-077)', async () => {
+    const path = join(dir, 'idojaras-pontossag.json')
+    expect(await createSkillStore(path).load()).toBeUndefined()
+    await writeFile(path, '{ nem json')
+    expect(await createSkillStore(path).load()).toBeUndefined()
+    // A fájl helyén mappa: nem ENOENT (rootként és Windowson is), mint a jogosultsági vagy zárolási hiba.
+    const blocked = join(dir, 'mappa.json')
+    await mkdir(blocked)
+    await expect(createSkillStore(blocked).load()).rejects.toThrow()
   })
 })

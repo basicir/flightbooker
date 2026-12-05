@@ -144,7 +144,7 @@ describe('6.1: a modellpontosság mérésének tárolója (HJ-077)', () => {
     }
   })
 
-  ;(canDenyRead ? it.fails : it.skip)('HJ-077: a mérés fájljának olvasási hibája után a mentés nem írja felül a felgyűlt mérést', async () => {
+  ;(canDenyRead ? it : it.skip)('HJ-077: a mérés fájljának olvasási hibája után a mentés nem írja felül a felgyűlt mérést', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'fb-meres-'))
     const path = join(dir, SKILL_FILE_NAME)
     try {

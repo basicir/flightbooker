@@ -80,6 +80,19 @@ describe('modellpontosság frissítése (ADT-07)', () => {
     expect(store.state!.archive[0]!.hours).toHaveLength(1)
   })
 
+  it('a nem olvasható mérésnél nem ment (nem írja felül), az induló súlyokkal számol, és jelzi (HJ-077)', async () => {
+    const save = vi.fn(async () => undefined)
+    const store: SkillStore = { load: async () => Promise.reject(new Error('EACCES: szintetikus jogosultsági hiba')), save }
+    const fetchMetars = vi.fn(async () => [])
+    const fresh = await updateModelSkill({ fetchMetars, store: memoryStore(), now: new Date(T0) }, 'XXXX', [], ['icon_eu', 'gfs_seamless'])
+    const result = await updateModelSkill({ fetchMetars, store, now: new Date(T0) }, 'XXXX', [{ model: 'icon_eu', hours: [hour(T0 + H, 8)] }], ['icon_eu', 'gfs_seamless'])
+    expect(save).not.toHaveBeenCalled()
+    expect(fetchMetars).not.toHaveBeenCalled()
+    expect(result.error).toBe('A korábbi mérés nem olvasható, ezért most az induló súlyokkal számol: EACCES: szintetikus jogosultsági hiba')
+    expect(result.weights).toEqual(fresh.weights)
+    expect(result.measuredHours).toBe(0)
+  })
+
   it('régen elmúlt órákhoz visszafelé lapoz (legfeljebb 168 óra kérésenként)', async () => {
     const store = memoryStore({ archive: [{ model: 'icon_eu', issuedAt: iso(T0), hours: [{ time: iso(T0 + H), windKt: 8, gustKt: 10, visibilityM: null, ceilingFt: null, temperatureC: 5 }] }], stats: [] })
     const fetchMetars = vi.fn(async (_r: MetarRequest) => [] as MetarRecord[])

@@ -90,9 +90,16 @@ export function updateModelSkill(
     const nowMs = deps.now.getTime()
     const issuedAt = deps.now.toISOString()
     let error: string | undefined
-    // Nem a segéden át: csendes hiba (HJ-077), a javításáig jelölten marad.
-    // eslint-disable-next-line no-restricted-syntax -- HJ-077
-    const state = (await deps.store.load().catch(() => undefined)) ?? { archive: [], stats: [] }
+    let loaded: SkillState | undefined
+    try {
+      loaded = await deps.store.load()
+    } catch (e) {
+      // A létező, de nem olvasható mérés (HJ-077): nem indul elölről, és nincs mentés, ami felülírná. A tervezés most az
+      // induló súlyokkal számol, és ezt a hibák között jelzi.
+      const weights = skillWeights([], models, nowMs)
+      return { weights, measuredHours: 0, log: [], error: `A korábbi mérés nem olvasható, ezért most az induló súlyokkal számol: ${e instanceof Error ? e.message : String(e)}` }
+    }
+    const state = loaded ?? { archive: [], stats: [] }
     let archive = addToArchive(
       state.archive,
       forecasts.map((f) => toArchived(f.model, issuedAt, f.hours)),

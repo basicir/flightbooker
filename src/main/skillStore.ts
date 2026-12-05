@@ -3,13 +3,16 @@ import { dirname } from 'node:path'
 import { z } from 'zod'
 import { LOG_DAYS, SKILL_GROUPS } from '../core/weather/skill'
 import type { SkillState, SkillStore } from './data/modelSkill'
+import { ignoreError } from './ignoredErrors'
 
 /**
  * A modellpontosság mérése a felhasználói adatmappában (`idojaras-pontossag.json`). Csak
  * modellnév, időpont, időjárási érték és a bázis nyers METAR-jai vannak benne, személyes adat nincs,
  * ezért nem titkosított.
  * Nem gyorsítótár: hetek alatt gyűlik, a „Gyorsítótár törlése” nem, a „Minden adat törlése”
- * igen törli. Sérült vagy ismeretlen formátumú fájlnál a mérés elölről indul.
+ * igen törli. Sérült vagy ismeretlen formátumú fájlnál a mérés elölről indul. A létező, de épp nem
+ * olvasható fájl (jogosultság, zárolás, lemezhiba) nem ilyen: annak a hibája továbbmegy, hogy a mérés
+ * ne induljon elölről, és a mentés ne írja felül (HJ-077).
  */
 
 const FORMAT = 1
@@ -64,14 +67,17 @@ export function createSkillStore(path: string): SkillStore {
       let raw: string
       try {
         raw = await readFile(path, 'utf8')
-      } catch {
-        // Nem a segéden át: csendes hiba (HJ-077), a javításáig jelölten marad.
-        return undefined
+      } catch (error) {
+        // Csak a hiányzó fájl jelent üres mérést (mint a beállításoknál és a terveknél).
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
+        throw error
       }
       try {
         const parsed = fileSchema.safeParse(JSON.parse(raw))
         return parsed.success ? { archive: parsed.data.archive, stats: parsed.data.stats, ...(parsed.data.log ? { log: parsed.data.log } : {}) } : undefined
-      } catch {
+      } catch (error) {
+        // Sérült fájl: a mérés elölről indul (lásd fent).
+        ignoreError('fallback', error)
         return undefined
       }
     },
