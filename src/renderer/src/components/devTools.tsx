@@ -23,47 +23,79 @@ export function DevBadge(props: { readonly version: string }) {
 /**
  * Az árnyékfutás jelvénye (refaktor-terv 3.0): a legutóbbi tervezésnél ugyanazt adta-e az átalakított és a
  * befagyasztott (refaktor előtti) motor. Eltérésnél a részletek – csak mezőnevek és azonosítók – kinyithatók
- * és kimásolhatók, hogy a hibát szintetikus héten reprodukálni lehessen.
+ * és kimásolhatók, hogy a hibát szintetikus héten reprodukálni lehessen. Ha az átalakított motor futás közben
+ * megsértette egy invariánsát (3.4), mellette külön jelvény mutatja.
  */
 export function ShadowBadge() {
   const state = useSyncExternalStore(shadowStore.subscribe, shadowStore.get)
+  if (state.kind === 'idle') return null
+  const invariants = state.kind === 'match' || state.kind === 'mismatch' ? state.invariants : undefined
+  return (
+    <>
+      {state.kind === 'mismatch' ? (
+        <DetailsBadge
+          label={`Árnyékmotor: ${state.differences.count} eltérés`}
+          title="A két motor eredménye eltér: részletek"
+          intro="A legutóbbi tervezésnél az átalakított motor mást adott, mint a befagyasztott. A lista csak mezőneveket és azonosítókat tartalmaz."
+          items={state.differences.paths}
+          count={state.differences.count}
+        />
+      ) : (
+        <EngineFlag kind={state.kind} />
+      )}
+      {invariants && invariants.count > 0 && (
+        <DetailsBadge
+          label={`Invariáns: ${invariants.count} sértés`}
+          title="Az átalakított motor futás közben megsértette egy belső szabályát: részletek"
+          intro="A legutóbbi tervezésnél a motor egy belső szabálya sérült: egy igény nem pontosan egy helyen volt (elhelyezett, zárolt, FlightLoggerben rögzített, halasztott vagy el nem helyezett), vagy az elhelyezés és a tervezési kontextus eltért. A lista csak a szakaszt, a szabályt és az azonosítókat tartalmazza."
+          items={invariants.items}
+          count={invariants.count}
+        />
+      )}
+    </>
+  )
+}
+
+/** Az árnyékmotor egyszerű állapota: számol, egyezik vagy hiba. */
+function EngineFlag(props: { readonly kind: 'running' | 'match' | 'failed' }) {
+  const [text, title, tone] =
+    props.kind === 'running'
+      ? ['számol…', 'A befagyasztott motor a legutóbbi tervet számolja.', '']
+      : props.kind === 'match'
+        ? ['egyezik', 'A legutóbbi tervezésnél az átalakított és a befagyasztott (refaktor előtti) motor ugyanazt adta.', ' ok']
+        : ['hiba', 'A befagyasztott motor a legutóbbi tervezésnél hibát dobott (vagy a szála nem indult el).', ' diff']
+  return (
+    <span className={`shadow-flag${tone}`} title={title} role="status">
+      Árnyékmotor: {text}
+    </span>
+  )
+}
+
+/** Kinyitható jelvény a részletekkel (csak azonosítók és mezőnevek) és a kimásolásukkal. */
+function DetailsBadge(props: { readonly label: string; readonly title: string; readonly intro: string; readonly items: readonly string[]; readonly count: number }) {
+  const { label, title, intro, items, count } = props
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
-  if (state.kind === 'idle') return null
-  if (state.kind !== 'mismatch') {
-    const [text, title, tone] =
-      state.kind === 'running'
-        ? ['számol…', 'A befagyasztott motor a legutóbbi tervet számolja.', '']
-        : state.kind === 'match'
-          ? ['egyezik', 'A legutóbbi tervezésnél az átalakított és a befagyasztott (refaktor előtti) motor ugyanazt adta.', ' ok']
-          : ['hiba', 'A befagyasztott motor a legutóbbi tervezésnél hibát dobott (vagy a szála nem indult el).', ' diff']
-    return (
-      <span className={`shadow-flag${tone}`} title={title} role="status">
-        Árnyékmotor: {text}
-      </span>
-    )
-  }
-  const { count, paths } = state.differences
   const copy = async (): Promise<void> => {
-    await api.copyText([`Árnyékmotor: ${count} eltérés`, ...paths, ...(count > paths.length ? [`… és még ${count - paths.length}`] : [])].join('\n'))
+    await api.copyText([label, ...items, ...(count > items.length ? [`… és még ${count - items.length}`] : [])].join('\n'))
     setCopied(true)
   }
   return (
     <>
-      <button type="button" className="shadow-flag diff" aria-expanded={open} onClick={() => setOpen((o) => !o)} title="A két motor eredménye eltér: részletek">
-        Árnyékmotor: {count} eltérés
+      <button type="button" className="shadow-flag diff" aria-expanded={open} onClick={() => setOpen((o) => !o)} title={title}>
+        {label}
       </button>
       {open && (
         <div className="shadow-details" role="status">
-          <p>A legutóbbi tervezésnél az átalakított motor mást adott, mint a befagyasztott. A lista csak mezőneveket és azonosítókat tartalmaz.</p>
+          <p>{intro}</p>
           <ul>
-            {paths.map((p, i) => (
+            {items.map((p, i) => (
               <li key={i}>
                 <code>{p}</code>
               </li>
             ))}
           </ul>
-          {count > paths.length && <p>… és még {count - paths.length}</p>}
+          {count > items.length && <p>… és még {count - items.length}</p>}
           <button type="button" className="btn btn-small" onClick={() => void copy()}>
             {copied ? 'Kimásolva' : 'Részletek másolása'}
           </button>
