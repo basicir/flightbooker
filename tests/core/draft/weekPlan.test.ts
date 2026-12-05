@@ -79,6 +79,14 @@ describe('heti tervezet', () => {
     expect(resetRequest(plan, 'r1').decisions).toEqual([{ kind: 'comment', requestId: 'r1', comment: 'x' }])
   })
 
+  it('a standby elmélet mozgatásával az elmélet önálló helyet kap: a standby döntés kikerül (SZB-15, HJ-072)', () => {
+    const standby = { kind: 'standby' as const, requestId: 't1', slot: { start: slot.start, end: slot.end, classroomId: 'c1' }, pairedRequestId: 'r1', comment: 'STANDBY – rossz idő esetén elmélet', crowded: true as const }
+    const plan: WeekPlan = { ...createWeekPlan('2026-11-16', NOW), decisions: [standby] }
+    expect(moveRequest(plan, 't1', slot).decisions).toEqual([{ kind: 'assign', requestId: 't1', slot, acceptWarnings: true, fromDraft: true }])
+    // A párosított repülés mozgatása a standbyt megtartja: az elmélet vele együtt mozog.
+    expect(moveRequest(plan, 'r1', slot).decisions).toEqual([standby, { kind: 'assign', requestId: 'r1', slot, acceptWarnings: true, fromDraft: true }])
+  })
+
   it('komment beállítása és törlése (TRV-07, TRV-09)', () => {
     let plan = setComment(createWeekPlan('2026-11-16', NOW), 'r1', '  standby  ')
     expect(plan.decisions).toEqual([{ kind: 'comment', requestId: 'r1', comment: 'standby' }])

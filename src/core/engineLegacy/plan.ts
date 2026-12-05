@@ -77,6 +77,16 @@ interface Placed {
 
 const req = (id: string): string => `«req:${id}»`
 
+/** A zsúfolt hét standby döntései elméletenként (SZB-15, HJ-072); a későbbi elhelyező döntés felülírja. */
+function crowdedStandbys(decisions: readonly Decision[]): Map<string, Extract<Decision, { kind: 'standby' }> & { readonly pairedRequestId: string }> {
+  const out = new Map<string, Extract<Decision, { kind: 'standby' }> & { readonly pairedRequestId: string }>()
+  for (const d of decisions) {
+    if (d.kind === 'standby' && d.crowded && d.pairedRequestId !== undefined) out.set(d.requestId, { ...d, pairedRequestId: d.pairedRequestId })
+    else if ((d.kind === 'assign' || d.kind === 'defer') && out.has(d.requestId)) out.delete(d.requestId)
+  }
+  return out
+}
+
 /** A jóváhagyást igénylő figyelmeztetések súlya (H22): a legenyhébbet ajánljuk. */
 export function warningSeverity(e: Evaluation): number {
   let total = 0
@@ -202,7 +212,6 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   const deferred = new Set<string>()
   const comments = new Map<string, string>()
   const avoided = new Map<string, Times[]>()
-  const noStandby = new Set<string>()
   const dilemmas: Dilemma[] = []
   const unplaced: UnplacedRequest[] = []
   const issues: DecisionIssue[] = []
@@ -263,9 +272,10 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   const keepFor = (request: BookingRequest, decidedBy: Proposal['decidedBy']): 'flight' | 'start' =>
     decidedBy === 'engine' && request.timing?.kind === 'fixed' ? 'start' : 'flight'
 
-  const commit = (e: Evaluation, decidedBy: Proposal['decidedBy'], standby: boolean, dilemmaId?: string, extra: { recorded?: boolean } = {}): void => {
-    ctx.place({ request: e.request, times: e.times, standby, keep: keepFor(e.request, decidedBy) })
-    placed.set(e.request.id, { evaluation: e, decidedBy, standby, ...(dilemmaId ? { dilemmaId } : {}), ...(extra.recorded ? { recorded: true } : {}) })
+  const commit = (e: Evaluation, decidedBy: Proposal['decidedBy'], standby: boolean, dilemmaId?: string, extra: { recorded?: boolean; pairedRequestId?: string } = {}): void => {
+    const paired = extra.pairedRequestId !== undefined ? { pairedRequestId: extra.pairedRequestId } : {}
+    ctx.place({ request: e.request, times: e.times, standby, keep: keepFor(e.request, decidedBy), ...paired })
+    placed.set(e.request.id, { evaluation: e, decidedBy, standby, ...(dilemmaId ? { dilemmaId } : {}), ...(extra.recorded ? { recorded: true } : {}), ...paired })
   }
 
   /**
@@ -322,6 +332,17 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // feladat alapján felismerhető), azt a motor nem tervezi újra: a FlightLogger-foglalás foglalja
   // a helyét. A rögzített, de még le nem hozott (vagy hiányzó) igény helye le van zárva.
   const recordedIds = new Set<string>()
+  // A rögzített standby elmélet (SZB-15, HJ-072) a repülésével egy időben marad: a repülésnek nem ütközés.
+  const recordedStandbys = crowdedStandbys(input.decisions)
+  const standbyBookings = new Map<string, Set<string>>()
+  for (const l of linked.links) {
+    const d = recordedStandbys.get(l.requestId)
+    if (!d || !byId.has(l.requestId)) continue
+    const set = standbyBookings.get(d.pairedRequestId) ?? new Set<string>()
+    set.add(l.bookingId)
+    standbyBookings.set(d.pairedRequestId, set)
+  }
+  if (standbyBookings.size > 0) ctx.setStandbyBookings(standbyBookings)
   for (const l of linked.links) {
     if (!byId.has(l.requestId)) continue
     recordedIds.add(l.requestId)
@@ -333,7 +354,8 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
     recordedIds.add(request.id)
     // A rögzítés óta váltott feladat (időtartam) a lezárt hely hosszát is igazítja.
     const e = ctx.evaluate(request, ctx.timesOfRecorded(request, r.slot), 'forced')!
-    commit(e, 'instructor', false, undefined, { recorded: true })
+    const pairedRequestId = recordedStandbys.get(request.id)?.pairedRequestId
+    commit(e, 'instructor', pairedRequestId !== undefined, undefined, { recorded: true, ...(pairedRequestId !== undefined ? { pairedRequestId } : {}) })
   }
   // A FlightLogger-jelölt igények (9.7) rendes tervezett tételek: a döntéseik (a javasolt hely,
   // illetve a halasztás) érvényesek, és a motor ugyanúgy tervezi őket; a régi hely nem foglal.
@@ -372,7 +394,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
         comments.set(request.id, d.comment)
         return
       case 'noStandby':
-        noStandby.add(request.id)
+        // A bizonytalan időjárás miatti standby-ajánlás megszűnt (HJ-072): a régi elutasításnak nincs hatása.
         return
       case 'teamOff':
         return
@@ -383,9 +405,23 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
         avoided.set(request.id, list)
         return
       }
-      case 'standby':
-        if (!deferred.has(request.id)) standbyDecisions.push({ index, decision: d, request })
+      case 'standby': {
+        if (!d.crowded) {
+          // A 2026-12-05 előtti standby a saját helye mellé került; a szabály azóta más (SZB-15, HJ-072).
+          issues.push({ decisionIndex: index, message: `${req(request.id)}: a bizonytalan időjárás miatti standby a szabály változása óta (2026. december 5.) nem érvényes; az elmélet a saját helyét kapja.` })
+          return
+        }
+        if (placed.has(request.id) || deferred.has(request.id)) {
+          issues.push({ decisionIndex: index, message: `${req(request.id)} már el van helyezve vagy halasztva; ez a döntés nem alkalmazható.` })
+          return
+        }
+        // Elméletenként a legutóbbi standby döntés számít; az elmélet a mohó körből kimarad.
+        const earlier = standbyDecisions.findIndex((x) => x.request.id === request.id)
+        if (earlier >= 0) standbyDecisions.splice(earlier, 1)
+        standbyDecisions.push({ index, decision: d, request })
+        blockedFromLoop.add(request.id)
         return
+      }
       case 'assign': {
         const team = teamOf.get(request.id)
         if (team !== undefined) {
@@ -785,22 +821,8 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
     return true
   }
 
-  // ---------- Elsőbbségi rétegek (ELS-02) ----------
-  // Rétegenként, a legfontosabbal kezdve: a réteg csapatai, mohó elhelyezése, helyi javítása és
-  // ismétlő köre. Egy kevésbé fontos réteg így nem veheti el egy fontosabb igény helyét, és a
-  // helyén sem változtat (a helyi javítás és az ismétlő kör is csak a saját rétegét mozgatja).
-  // Az első réteg a fix időpontú igényeket is elhelyezi, elsőbbségtől függetlenül.
-  for (const [pass, tier] of tiers.entries()) {
-    placeTeamsOf(tier, pass === 0)
-    const remaining = new Set(
-      requests
-        .filter((r) => !placed.has(r.id) && !deferred.has(r.id) && !blockedFromLoop.has(r.id) && !recordedIds.has(r.id) && !teamOf.has(r.id))
-        .filter((r) => (r.timing?.kind === 'fixed' ? pass === 0 : priorityOf(r) === tier))
-        .map((r) => r.id),
-    )
-    /** A réteg igényei: a helyi javítás és az ismétlő kör csak ezeket mozgatja. */
-    const members = new Set(remaining)
-
+  /** A mohó kör (3.): a `remaining` igényeit elhelyezi vagy dilemmába teszi (a standby döntés megdőlésekor is, HJ-072). */
+  const placeGreedy = (remaining: Set<string>): void => {
     let guard = requests.length * 4 + 10
     while (remaining.size > 0 && guard-- > 0) {
       const state = new Map<string, { clean: Evaluation[]; warning: Evaluation[]; alternatives: number; best?: Evaluation }>()
@@ -932,6 +954,25 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
       commit(win, 'engine', false, dId)
       remaining.delete(win.request.id)
     }
+  }
+
+  // ---------- Elsőbbségi rétegek (ELS-02) ----------
+  // Rétegenként, a legfontosabbal kezdve: a réteg csapatai, mohó elhelyezése, helyi javítása és
+  // ismétlő köre. Egy kevésbé fontos réteg így nem veheti el egy fontosabb igény helyét, és a
+  // helyén sem változtat (a helyi javítás és az ismétlő kör is csak a saját rétegét mozgatja).
+  // Az első réteg a fix időpontú igényeket is elhelyezi, elsőbbségtől függetlenül.
+  for (const [pass, tier] of tiers.entries()) {
+    placeTeamsOf(tier, pass === 0)
+    const remaining = new Set(
+      requests
+        .filter((r) => !placed.has(r.id) && !deferred.has(r.id) && !blockedFromLoop.has(r.id) && !recordedIds.has(r.id) && !teamOf.has(r.id))
+        .filter((r) => (r.timing?.kind === 'fixed' ? pass === 0 : priorityOf(r) === tier))
+        .map((r) => r.id),
+    )
+    /** A réteg igényei: a helyi javítás és az ismétlő kör csak ezeket mozgatja. */
+    const members = new Set(remaining)
+
+    placeGreedy(remaining)
 
     // ---------- Helyi javítás (7.1) ----------
     // A motor által egyértelműen elhelyezett foglalásokat egyenként újra kipróbálja a többi
@@ -1004,107 +1045,133 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
     if (decision.comment) comments.set(request.id, decision.comment)
   }
 
-  // ---------- 4. Standby elmélet bizonytalan napra (SZB-15, súlyozási dok. E16) ----------
-  // A standby elmélet a saját idejével a párosított repülés kezdetéhez kerül, és mellette az
-  // elméletnek a saját helye is megmarad (Q4): jó időben ott tartják meg. Ütközésből csak a
-  // párosított repülés (oktató, növendék) kap felmentést (H06).
-  const standbys: Array<{ evaluation: Evaluation; decidedBy: Proposal['decidedBy']; pairedRequestId: string; comment?: string }> = []
+  // ---------- 4. Standby elmélet zsúfolt héten (SZB-15, HJ-072) ----------
+  // Az elmélet egyetlen helye a párosított repülés idejében: jó időben a repülés, rossz időben az elmélet valósul meg.
+  // Csak akkor jön szóba, ha az elmélet vagy a repülés külön nem kap helyet: a „nincs hely” és a figyelmeztetéses
+  // dilemma lehetőségként kínálja, a döntés mindig az oktatóé. Ütközésből csak a párosított repülés (oktató, növendék)
+  // kap felmentést (H06).
+  const STANDBY_COMMENT = 'STANDBY – rossz idő esetén elmélet'
   const standbyTimes = (theory: BookingRequest, flight: Times, classroomId: string): Times => {
     const total = (theory.durations.briefing + theory.durations.main + theory.durations.debriefing) * MINUTE_MS
     return { startMs: flight.startMs, endMs: flight.startMs + total, flightStartMs: flight.startMs, flightEndMs: flight.startMs + total, resourceId: undefined, classroomId }
   }
-  const tryStandby = (theory: BookingRequest, flightId: string, preferredRoom: string | undefined): Evaluation | undefined => {
-    const flightTimes = ctx.timesOf(flightId)
-    if (!flightTimes) return undefined
+  /** A repülés, amellyel egy standby elmélet egy időbe kerülhet: tervezett, zárolt vagy a FlightLoggerben már rögzített. */
+  interface PairFlight {
+    readonly id: string
+    readonly times: Times
+    readonly refs: readonly string[]
+  }
+  const flightOf = (flightId: string): PairFlight | undefined => {
+    if (byId.get(flightId)?.kind !== 'flight') return undefined
+    const p = placed.get(flightId)
+    if (p) {
+      const times = p.standby ? undefined : ctx.timesOf(flightId)
+      return times ? { id: flightId, times, refs: [flightId] } : undefined
+    }
+    const booked = recordedInFlightLogger.find((r) => r.requestId === flightId)
+    return booked ? { id: flightId, times: ctx.timesOfSlot(booked.slot), refs: [flightId, booked.bookingId] } : undefined
+  }
+  const pairFlights = (): PairFlight[] => {
+    const ids = [...[...placed].filter(([, p]) => !p.dilemmaId).map(([id]) => id), ...recordedInFlightLogger.map((r) => r.requestId)]
+    return ids.flatMap((id) => flightOf(id) ?? []).sort((a, b) => a.times.startMs - b.times.startMs || a.id.localeCompare(b.id))
+  }
+  const tryStandby = (theory: BookingRequest, flight: PairFlight, preferredRoom: string | undefined): Evaluation | undefined => {
     const rooms = ctx.resourcesFor(theory).map((r) => r.classroomId!)
     const ordered = preferredRoom && rooms.includes(preferredRoom) ? [preferredRoom, ...rooms.filter((r) => r !== preferredRoom)] : rooms
-    const ignoreRefs = new Set([flightId, theory.id])
+    const ignoreRefs = new Set([...flight.refs, theory.id])
     for (const room of ordered) {
-      const times = standbyTimes(theory, flightTimes, room)
+      const times = standbyTimes(theory, flight.times, room)
       if ((avoided.get(theory.id) ?? []).some((a) => a.startMs === times.startMs && a.classroomId === room)) continue
       const ev = ctx.evaluate(theory, times, 'standby', { ignoreRefs })
       if (ev && ev.hardViolations.length === 0 && !ev.needsApproval) return ev
     }
     return undefined
   }
-  const pairedFlightOf = (d: Extract<Decision, { kind: 'standby' }>, theory: BookingRequest): string | undefined => {
-    if (d.pairedRequestId) return placed.has(d.pairedRequestId) ? d.pairedRequestId : undefined
-    // Régi döntés párosítás nélkül: a döntés idejére eső repülés a növendékek közül.
-    const t = ctx.timesOfSlot(d.slot)
-    for (const [id, p] of placed) {
-      const times = ctx.timesOf(id)
-      if (!times || p.standby || p.evaluation.request.kind !== 'flight') continue
-      if (theory.studentIds.includes(p.evaluation.request.studentIds[0]!) && overlaps(times.startMs, times.endMs, t.startMs, t.endMs)) return id
+  const higherSum = (a: Evaluation, b: Evaluation | undefined): boolean => !b || a.weighted.weightedSum > b.weighted.weightedSum
+  const theoryOption = (theory: BookingRequest, dilemmaId: string): DilemmaOption | undefined => {
+    if (theory.timing?.kind === 'fixed') return undefined
+    let best: { flight: PairFlight; ev: Evaluation } | undefined
+    for (const flight of pairFlights()) {
+      const ev = tryStandby(theory, flight, undefined)
+      if (ev && higherSum(ev, best?.ev)) best = { flight, ev }
     }
-    return undefined
+    if (!best) return undefined
+    const { flight, ev } = best
+    const pinned = placed.get(flight.id)
+    const pin = pinned && pinned.decidedBy === 'engine' && !pinned.recorded ? [{ kind: 'assign' as const, requestId: flight.id, slot: ctx.slotOf(flight.times, pinned.evaluation.request), acceptWarnings: false }] : []
+    return {
+      ...option(
+        `${dilemmaId}:standby:${flight.id}`,
+        `Standby elmélet ${req(flight.id)} idejében: ${slotLabel(ev.times, theory)}`,
+        ['Rossz időben az elmélet megtartható.'],
+        ['Jó időben az elmélet elmarad, mert akkor a repülés valósul meg.'],
+        `Az elmélet standbyként, kommenttel kerül a tervezetbe ${req(flight.id)} idejére, és vele együtt mozog${pin.length > 0 ? '; a repülés a mostani helyén marad' : ''}.`,
+        { kind: 'standby', requestId: theory.id, slot: ctx.slotOf(ev.times, theory), pairedRequestId: flight.id, comment: STANDBY_COMMENT, crowded: true },
+      ),
+      ...(pin.length > 0 ? { also: pin } : {}),
+    }
+  }
+  const flightOption = (flight: BookingRequest, dilemmaId: string): DilemmaOption | undefined => {
+    if (flight.timing?.kind === 'fixed' || teamOf.has(flight.id)) return undefined
+    const avoid = avoided.get(flight.id) ?? []
+    const theories = [...placed.values()]
+      .filter((p) => p.evaluation.request.kind === 'theory' && p.decidedBy === 'engine' && !p.standby && !p.recorded && !p.dilemmaId && p.evaluation.request.timing?.kind !== 'fixed')
+      .map((p) => ({ request: p.evaluation.request, times: ctx.timesOf(p.evaluation.request.id) ?? p.evaluation.times }))
+      .sort((a, b) => a.times.startMs - b.times.startMs || a.request.id.localeCompare(b.request.id))
+    let best: { theory: BookingRequest; flight: Evaluation; standby: Evaluation } | undefined
+    for (const t of theories) {
+      for (const r of ctx.resourcesFor(flight)) {
+        const at = ctx.timesAt(flight, t.times.startMs + flight.durations.briefing * MINUTE_MS, r.resourceId, r.classroomId)
+        const times = ctx.withRunUp(flight, { ...at, startMs: t.times.startMs }, 'start')
+        if (avoid.some((a) => a.startMs === times.startMs && a.resourceId === times.resourceId)) continue
+        const ev = ctx.evaluate(flight, times, 'normal', { ignoreRefs: new Set([t.request.id]) })
+        if (!ev || ev.hardViolations.length > 0 || ev.needsApproval || !higherSum(ev, best?.flight)) continue
+        const standby = tryStandby(t.request, { id: flight.id, times: ev.times, refs: [flight.id] }, t.times.classroomId)
+        if (standby) best = { theory: t.request, flight: ev, standby }
+      }
+    }
+    if (!best) return undefined
+    const { theory, flight: ev, standby } = best
+    return {
+      ...option(
+        `${dilemmaId}:standby:${theory.id}`,
+        `${req(flight.id)} ${req(theory.id)} idejében, az elmélet standbyként: ${slotLabel(ev.times, flight)}${ev.times.resourceId ? `, ${callSign(ev.times.resourceId)}` : ''}`,
+        ['A repülés a héten sorra kerül.', 'Rossz időben az elmélet megtartható.'],
+        ['Jó időben az elmélet elmarad, mert akkor a repülés valósul meg.'],
+        `${req(theory.id)} standbyként, kommenttel a repüléssel egy időben marad, és vele együtt mozog.`,
+        { kind: 'assign', requestId: flight.id, slot: ctx.slotOf(ev.times, flight), acceptWarnings: false },
+      ),
+      also: [{ kind: 'standby', requestId: theory.id, slot: ctx.slotOf(standby.times, theory), pairedRequestId: flight.id, comment: STANDBY_COMMENT, crowded: true }],
+    }
   }
   for (const { index, decision, request } of standbyDecisions) {
-    const pairedId = pairedFlightOf(decision, request)
-    const ev = pairedId ? tryStandby(request, pairedId, decision.slot.classroomId) : undefined
-    if (!pairedId || !ev) {
+    if (placed.has(request.id) || deferred.has(request.id)) continue
+    const flight = decision.pairedRequestId !== undefined ? flightOf(decision.pairedRequestId) : undefined
+    const ev = flight ? tryStandby(request, flight, decision.slot.classroomId) : undefined
+    if (!flight || !ev) {
       issues.push({
         decisionIndex: index,
-        message: pairedId
-          ? `${req(request.id)}: a standby elmélet a repülés új idejében nem fér el (terem vagy résztvevő foglalt). A döntés megdőlt.`
-          : `${req(request.id)}: a standby mellé párosított repülés már nincs a terven. A döntés megdőlt.`,
+        message: flight
+          ? `${req(request.id)}: a standby elmélet a repülés idejében nem fér el (terem vagy résztvevő foglalt). A döntés megdőlt, az elmélet újra sorra kerül.`
+          : `${req(request.id)}: a repülés, amellyel a standby elmélet egy időben lett volna, már nincs a terven. A döntés megdőlt, az elmélet újra sorra kerül.`,
       })
+      placeGreedy(new Set([request.id]))
       continue
     }
-    ctx.place({ request, times: ev.times, standby: true, pairedRequestId: pairedId })
-    standbys.push({ evaluation: ev, decidedBy: decision.auto ? 'autoResolved' : 'instructor', pairedRequestId: pairedId, ...(decision.comment ? { comment: decision.comment } : {}) })
+    commit(ev, decision.auto ? 'autoResolved' : 'instructor', true, undefined, { pairedRequestId: flight.id })
+    if (decision.comment) comments.set(request.id, decision.comment)
   }
-
-  const standbyDecided = new Set(standbyDecisions.map((d) => d.request.id))
-  // Elméletenként legfeljebb egy standby-ajánlás: a legkorábbi bizonytalan repüléshez.
-  const standbyOffered = new Set<string>()
-  const byStart = [...placed].map(([id, p]) => ({ id, p, times: ctx.timesOf(id) ?? p.evaluation.times }))
-  byStart.sort((a, b) => a.times.startMs - b.times.startMs || a.id.localeCompare(b.id))
-  for (const { id, p, times } of byStart) {
-    const e = p.evaluation
-    if (p.standby || p.recorded || e.request.kind !== 'flight' || e.leadDays < 3 || e.weatherRaw < 0.3 || e.weatherRaw > 0.7) continue
-    const studentId = e.request.studentIds[0]!
-    const theory = requests.find(
-      (r) =>
-        r.kind === 'theory' &&
-        r.timing?.kind !== 'fixed' &&
-        r.studentIds.includes(studentId) &&
-        !deferred.has(r.id) &&
-        !recordedIds.has(r.id) &&
-        !standbyDecided.has(r.id) &&
-        !standbyOffered.has(r.id) &&
-        !noStandby.has(r.id),
-    )
-    if (!theory) continue
-    const ev = tryStandby(theory, id, undefined)
-    if (!ev) continue
-    const slot = ctx.slotOf(ev.times, theory)
-    standbyOffered.add(theory.id)
-    const dId = `standby:${id}:${theory.id}`
-    // Előrejelzés nélküli napon nem „bizonytalan” az idő, csak még nem ismert (A7).
-    const why = e.weatherKnown ? `bizonytalan időjárású napra esik (${label(times.flightStartMs)})` : `olyan napra esik, amelyre még nincs előrejelzés (${label(times.flightStartMs)})`
-    dilemmas.push({
-      id: dId,
-      type: 'standby',
-      requestIds: [id, theory.id],
-      question: 'Kerüljön mellé standby elmélet?',
-      summary: `${req(id)} ${why}. A repülés marad az elsődleges, mellé ${req(theory.id)} ajánlható standbyként; az elmélet saját helye is megmarad.`,
-      recommendedOptionId: e.weatherKnown ? `${dId}:igen` : `${dId}:nem`,
-      options: [
-        option(`${dId}:igen`, 'Standby elmélet a repülés idejére', ['Rossz idő esetén sem vész el az óra.'], ['A terem foglalt marad akkor is, ha repülnek.'], 'Az elmélet standbyként, kommenttel kerül a tervezetbe, és a repüléssel együtt mozog; a saját helye is megmarad.', {
-          kind: 'standby',
-          requestId: theory.id,
-          slot,
-          pairedRequestId: id,
-          comment: 'STANDBY – rossz idő esetén elmélet',
-        }),
-        option(`${dId}:nem`, 'Nem kell standby ehhez az elmélethez', ['A terem szabad marad.'], ['Rossz időnél az óra elmarad.'], 'Az elmélet a saját helyén marad; a héten nem ajánlok mellé standbyt.', {
-          kind: 'noStandby',
-          requestId: theory.id,
-        }),
-      ],
-      impact: 50,
-    })
-  }
+  dilemmas.forEach((d, i) => {
+    if (d.type !== 'noSlot' && d.type !== 'warningSlot') return
+    const id = d.requestIds[0]!
+    const request = byId.get(id)
+    if (!request || !unplaced.some((u) => u.requestId === id)) return
+    const extra = request.kind === 'theory' ? theoryOption(request, d.id) : request.kind === 'flight' ? flightOption(request, d.id) : undefined
+    if (!extra) return
+    const force = d.options.findIndex((o) => o.id.endsWith(':force'))
+    const options = force >= 0 ? [...d.options.slice(0, force), extra, ...d.options.slice(force)] : [...d.options, extra]
+    dilemmas[i] = { ...d, options }
+  })
 
   // ---------- 5. Javaslatok ----------
   // A motorpróba-igazítás közben folyamatos (a kontextus minden változásnál újraszámolja);
@@ -1164,7 +1231,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
     const mark = moveMarks.get(e.request.id)
     const slot = ctx.slotOf(e.times, e.request)
     let change: Proposal['change']
-    if (mark && !p.standby) {
+    if (mark) {
       // Új összetételnél a régi foglalás ugyanazon a helyen sem jó (például a felbomló pár ott maradó tagja).
       const rebook = mark.from !== undefined && rebookOf(e.request, mark.bookingId)
       const tolerance = p.decidedBy === 'engine' ? SAME_PLACE_TOLERANCE_MS : 0
@@ -1185,32 +1252,18 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
       score: Math.round(e.weighted.score * 10) / 10,
       factors: topFactors(e.weighted.factors, e.weighted.factors.length),
       warnings: dedupe(e.warnings),
-      standby: false,
+      standby: p.standby,
       decidedBy: p.decidedBy,
       ...(p.dilemmaId ? { dilemmaId: p.dilemmaId } : {}),
       assumptions: assumptionsFor(e.request, evaluations),
       ...(comment ? { comment } : {}),
+      ...(p.pairedRequestId !== undefined ? { pairedRequestId: p.pairedRequestId } : {}),
       ...(p.recorded ? { recorded: true } : {}),
       ...(change ? { change } : {}),
       ...(teamOf.has(e.request.id) && !p.standby ? { teamId: teamOf.get(e.request.id)! } : {}),
     }
   })
-  for (const s of standbys) {
-    const e = s.evaluation
-    proposals.push({
-      requestId: e.request.id,
-      slot: ctx.slotOf(e.times, e.request),
-      score: Math.round(e.weighted.score * 10) / 10,
-      factors: topFactors(e.weighted.factors, e.weighted.factors.length),
-      warnings: dedupe(e.warnings),
-      standby: true,
-      decidedBy: s.decidedBy,
-      assumptions: [],
-      pairedRequestId: s.pairedRequestId,
-      ...(s.comment ? { comment: s.comment } : {}),
-    })
-  }
-  proposals.sort((a, b) => a.slot.start.localeCompare(b.slot.start) || a.requestId.localeCompare(b.requestId) || Number(a.standby) - Number(b.standby))
+  proposals.sort((a, b) => a.slot.start.localeCompare(b.slot.start) || a.requestId.localeCompare(b.requestId))
 
   // Általános figyelmeztetések: régen repült növendék (NOV-08), hiányzó óraszám (ERF-05),
   // hiányzó ráérés és engedélyezett gép (A6, A10)

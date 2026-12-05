@@ -436,11 +436,10 @@ function extraTheorySiblings(request: BookingRequest, known: string, from: Slot,
  * A nyitott dilemmára váró igények (HJ-070; a felhasználó döntése, 2026-12-05): amíg a dilemma el nem dől, a helyük
  * változhat, ezért nem kerülnek az importba. Ide tartozik a dilemma minden igénye (a verseny nyertese és vesztese is), az
  * ideiglenes (`dilemmaId`) helyű javaslat, és a közös briefing csapatnál az egész csapat, mert együtt mozog (KBR-08).
- * A standby-dilemma kivétel: a döntése sem a repülést, sem az elmélet saját helyét nem mozdítja.
  */
 export function awaitingDecision(result: Pick<PlanResult, 'proposals' | 'teams'> & Partial<Pick<PlanResult, 'dilemmas'>>): ReadonlySet<string> {
   const ids = new Set<string>([
-    ...(result.dilemmas ?? []).filter((d) => d.type !== 'standby').flatMap((d) => d.requestIds),
+    ...(result.dilemmas ?? []).flatMap((d) => d.requestIds),
     ...result.proposals.filter((p) => p.dilemmaId).map((p) => p.requestId),
   ])
   for (const t of result.teams) {
@@ -473,7 +472,7 @@ export function openImportEntries(
   const reqOf = new Map(plan.requests.map((r) => [r.id, r]))
   const isMove = (p: Proposal): boolean => p.change?.kind === 'move'
   const undecided = awaitingDecision(result)
-  const open = (p: Proposal): boolean => !p.standby && !undecided.has(p.requestId) && (isMove(p) || (!p.change && (plan.recording[p.requestId] ?? 'planned') !== 'recorded'))
+  const open = (p: Proposal): boolean => !undecided.has(p.requestId) && (isMove(p) || (!p.change && (plan.recording[p.requestId] ?? 'planned') !== 'recorded'))
   // Ha a foglaláson a héten nem áthelyezendő növendék is marad, a régi foglaláshoz nem nyúlunk (kézi teendő).
   const moveOf = (p: Proposal): ImportUpdate | undefined =>
     p.change?.kind === 'move' && p.change.from && !p.change.shared ? { bookingId: p.change.bookingId, from: p.change.from } : undefined
@@ -491,7 +490,7 @@ export function openImportEntries(
     if (!fromOf.has(bookingId)) fromOf.set(bookingId, { slot, requestId })
   }
   for (const p of result.proposals) {
-    const m = !p.standby ? moveOf(p) : undefined
+    const m = moveOf(p)
     if (m) hold(m.bookingId, p.requestId, m.from)
   }
   // Az elengedett, még helyet nem kapott áthelyezés is a foglaláshoz tartozik: amíg nincs tétele, a
@@ -542,7 +541,7 @@ export function openImportEntries(
     if (seen.has(key)) continue
     seen.add(key)
     const members = tu.unit.requestIds
-      .map((id) => ({ request: reqOf.get(id), proposal: result.proposals.find((x) => x.requestId === id && !x.standby) }))
+      .map((id) => ({ request: reqOf.get(id), proposal: result.proposals.find((x) => x.requestId === id) }))
       .filter((m): m is { request: BookingRequest; proposal: Proposal } => m.request !== undefined && m.proposal !== undefined)
     if (members.length !== tu.unit.requestIds.length || !members.every((m) => open(m.proposal))) continue
     for (const m of members) handled.add(m.request.id)

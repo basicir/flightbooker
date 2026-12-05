@@ -145,7 +145,31 @@ describe('az oktató fizetett ideje', () => {
     const paid = paidTime({ snapshot, settings: baseSettings(), requests, result, catalog: CATALOG })
     expect(paid).toMatchObject({ paidMinutes: 120 + 120 + 90, flightMinutes: 120, theoryMinutes: 90, soloMinutes: 60, simulatorMinutes: 120, bookedMinutes: 0 })
     expect(paid.items.every((i) => i.source === 'plan')).toBe(true)
-    const withStandby = { ...result, proposals: [...result.proposals, { ...result.proposals.find((p) => p.requestId === 't')!, standby: true }] }
-    expect(paidTime({ snapshot, settings: baseSettings(), requests, result: withStandby, catalog: CATALOG }).theoryMinutes).toBe(90)
+    // A standby elmélet (SZB-15, HJ-072) az elmélet egyetlen helye: csak rossz időben tartják, a repülés helyett.
+    const withStandby = { ...result, proposals: result.proposals.map((p) => (p.requestId === 't' ? { ...p, standby: true, pairedRequestId: 'a' } : p)) }
+    const standbyPaid = paidTime({ snapshot, settings: baseSettings(), requests, result: withStandby, catalog: CATALOG })
+    expect(standbyPaid.theoryMinutes).toBe(0)
+    expect(standbyPaid.skipped.map((x) => x.requestId)).toContain('t')
+  })
+
+  it('a FlightLoggerbe felvitt standby elmélet sem számít: a repülés idejében van (SZB-15, HJ-072)', () => {
+    const fl = mine('f')
+    const sb = existing('sb', { type: 'theory', start: fl.start, end: at(DAYS[0]!, '10:10'), classroomId: 'r1', instructorId: INSTRUCTOR, participantIds: ['n1'] })
+    const snapshot = baseSnapshot({ bookings: [fl, sb] })
+    const requests = [flight('a', 'n1'), theory('t', ['n1'])]
+    const base = plan({ snapshot, settings: baseSettings(), requests: [], decisions: [] })
+    const result = {
+      ...base,
+      recordedInFlightLogger: [
+        { requestId: 'a', bookingId: 'f', slot: { start: fl.start, end: fl.end, flightStart: fl.flightStart!, flightEnd: fl.flightEnd!, resourceId: 'p1' } },
+        { requestId: 't', bookingId: 'sb', slot: { start: sb.start, end: sb.end, classroomId: 'r1' } },
+      ],
+    }
+    const decisions = [{ kind: 'standby' as const, requestId: 't', slot: { start: sb.start, end: sb.end, classroomId: 'r1' }, pairedRequestId: 'a', crowded: true as const }]
+    const paid = paidTime({ snapshot, settings: baseSettings(), requests, result, catalog: CATALOG, decisions })
+    expect(paid).toMatchObject({ paidMinutes: 60, theoryMinutes: 0 })
+    expect(paid.skipped.map((x) => x.bookingId)).toEqual(['sb'])
+    // Döntés nélkül (vagy önálló helyre tett elméletnél) rendes elmélet.
+    expect(paidTime({ snapshot, settings: baseSettings(), requests, result, catalog: CATALOG }).theoryMinutes).toBe(90)
   })
 })

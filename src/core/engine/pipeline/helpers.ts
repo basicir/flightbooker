@@ -110,6 +110,19 @@ export const sameStudent = (a: BookingRequest, b: BookingRequest): boolean =>
   a.kind !== 'theory' && b.kind !== 'theory' && a.studentIds.length === 1 && b.studentIds.length === 1 && a.studentIds[0] === b.studentIds[0]
 export const instructorOverlap = (a: Times, b: Times): boolean => overlaps(a.startMs, a.endMs, b.startMs, b.endMs)
 
+/**
+ * A zsúfolt hét standby döntései (SZB-15, HJ-072) elméletenként, a legutóbbi; csak a repüléssel párosítottak.
+ */
+export function crowdedStandbys(decisions: readonly Decision[]): Map<string, Extract<Decision, { kind: 'standby' }> & { readonly pairedRequestId: string }> {
+  const out = new Map<string, Extract<Decision, { kind: 'standby' }> & { readonly pairedRequestId: string }>()
+  for (const d of decisions) {
+    if (d.kind === 'standby' && d.crowded && d.pairedRequestId !== undefined) out.set(d.requestId, { ...d, pairedRequestId: d.pairedRequestId })
+    // A későbbi elhelyező döntés felülírja.
+    else if ((d.kind === 'assign' || d.kind === 'defer') && out.has(d.requestId)) out.delete(d.requestId)
+  }
+  return out
+}
+
 /** A standby elmélet ideje: a párosított repülés kezdetétől, a saját hosszával (SZB-15). */
 export const standbyTimes = (theory: BookingRequest, flight: Times, classroomId: string): Times => {
   const total = (theory.durations.briefing + theory.durations.main + theory.durations.debriefing) * MINUTE_MS

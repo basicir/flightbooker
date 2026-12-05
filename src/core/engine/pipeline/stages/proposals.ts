@@ -39,12 +39,12 @@ export function unfirmDecisions(state: PlanState, placedList: readonly Placed[])
 }
 
 /**
- * 5. Javaslatok: a tervbe került igények és a standby elméletek, időrendben. Az áthelyezendőnek jelölt igénynél
+ * 5. Javaslatok: a tervbe került igények (a standby elméletek is, HJ-072), időrendben. Az áthelyezendőnek jelölt igénynél
  * (9.7) a javaslat jelzi, honnan kell átírni, vagy a jelölés kész, ha a terv szerinti hely a foglalásé.
  */
 export function buildProposals(env: PlanEnv, state: PlanState, placedList: readonly Placed[]): { proposals: Proposal[]; completedMoves: Array<PlanResult['completedChanges'][number]> } {
   const { input, linked, ctx, byId, teamsById, teamOf } = env
-  const { comments, teamLayouts, standbys } = state
+  const { comments, teamLayouts } = state
   const evaluations = placedList.map((x) => x.evaluation)
 
   // Áthelyezendőnek jelölt igény: ha a terv szerinti helye ugyanaz, mint a FlightLogger-foglalásé,
@@ -78,7 +78,7 @@ export function buildProposals(env: PlanEnv, state: PlanState, placedList: reado
     const mark = moveMarks.get(e.request.id)
     const slot = ctx.slotOf(e.times, e.request)
     let change: Proposal['change']
-    if (mark && !p.standby) {
+    if (mark) {
       // Új összetételnél a régi foglalás ugyanazon a helyen sem jó (például a felbomló pár ott maradó tagja).
       const rebook = mark.from !== undefined && rebookOf(e.request, mark.bookingId)
       const tolerance = p.decidedBy === 'engine' ? SAME_PLACE_TOLERANCE_MS : 0
@@ -99,31 +99,17 @@ export function buildProposals(env: PlanEnv, state: PlanState, placedList: reado
       score: Math.round(e.weighted.score * 10) / 10,
       factors: topFactors(e.weighted.factors, e.weighted.factors.length),
       warnings: dedupe(e.warnings),
-      standby: false,
+      standby: p.standby,
       decidedBy: p.decidedBy,
       ...(p.dilemmaId ? { dilemmaId: p.dilemmaId } : {}),
       assumptions: assumptionsFor(e.request, evaluations),
       ...(comment ? { comment } : {}),
+      ...(p.pairedRequestId !== undefined ? { pairedRequestId: p.pairedRequestId } : {}),
       ...(p.recorded ? { recorded: true } : {}),
       ...(change ? { change } : {}),
       ...(teamOf.has(e.request.id) && !p.standby ? { teamId: teamOf.get(e.request.id)! } : {}),
     }
   })
-  for (const s of standbys) {
-    const e = s.evaluation
-    proposals.push({
-      requestId: e.request.id,
-      slot: ctx.slotOf(e.times, e.request),
-      score: Math.round(e.weighted.score * 10) / 10,
-      factors: topFactors(e.weighted.factors, e.weighted.factors.length),
-      warnings: dedupe(e.warnings),
-      standby: true,
-      decidedBy: s.decidedBy,
-      assumptions: [],
-      pairedRequestId: s.pairedRequestId,
-      ...(s.comment ? { comment: s.comment } : {}),
-    })
-  }
-  proposals.sort((a, b) => a.slot.start.localeCompare(b.slot.start) || a.requestId.localeCompare(b.requestId) || Number(a.standby) - Number(b.standby))
+  proposals.sort((a, b) => a.slot.start.localeCompare(b.slot.start) || a.requestId.localeCompare(b.requestId))
   return { proposals, completedMoves }
 }

@@ -223,9 +223,9 @@ describe('tulajdonság: plusz igény felvétele a fontosabb igények helyét nem
     const after = run(snapshot, settings, [...base, ...extra])
     expect(places(after, ids)).toEqual(places(before, ids))
     expect(after.unplaced.filter((u) => ids.has(u.requestId)).map((u) => u.requestId)).toEqual(before.unplaced.map((u) => u.requestId))
-    const baseDilemmas = (x: PlanResult): string[] => x.dilemmas.filter((d) => d.type !== 'standby' && d.requestIds.every((id) => ids.has(id))).map((d) => d.id)
+    const baseDilemmas = (x: PlanResult): string[] => x.dilemmas.filter((d) => d.requestIds.every((id) => ids.has(id))).map((d) => d.id)
     expect(baseDilemmas(after)).toEqual(baseDilemmas(before))
-    // Vegyes dilemma (fontosabb és plusz igény) nem keletkezik, standbyn kívül.
-    expect(after.dilemmas.filter((d) => d.type !== 'standby' && d.requestIds.some((id) => ids.has(id)) && d.requestIds.some((id) => !ids.has(id)))).toEqual([])
+    // Vegyes dilemma (fontosabb és plusz igény) nem keletkezik.
+    expect(after.dilemmas.filter((d) => d.requestIds.some((id) => ids.has(id)) && d.requestIds.some((id) => !ids.has(id)))).toEqual([])
   })
 })

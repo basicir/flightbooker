@@ -82,10 +82,10 @@ function OpeningsDialog(props: { readonly days?: number; readonly added: Added |
   const [studentId, setStudentId] = useState<string | null>(null)
   const [key, setKey] = useState<string | null>(null)
 
-  // KIT-06: nyitott dilemmánál a szabad hely a döntéseken múlik (a standby-ajánlás elhagyható).
+  // KIT-06: nyitott dilemmánál a szabad hely a döntéseken múlik.
   const days = props.days
   const span = days !== undefined ? `ma és a következő ${days} napban` : 'a héten'
-  const openDilemmas = result?.dilemmas.filter((d) => d.type !== 'standby').length ?? 0
+  const openDilemmas = result?.dilemmas.length ?? 0
 
   // Keresés a kész tervhez; új terv (például felvétel után) új keresést indít.
   useEffect(() => {

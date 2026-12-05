@@ -35,8 +35,6 @@ import { warningTotal } from '../warningCount'
  * javaslatai (TRV-15) az állás alatt vannak; elfogadásuk után a tétel a listára kerül.
  */
 
-const keyOf = (p: Proposal): string => (p.standby ? `${p.requestId}#standby` : p.requestId)
-
 /** A rögzített, de a FlightLoggerben azóta lemondott tétel (9.6): nincs mit átírni vagy újra felvinni. */
 const LAPSED_NOTE =
   'A FlightLoggerben lemondták ezt a foglalást, ezért a program nem veszi fel újra magától. Fent, a „Javasolt változtatások” között döntsd el: újratervezés vagy halasztás.'
@@ -77,7 +75,6 @@ const STATUS = {
   cancelled: { label: '✓ lemondva', tone: 'ok', open: false },
   takenOut: { label: '✓ elvégezve', tone: 'ok', open: false },
   dilemma: { label: 'dilemmára vár', tone: 'warn', open: true },
-  standby: { label: 'standby – nem kell felvinni', tone: 'neutral', open: false },
 } as const satisfies Record<string, RowStatus>
 
 export function RecordingList() {
@@ -146,12 +143,12 @@ export function RecordingList() {
   // A nyitott dilemmára váró igény ideiglenes helyen van; az import kihagyja (HJ-070).
   const undecided = awaitingDecision(result)
   for (const p of result.proposals) {
-    if (!p.standby && undecided.has(p.requestId)) {
+    if (undecided.has(p.requestId)) {
       proposalRows.push({ kind: 'waiting', p, start: p.slot.start })
       continue
     }
-    const tu = !p.standby ? unitOf.get(p.requestId) : undefined
-    const unitMembers = tu ? tu.unit.requestIds.map((id) => result.proposals.find((x) => x.requestId === id && !x.standby)).filter((x): x is Proposal => x !== undefined) : []
+    const tu = unitOf.get(p.requestId)
+    const unitMembers = tu ? tu.unit.requestIds.map((id) => result.proposals.find((x) => x.requestId === id)).filter((x): x is Proposal => x !== undefined) : []
     // Az áthelyezendő csapatfoglalás egy tételben, ha minden tagja a FlightLoggerben átírandó (KBR-11).
     const allChanged = unitMembers.length > 0 && unitMembers.every((x) => x.change)
     if (!tu || (p.change && !allChanged)) {
@@ -171,19 +168,18 @@ export function RecordingList() {
     ...result.plannedCancels.map((c): Row => ({ kind: 'cancel', c, start: c.slot.start })),
     // Az elengedett foglalás a régi helyén látszik, amíg a Dilemmáknál el nem dől, hová kerül.
     ...result.plannedMoves
-      .filter((m) => !result.proposals.some((p) => p.requestId === m.requestId && !p.standby))
+      .filter((m) => !result.proposals.some((p) => p.requestId === m.requestId))
       .flatMap((m): Row[] => (m.from ? [{ kind: 'released', m, from: m.from, start: m.from.start }] : [])),
   ].sort((a, b) => toMs(a.start) - toMs(b.start) || flightOrder(a) - flightOrder(b))
   const warningCount = warningTotal(result, bundle)
   // A tervbe tett áthelyezés a FlightLoggerben még elvégzendő, akkor is, ha az igény rögzített volt.
-  const statusOf = (p: Proposal): RecordingStatus => (p.standby || p.change ? 'planned' : (weekPlan.recording[p.requestId] ?? 'planned'))
+  const statusOf = (p: Proposal): RecordingStatus => (p.change ? 'planned' : (weekPlan.recording[p.requestId] ?? 'planned'))
   // A rögzített, de a FlightLoggerben azóta lemondott vagy nem található tétel nem átírandó, hanem döntésre vár.
   const gaps = flightLoggerGaps(result, weekPlan)
   const stateOf = (p: Proposal): RecordingState => recordingStateOf(p, weekPlan, gaps)
   const watchItems = app.watch?.items ?? []
 
   const proposalStatus = (p: Proposal): RowStatus => {
-    if (p.standby) return STATUS.standby
     if (p.change) return p.change.shared || p.change.rebook ? STATUS.rebook : STATUS.move
     const state = stateOf(p)
     return state === 'cancelled' ? STATUS.lapsed : state === 'missing' ? STATUS.gone : state === 'resized' ? STATUS.resized : state === 'done' ? STATUS.done : STATUS.toCreate
@@ -215,7 +211,7 @@ export function RecordingList() {
         return proposalStatus(row.p)
     }
   }
-  const counted = rows.filter((r) => !(r.kind === 'proposal' && r.p.standby))
+  const counted = rows
   const openByLabel = new Map<string, { readonly status: RowStatus; n: number }>()
   for (const r of counted) {
     const s = rowStatus(r)
@@ -227,7 +223,7 @@ export function RecordingList() {
   const openTotal = [...openByLabel.values()].reduce((n, x) => n + x.n, 0)
   const doneTotal = counted.length - openTotal
   // A még nyitott dilemmák igényei (HJ-067, HJ-070): a hét ezen része nincs a listán, vagy ideiglenes helyen vár.
-  const listed = new Set(rows.flatMap((r) => (r.kind === 'proposal' && !r.p.standby ? [r.p.requestId] : r.kind === 'unit' || r.kind === 'unitChange' ? r.members.map((m) => m.requestId) : r.kind === 'released' ? [r.m.requestId] : r.kind === 'waiting' ? [r.p.requestId] : [])))
+  const listed = new Set(rows.flatMap((r) => (r.kind === 'proposal' ? [r.p.requestId] : r.kind === 'unit' || r.kind === 'unitChange' ? r.members.map((m) => m.requestId) : r.kind === 'released' ? [r.m.requestId] : r.kind === 'waiting' ? [r.p.requestId] : [])))
   const waiting = [...undecided]
   const waitingOff = waiting.filter((id) => !listed.has(id)).length
   const dilemmaLine =
@@ -748,10 +744,10 @@ export function RecordingList() {
     })
   }
 
-  /** Önálló javaslat (nem csapat): új foglalás, rögzített, átírandó, standby vagy lemondott. */
+  /** Önálló javaslat (nem csapat): új foglalás, rögzített, átírandó vagy lemondott; a standby elmélet is (HJ-072). */
   const proposalRow = (p: Proposal) => {
     const req = reqOf(p.requestId)
-    const k = keyOf(p)
+    const k = p.requestId
     const status = proposalStatus(p)
     const savedSlot = weekPlan.recordedSlots?.[p.requestId]
     const students = req?.studentIds.map((id) => personName(bundle, id)).join(', ') ?? ''
@@ -770,6 +766,7 @@ export function RecordingList() {
         <>
           {warningBadge(p.warnings)}
           {other && <Badge tone="info">{other}</Badge>}
+          {p.standby && <Badge tone="info">standby</Badge>}
         </>
       ),
       extra:
@@ -780,6 +777,11 @@ export function RecordingList() {
           </span>
         ) : status === STATUS.lapsed || status === STATUS.gone ? (
           <span className="small rec-note">{status === STATUS.lapsed ? LAPSED_NOTE : GONE_NOTE}</span>
+        ) : p.standby && p.pairedRequestId ? (
+          <span className="small rec-note">
+            Standby: {requestLabel(bundle, reqOf(p.pairedRequestId))} idejében. Jó időben a repülés, rossz időben az elmélet valósul meg; a kommentje ezt a növendéknek is
+            jelzi.
+          </span>
         ) : null,
       actions: manual ? (
         status === STATUS.resized ? (
@@ -977,7 +979,7 @@ export function RecordingList() {
         <>
           {days.map((day) => {
             const dayRows = rows.filter((r) => localParts(toMs(r.start), timezone).date === day)
-            const open = dayRows.filter((r) => !(r.kind === 'proposal' && r.p.standby) && rowStatus(r).open).length
+            const open = dayRows.filter((r) => rowStatus(r).open).length
             return (
               <section key={day} className="rec-day" aria-label={dayLabel(day)}>
                 <div className="rec-day-head">

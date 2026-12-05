@@ -40,7 +40,6 @@ const TYPE_LABELS: Readonly<Record<DilemmaType, { label: string; tone: 'neutral'
   competition: { label: 'Verseny', tone: 'info' },
   fixedConflict: { label: 'Fix ütközés', tone: 'danger' },
   lowAttendance: { label: 'Kevés résztvevő', tone: 'warn' },
-  standby: { label: 'Standby', tone: 'neutral' },
 }
 
 /** Mit tehet az oktató az akadály ellen; `settings`: a Beállításokban javítható. */
@@ -167,12 +166,15 @@ export function DilemmaWizard() {
         return `${r}: ${d.team ? 'közös briefing csapattal, ' : ''}${slotShort(d.slot, request?.kind, timezone)}, ${resourceLabel(bundle, d.slot.resourceId ?? d.slot.classroomId)}${d.fromDraft ? ' (kézi mozgatás)' : d.acceptWarnings ? ' (figyelmeztetés vállalásával)' : ''}${auto}`
       case 'teamOff':
         return `${r}: ezen a héten egyénileg, a közös briefing csapat nélkül${auto}`
-      case 'standby':
-        return `${r}: standby ${dateTimeShort(d.slot.start, timezone)}${auto}`
+      case 'standby': {
+        // A 2026-12-05 előtti (bizonytalan idő miatti) standby már nem érvényes (HJ-072).
+        const paired = d.pairedRequestId !== undefined ? ` ${requestLabel(bundle, requests.find((x) => x.id === d.pairedRequestId))} idejében,` : ''
+        return `${r}: standby${paired} ${dateTimeShort(d.slot.start, timezone)}${d.crowded ? '' : ' (régi döntés, nem érvényes)'}${auto}`
+      }
       case 'defer':
         return `${r}: halasztva a következő hétre${auto}`
       case 'noStandby':
-        return `${r}: nem kér standbyt${auto}`
+        return `${r}: nem kér standbyt (régi döntés, nincs hatása)${auto}`
       case 'avoidSlot':
         return `${r}: ${dateTimeShort(d.slot.start, timezone)} elvetve`
       case 'comment':
@@ -231,7 +233,7 @@ export function DilemmaWizard() {
         }
         actions={
           <>
-            <Button onClick={autoResolve} disabled={app.autoResolving || !dilemmas.some((d) => AUTO_RESOLVABLE.has(d.type))} title="A versenyeknél és a standby-nál az ajánlást alkalmazza, addig ismételve, amíg ilyen dilemma van; a fix ütközést, a figyelmeztetéses, a „nincs hely”, a csapat- és a kevés résztvevős dilemmát neked hagyja">
+            <Button onClick={autoResolve} disabled={app.autoResolving || !dilemmas.some((d) => AUTO_RESOLVABLE.has(d.type))} title="A versenyeknél az ajánlást alkalmazza, addig ismételve, amíg ilyen dilemma van; a fix ütközést, a figyelmeztetéses, a „nincs hely”, a csapat- és a kevés résztvevős dilemmát neked hagyja">
               {app.autoResolving ? 'A rendszer dönt…' : 'Versenyek eldöntése az ajánlás szerint'}
             </Button>
             <Button variant="primary" onClick={() => app.navigate('draft')}>

@@ -5,7 +5,7 @@ import { plan, type PlanInput } from '../../../src/core/engine/plan'
 import { createWeekPlan, recordedInput, setRecordingStatus, syncDeferred, type WeekPlan } from '../../../src/core/draft/weekPlan'
 import type { Decision, Proposal } from '../../../src/core/model/planning'
 import { localParts, toMs } from '../../../src/core/time/zoned'
-import { at, baseSettings, baseSnapshot, DAYS, existing, flight, goodHour, INSTRUCTOR, theory, TZ, weekWeather } from '../../fixtures/syntheticWeek'
+import { at, baseSettings, baseSnapshot, DAYS, existing, flight, INSTRUCTOR, theory, TZ, weekWeather } from '../../fixtures/syntheticWeek'
 
 /**
  * A 2026-11-12-i átfogó felülvizsgálat hibáinak (H01–H24) és javaslatainak tesztjei.
@@ -19,12 +19,6 @@ const hm = (iso: string): string => {
 }
 const main = (ps: readonly Proposal[]): Proposal[] => ps.filter((p) => !p.standby)
 const minutes = (a: string, b: string): number => (toMs(b) - toMs(a)) / 60_000
-
-/** Szerdától bizonytalan idő: mérsékelt oldalszél (a nyers érték 0,3 és 0,7 közé esik). */
-const marginalFromWednesday = () => {
-  const marginal = (time: string) => ({ ...goodHour(time), windSpeedKt: 14, windDirectionDeg: 131, windGustKt: 16 })
-  return weekWeather().map((h) => (localParts(toMs(h.time), TZ).date >= DAYS[2]! ? marginal(h.time) : h))
-}
 
 describe('H02: a rögzített foglalás nem duplázódik', () => {
   const requests = [flight('f1', 'n1'), flight('f2', 'n2')]
@@ -74,65 +68,68 @@ describe('H03: napkelte és napnyugta adat nélkül is számít', () => {
   })
 })
 
-describe('H05, H06: standby elmélet', () => {
+describe('H06, SZB-15: standby elmélet zsúfolt héten (HJ-072)', () => {
   const settings = { ...baseSettings(), classrooms: { r1: { capacity: 10, preferenceRank: 1 }, r2: { capacity: 4, preferenceRank: 2 }, r3: { capacity: 6, preferenceRank: 3 } } }
-  const snapshot = baseSnapshot({ weather: marginalFromWednesday(), classroomIds: ['r1', 'r2', 'r3'] })
+  // n2 csak csütörtök és péntek reggel ér rá, akkor viszont az oktató repül: az elmélet külön helyet nem kap.
+  const morning = (day: string) => ({ start: at(day, '08:00'), end: at(day, '10:30'), unavailable: false })
+  const snapshot = baseSnapshot({ classroomIds: ['r1', 'r2', 'r3'], availabilities: { n2: [morning(DAYS[3]!), morning(DAYS[4]!)] } })
   const requests = [
     flight('f1', 'n1', { timing: { kind: 'fixed', start: at(DAYS[3]!, '09:00') } }),
     flight('f2', 'n1', { timing: { kind: 'fixed', start: at(DAYS[4]!, '09:00') } }),
     theory('th', ['n1', 'n2']),
   ]
   const first = plan({ snapshot, settings, requests, decisions: [] })
-  const dilemma = first.dilemmas.find((d) => d.type === 'standby')!
+  const option = first.dilemmas.find((d) => d.requestIds.includes('th'))?.options.find((o) => o.decision.kind === 'standby')
+  const decisions = (o: NonNullable<typeof option>): Decision[] => [o.decision, ...(o.also ?? [])]
 
-  it('egy „nem” elég: más teremmel és más repüléssel sem jön újra (H05)', () => {
-    expect(dilemma).toBeDefined()
-    const no = dilemma.options.find((o) => o.decision.kind === 'noStandby')!.decision
-    const r = plan({ snapshot, settings, requests, decisions: [no] })
-    expect(r.dilemmas.filter((d) => d.type === 'standby')).toEqual([])
+  it('a helyet nem kapó elmélet dilemmája felajánlja a standbyt; nincs külön standby-dilemma', () => {
+    expect(option).toBeDefined()
+    expect(first.dilemmas.every((d) => d.type === 'noSlot' || d.type === 'warningSlot')).toBe(true)
   })
 
-  it('a standby a saját hosszával kerül be, és az elmélet saját helye is megmarad (H06, Q4)', () => {
-    const yes = dilemma.options.find((o) => o.decision.kind === 'standby')!.decision
-    const r = plan({ snapshot, settings, requests, decisions: [yes] })
+  it('a standby elmélet egyetlen foglalás a saját hosszával, a repülés kezdetével, kommenttel (H06, HJ-072)', () => {
+    const r = plan({ snapshot, settings, requests, decisions: decisions(option!) })
     const th = r.proposals.filter((p) => p.requestId === 'th')
-    expect(th).toHaveLength(2)
-    const sb = th.find((p) => p.standby)!
+    expect(th).toHaveLength(1)
+    const sb = th[0]!
+    expect(sb.standby).toBe(true)
     expect(minutes(sb.slot.start, sb.slot.end)).toBe(90)
-    expect(sb.pairedRequestId).toBeDefined()
-    const flightP = r.proposals.find((p) => p.requestId === sb.pairedRequestId && !p.standby)!
+    const flightP = r.proposals.find((p) => p.requestId === sb.pairedRequestId)!
+    expect(flightP.standby).toBeFalsy()
     expect(sb.slot.start).toBe(flightP.slot.start)
-    expect(th.some((p) => !p.standby)).toBe(true)
+    expect(sb.comment).toBe('STANDBY – rossz idő esetén elmélet')
+    expect(r.dilemmas).toEqual([])
   })
 
   it('a többi résztvevő foglaltságát a standby is figyeli (H06)', () => {
     // n2 a csütörtöki repülés idejében másik foglalásban van: oda nem ajánlható standby.
     const busy = existing('n2-busy', { start: at(DAYS[3]!, '08:00'), end: at(DAYS[3]!, '12:00'), participantIds: ['n2'], instructorId: 'masik' })
     const r = plan({ snapshot: { ...snapshot, bookings: [busy] }, settings, requests, decisions: [] })
-    const offered = r.dilemmas.filter((d) => d.type === 'standby')
-    const onThursday = offered.some((d) => {
-      const opt = d.options.find((o) => o.decision.kind === 'standby')!.decision
-      return opt.kind === 'standby' && localParts(toMs(opt.slot.start), TZ).date === DAYS[3]
-    })
-    expect(onThursday).toBe(false)
+    const offered = r.dilemmas.flatMap((d) => d.options).map((o) => o.decision).filter((d) => d.kind === 'standby')
+    expect(offered.length).toBeGreaterThan(0)
+    expect(offered.some((d) => d.kind === 'standby' && localParts(toMs(d.slot.start), TZ).date === DAYS[3])).toBe(false)
   })
 
-  it('a párosított repülés mozgásával a standby is mozog (H06)', () => {
-    const yes = dilemma.options.find((o) => o.decision.kind === 'standby')!.decision as Extract<Decision, { kind: 'standby' }>
-    const paired = first.proposals.find((p) => p.requestId === yes.pairedRequestId)!
-    // A repülést egy órával később tesszük (kézi mozgatás).
-    const later = (iso: string | undefined) => (iso ? new Date(toMs(iso) + 3_600_000).toISOString() : undefined)
+  it('a párosított repülés mozgásával a standby is mozog, és nem teszi ütközővé (H06, HJ-071)', () => {
+    const standby = option!.decision as Extract<Decision, { kind: 'standby' }>
+    const r0 = plan({ snapshot, settings, requests, decisions: decisions(option!) })
+    const paired = r0.proposals.find((p) => p.requestId === standby.pairedRequestId)!
+    // A repülést egy órával korábbra tesszük (kézi mozgatás); n2 akkor is ráér.
+    const earlier = (iso: string | undefined) => (iso ? new Date(toMs(iso) - 3_600_000).toISOString() : undefined)
     const moved: Decision = {
       kind: 'assign',
       requestId: paired.requestId,
-      slot: { ...paired.slot, start: later(paired.slot.start)!, end: later(paired.slot.end)!, flightStart: later(paired.slot.flightStart)!, flightEnd: later(paired.slot.flightEnd)! },
+      slot: { ...paired.slot, start: earlier(paired.slot.start)!, end: earlier(paired.slot.end)!, flightStart: earlier(paired.slot.flightStart)!, flightEnd: earlier(paired.slot.flightEnd)! },
       acceptWarnings: true,
       fromDraft: true,
     }
-    const r = plan({ snapshot, settings, requests, decisions: [yes, moved] })
-    const sb = r.proposals.find((p) => p.requestId === 'th' && p.standby)!
+    const r = plan({ snapshot, settings, requests, decisions: [standby, moved] })
+    expect(r.decisionIssues).toEqual([])
+    const sb = r.proposals.find((p) => p.requestId === 'th')!
     const f = r.proposals.find((p) => p.requestId === paired.requestId)!
+    expect(sb.standby).toBe(true)
     expect(sb.slot.start).toBe(f.slot.start)
+    expect(f.slot.start).toBe(moved.slot.start)
     // A kézzel mozgatott repülést a saját standby elmélete nem teszi ütközővé (HJ-071).
     expect(f.warnings.filter((w) => w.kind === 'hardConstraintOverridden').map((w) => w.message)).toEqual([])
   })
@@ -293,24 +290,25 @@ describe('A6, A10: hiányzó adat jelzése', () => {
   })
 })
 
-describe('A7: előrejelzés nélküli napra más a standby szövege', () => {
-  it('nem „bizonytalan időjárású”, hanem „még nincs előrejelzés”', () => {
-    const settings = baseSettings()
+describe('A7, HJ-072: bizonytalan vagy hiányzó előrejelzés miatt nincs standby-ajánlás', () => {
+  it('a külön helyet kapó elmélet mellé nem kerül standby-dilemma', () => {
     const weather = weekWeather().filter((h) => localParts(toMs(h.time), TZ).date < DAYS[2]!)
-    const r = run({ settings, snapshot: baseSnapshot({ weather }), requests: [flight('f1', 'n1', { timing: { kind: 'fixed', start: at(DAYS[3]!, '09:00') } }), theory('th', ['n1', 'n2'])] })
-    const d = r.dilemmas.find((x) => x.type === 'standby')
-    expect(d?.summary).toContain('még nincs előrejelzés')
+    const r = run({ snapshot: baseSnapshot({ weather }), requests: [flight('f1', 'n1', { timing: { kind: 'fixed', start: at(DAYS[3]!, '09:00') } }), theory('th', ['n1', 'n2'])] })
+    expect(r.dilemmas).toEqual([])
+    expect(r.proposals.filter((p) => p.requestId === 'th').map((p) => p.standby ?? false)).toEqual([false])
   })
 })
 
-describe('időpont-térkép a standby javaslatokkal', () => {
-  it('a térkép a kétszer szereplő igényt (saját hely és standby) is kezeli', () => {
+describe('időpont-térkép a standby javaslattal', () => {
+  it('a térkép a standby elmélet javaslatát is kezeli', () => {
     const settings = { ...baseSettings(), classrooms: { r1: { capacity: 10, preferenceRank: 1 }, r2: { capacity: 4, preferenceRank: 2 } } }
-    const snapshot = baseSnapshot({ weather: marginalFromWednesday() })
+    const morning = { start: at(DAYS[3]!, '08:00'), end: at(DAYS[3]!, '10:30'), unavailable: false }
+    const snapshot = baseSnapshot({ availabilities: { n2: [morning] } })
     const requests = [flight('f1', 'n1', { timing: { kind: 'fixed', start: at(DAYS[3]!, '09:00') } }), theory('th', ['n1', 'n2']), flight('f2', 'n3')]
     const first = plan({ snapshot, settings, requests, decisions: [] })
-    const yes = first.dilemmas.find((d) => d.type === 'standby')!.options[0]!.decision
-    const r = plan({ snapshot, settings, requests, decisions: [yes] })
+    const yes = first.dilemmas.flatMap((d) => d.options).find((o) => o.decision.kind === 'standby')!
+    const r = plan({ snapshot, settings, requests, decisions: [yes.decision, ...(yes.also ?? [])] })
+    expect(r.proposals.find((p) => p.requestId === 'th')?.standby).toBe(true)
     const explorer = createSlotExplorer({ snapshot, settings, requests, proposals: r.proposals }, 'f2')!
     expect(explorer.grid().candidates.length).toBeGreaterThan(0)
   })

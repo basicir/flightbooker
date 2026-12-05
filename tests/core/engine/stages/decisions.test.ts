@@ -4,7 +4,7 @@ import { resolveFixedConflicts } from '../../../../src/core/engine/pipeline/stag
 import { placeRecorded } from '../../../../src/core/engine/pipeline/stages/recorded'
 import { applyTeamDecisions } from '../../../../src/core/engine/pipeline/stages/teamDecisions'
 import type { BookingRequest, Decision, Slot } from '../../../../src/core/model/planning'
-import { at, baseSnapshot, DAYS, existing, flight, INSTRUCTOR, PLANNED_AT } from '../../../fixtures/syntheticWeek'
+import { at, baseSnapshot, DAYS, existing, flight, INSTRUCTOR, PLANNED_AT, theory } from '../../../fixtures/syntheticWeek'
 import { before, setup, slotOf, violations, type Run } from './kit'
 
 /**
@@ -40,6 +40,25 @@ describe('0. a FlightLoggerben már meglévő igények (placeRecorded)', () => {
     expect(run.state.placed.get('a')).toMatchObject({ decidedBy: 'instructor', standby: false, recorded: true })
     expect([...run.state.recordedIds]).toEqual(['a'])
     expect(slotOf(run, 'a')).toEqual(tuesdayMorning)
+    expect(violations(run)).toEqual([])
+  })
+
+  it('a rögzített standby elmélet a repülésével egy időben, standbyként zárolva (SZB-15, HJ-072)', () => {
+    const later = new Date(Date.parse(PLANNED_AT) + 3_600_000).toISOString()
+    const theorySlot: Slot = { start: tuesdayMorning.start, end: at(TUE, '09:30'), classroomId: 'r1' }
+    const run = setup({
+      requests: [flight('a', 'n1'), theory('th', ['n1', 'n2'])],
+      recorded: [
+        { requestId: 'a', slot: tuesdayMorning, at: later },
+        { requestId: 'th', slot: theorySlot, at: later },
+      ],
+      decisions: [{ kind: 'standby', requestId: 'th', slot: theorySlot, pairedRequestId: 'a', comment: 'STANDBY – rossz idő esetén elmélet', crowded: true }],
+    })
+    placeRecorded(run.env, run.state)
+    expect(run.state.placed.get('th')).toMatchObject({ standby: true, pairedRequestId: 'a', recorded: true })
+    expect(run.state.placed.get('a')).toMatchObject({ standby: false, recorded: true })
+    // A repülés kiértékelésében a saját standby elmélete nem ütközés.
+    expect(run.env.ctx.reevaluate('a')?.hardViolations ?? []).toEqual([])
     expect(violations(run)).toEqual([])
   })
 })
@@ -132,18 +151,36 @@ describe('1. oktatói döntések (applyDecisions)', () => {
     expect(run.state.comments.get('a')).toBe('megjegyzés')
   })
 
-  it('a kerülendő hely, a „standby nélkül” és a standby döntés a későbbi szakaszoknak marad', () => {
+  it('a kerülendő hely és a zsúfolt hét standby döntése a későbbi szakaszoknak marad; a „standby nélkül” hatástalan (HJ-072)', () => {
     const theorySlot: Slot = { start: at(TUE, '08:00'), end: at(TUE, '09:30'), classroomId: 'r1' }
     const run = setup({
       requests: [flight('a', 'n1'), flight('b', 'n2'), { ...flight('c', 'n3'), kind: 'theory', durations: { briefing: 0, main: 90, debriefing: 0 }, daylightOnly: false }],
-      decisions: [{ kind: 'avoidSlot', requestId: 'a', slot: tuesdayMorning }, { kind: 'noStandby', requestId: 'c' }, { kind: 'standby', requestId: 'c', slot: theorySlot, pairedRequestId: 'b' }],
+      decisions: [
+        { kind: 'avoidSlot', requestId: 'a', slot: tuesdayMorning },
+        { kind: 'noStandby', requestId: 'c' },
+        { kind: 'standby', requestId: 'c', slot: theorySlot, pairedRequestId: 'b', crowded: true },
+      ],
     })
     before(run, 'decisions')
     applyDecisions(run.env, run.state)
     expect(run.state.avoided.get('a')?.map((t) => t.startMs)).toEqual([Date.parse(tuesdayMorning.start)])
-    expect([...run.state.noStandby]).toEqual(['c'])
     expect(run.state.standbyDecisions.map((x) => [x.index, x.request.id])).toEqual([[2, 'c']])
+    expect(run.state.blockedFromLoop.has('c')).toBe(true)
+    expect(run.state.issues).toEqual([])
     expect(run.state.placed.size).toBe(0)
+  })
+
+  it('a bizonytalan időjárás miatti (régi) standby döntés nem érvényes: döntési hiba, az elmélet a saját helyét kapja (HJ-072)', () => {
+    const theorySlot: Slot = { start: at(TUE, '08:00'), end: at(TUE, '09:30'), classroomId: 'r1' }
+    const run = setup({
+      requests: [flight('b', 'n2'), { ...flight('c', 'n3'), kind: 'theory', durations: { briefing: 0, main: 90, debriefing: 0 }, daylightOnly: false }],
+      decisions: [{ kind: 'standby', requestId: 'c', slot: theorySlot, pairedRequestId: 'b' }],
+    })
+    before(run, 'decisions')
+    applyDecisions(run.env, run.state)
+    expect(run.state.standbyDecisions).toEqual([])
+    expect(run.state.blockedFromLoop.has('c')).toBe(false)
+    expect(run.state.issues.map((i) => i.decisionIndex)).toEqual([0])
   })
 })
 

@@ -492,7 +492,7 @@ export const HELP: readonly HelpChapter[] = [
             '**Lehetőségek.** Mindegyiknél zöld és piros címkék mutatják, miben jobb vagy rosszabb. Az ajánlott lehetőség kerete kék („ajánlott · Enter”). Kattintással vagy az [[1]]–[[9]] billentyűvel választasz.',
             '**Időpont választása a térképen.** Ha egyik felkínált lehetőség sem tetszik: a „Legjobb helyek” gombjai és a heti térkép celláira kattintva saját időpontot választhatsz, gépenként szűrve.',
             '**Döntések.** A meghozott döntések listája; bármelyik visszavonással újranyitható.',
-            '**Versenyek eldöntése az ajánlás szerint.** A versenyeknél és a standby-dilemmáknál elfogadja az ajánlott lehetőséget, és kiírja, hány dilemmát döntött el. A figyelmeztetéses, a „nincs hely”, a fix ütközés, a csapat- és a kevés résztvevős dilemma a tiéd marad.',
+            '**Versenyek eldöntése az ajánlás szerint.** A versenyeknél elfogadja az ajánlott lehetőséget, és kiírja, hány dilemmát döntött el. A figyelmeztetéses, a „nincs hely”, a fix ütközés, a csapat- és a kevés résztvevős dilemma a tiéd marad.',
           ),
           tip('Billentyűzettel a leggyorsabb: [[Enter]] az ajánlott lehetőség, [[1]]–[[9]] egy adott lehetőség, [[H]] halasztás, [[↑]] [[↓]] másik dilemma.'),
           tip('Ha túl sok a dilemma, a [Beállítások → Tervezés](#b-tervezes) fülön a dilemma-küszöb csökkentésével a program több szoros helyzetet dönt el maga.'),
@@ -508,6 +508,10 @@ export const HELP: readonly HelpChapter[] = [
             ['Verseny', 'Két igény ugyanarra a helyre pályázik, és a pontkülönbség kicsi. Melyik kapja? A másik a következő legjobb helyre kerül.'],
             ['Csak figyelmeztetéssel', 'Az igény a héten csak szabály megsértésével vagy ütközéssel fér be (pl. limit-túllépés). Vállalod, vagy halasztod a következő hétre?'],
             ['Nincs hely', 'Az igénynek a héten nem maradt elfogadható hely: kézzel választasz időpontot a térképen, vagy halasztod.'],
+          ),
+          h('Standby elmélet zsúfolt héten'),
+          p(
+            'Ha egy elmélet vagy egy repülés a „Nincs hely” vagy a „Csak figyelmeztetéssel” dilemmába kerül, a dilemma felajánlhatja, hogy az elmélet egy repüléseddel egy időbe kerüljön: jó időben a repülés, rossz időben az elmélet valósul meg. Ez egy rendes elméleti foglalás „STANDBY – rossz idő esetén elmélet” kommenttel; a rögzítési listán is így szerepel, és a repüléssel együtt mozog. Ha az elméletet máshová teszed, önálló helyet kap. A program magától sosem tesz standbyt a tervbe, és bizonytalan idő miatt sem ajánlja.',
           ),
           h('Halasztás és megjegyzés'),
           p(

@@ -177,21 +177,30 @@ describe('FlightLogger-import: szín és komment (FLI-12)', () => {
 })
 
 describe('FlightLogger-import: nyitott tételek és csomag (FLI-03)', () => {
-  const requests = [flight('r1', 'n1', 'l1'), flight('r2', 'n2'), flight('r3', 'n3'), flight('r4', 'n1')]
+  const requests = [flight('r1', 'n1', 'l1'), flight('r2', 'n2'), theory('t3', ['n3']), flight('r4', 'n1')]
   const plan: WeekPlan = { ...createWeekPlan('2026-11-16', NOW), requests }
+  // A standby elmélet (SZB-15, HJ-072) r1 idejében, saját foglalásként.
+  const standbySlot: Slot = { start: flightSlot.start, end: '2026-11-17T08:30:00.000Z', classroomId: 'c1' }
   const proposals = [
     proposal('r2', { ...flightSlot, start: '2026-11-18T07:00:00.000Z' }),
     proposal('r1', flightSlot),
-    proposal('r3', flightSlot, { standby: true }),
+    proposal('t3', standbySlot, { standby: true, pairedRequestId: 'r1', comment: 'STANDBY – rossz idő esetén elmélet' }),
     proposal('r4', flightSlot, { change: { kind: 'move', bookingId: 'b1', from: flightSlot } as unknown as NonNullable<Proposal['change']> }),
   ]
 
-  it('a standby és a rögzített tétel kimarad, az áthelyezendő átírásként jön; időrendben', () => {
+  it('a rögzített tétel kimarad, az áthelyezendő átírásként jön, a standby elmélet rendes tétel (HJ-072); időrendben', () => {
     const entries = openImportEntries({ proposals, teams: [] }, plan)
-    expect(entries.map((e) => (e.kind === 'single' ? e.request.id : 'unit'))).toEqual(['r1', 'r4', 'r2'])
-    expect(entries.map((e) => (e.kind === 'single' || e.kind === 'unit' ? e.update?.bookingId : 'x'))).toEqual([undefined, 'b1', undefined])
+    expect(entries.map((e) => (e.kind === 'single' ? e.request.id : 'unit'))).toEqual(['r1', 't3', 'r4', 'r2'])
+    expect(entries.map((e) => (e.kind === 'single' || e.kind === 'unit' ? e.update?.bookingId : 'x'))).toEqual([undefined, undefined, 'b1', undefined])
     const recorded = setRecordingStatus(plan, 'r1', 'recorded', flightSlot, NOW)
-    expect(openImportEntries({ proposals, teams: [] }, recorded).map((e) => (e.kind === 'single' ? e.request.id : ''))).toEqual(['r4', 'r2'])
+    expect(openImportEntries({ proposals, teams: [] }, recorded).map((e) => (e.kind === 'single' ? e.request.id : ''))).toEqual(['t3', 'r4', 'r2'])
+  })
+
+  it('a standby elmélet a STANDBY kommenttel, tanteremben kerül a csomagba (SZB-15, HJ-072)', () => {
+    const entry = openImportEntries({ proposals, teams: [] }, plan).find((e) => e.kind === 'single' && e.request.id === 't3')!
+    const [booking] = importBookingsFor(ctx, entry)
+    expect(booking?.comment).toBe('STANDBY – rossz idő esetén elmélet')
+    expect(booking?.classroom).toEqual({ id: 'c1', name: 'Terem 1' })
   })
 
   it('az áthelyezés a meglévő foglalás átírása: azonosító és a régi hely, szín nélkül (9.7)', () => {
@@ -214,7 +223,7 @@ describe('FlightLogger-import: nyitott tételek és csomag (FLI-03)', () => {
     const bookings = openImportEntries({ proposals, teams: [] }, plan).flatMap((e) => importBookingsFor(ctx, e))
     const parsed = FlImportPackageSchema.safeParse(JSON.parse(importPackageText(bookings, TZ, NOW)))
     expect(parsed.success).toBe(true)
-    expect(parsed.data?.bookings).toHaveLength(3)
+    expect(parsed.data?.bookings).toHaveLength(4)
     expect(parsed.data?.version).toBe(2)
     // A hét megadásával a szkript a hét elavult, még várakozó tételeit leveszi (1.10.0).
     const withWeek = FlImportPackageSchema.safeParse(JSON.parse(importPackageText(bookings, TZ, NOW, '2026-11-16')))

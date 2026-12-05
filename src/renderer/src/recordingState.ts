@@ -4,7 +4,7 @@ import { toMs } from '@core/time/zoned'
 
 /**
  * A rögzítési lista tételének állapota (9.6, TRV-14, H02):
- * - `open`: még fel kell vinni a FlightLoggerbe (vagy áthelyezés, standby, köztes állapot);
+ * - `open`: még fel kell vinni a FlightLoggerbe (vagy áthelyezés, köztes állapot);
  * - `done`: rögzített, és a terv szerinti hely a rögzítéskori;
  * - `resized`: rögzített, de azóta más az ideje: a FlightLoggerben a meglévő foglalást kell átírni;
  * - `cancelled`: rögzített, de a FlightLoggerben azóta lemondták: nincs meglévő foglalás, amit át
@@ -34,7 +34,7 @@ export function flightLoggerGaps(result: Pick<PlanResult, 'missingInFlightLogger
 }
 
 export function recordingStateOf(p: Proposal, plan: Pick<WeekPlan, 'recording' | 'recordedSlots'>, gaps: FlightLoggerGaps): RecordingState {
-  if (p.standby || p.change || (plan.recording[p.requestId] ?? 'planned') !== 'recorded') return 'open'
+  if (p.change || (plan.recording[p.requestId] ?? 'planned') !== 'recorded') return 'open'
   if (gaps.cancelled.has(p.requestId)) return 'cancelled'
   if (gaps.missing.has(p.requestId)) return 'missing'
   const saved = plan.recordedSlots?.[p.requestId]

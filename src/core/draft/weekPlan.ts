@@ -102,7 +102,7 @@ export const DecisionSchema = z.discriminatedUnion('kind', [
     /** Közös briefing csapat elhelyezése (KBR-07): a `slot.start` a közös kezdés. */
     team: id.optional(),
   }),
-  z.strictObject({ kind: z.literal('standby'), requestId: id, slot, pairedRequestId: id.optional(), auto: z.boolean().optional(), comment: z.string().max(500).optional() }),
+  z.strictObject({ kind: z.literal('standby'), requestId: id, slot, pairedRequestId: id.optional(), auto: z.boolean().optional(), comment: z.string().max(500).optional(), crowded: z.literal(true).optional() }),
   z.strictObject({ kind: z.literal('defer'), requestId: id, auto: z.boolean().optional() }),
   z.strictObject({ kind: z.literal('noStandby'), requestId: id, auto: z.boolean().optional() }),
   z.strictObject({ kind: z.literal('teamOff'), requestId: id, auto: z.boolean().optional() }),
@@ -414,14 +414,15 @@ export function syncDeferred(plan: WeekPlan, previous: WeekPlan | undefined): We
  * a repülés kezdetét rögzíti; a foglalás kezdetét (briefing, motorpróba) a motor számolja (H12).
  */
 export function moveRequest(plan: WeekPlan, requestId: string, slot: Slot): WeekPlan {
-  const kept = plan.decisions.filter((d) => !(d.requestId === requestId && (d.kind === 'assign' || d.kind === 'defer')))
+  // A standby elmélet mozgatásával az elmélet önálló helyet kap (HJ-072): a standby döntés is kikerül.
+  const kept = plan.decisions.filter((d) => !(d.requestId === requestId && (d.kind === 'assign' || d.kind === 'defer' || d.kind === 'standby')))
   return { ...plan, decisions: [...kept, { kind: 'assign', requestId, slot, acceptWarnings: true, fromDraft: true }] }
 }
 
 /** A terv elfogadása (TRV-18): a mostani helyek lesznek az újratervezés viszonyítási alapja. */
 export function acceptPlan(plan: WeekPlan, proposals: ReadonlyArray<{ readonly requestId: string; readonly slot: Slot; readonly standby: boolean }>, nowIso: string): WeekPlan {
   const previousPlan: Record<string, Slot> = {}
-  for (const p of proposals) if (!p.standby) previousPlan[p.requestId] = p.slot
+  for (const p of proposals) previousPlan[p.requestId] = p.slot
   return { ...plan, previousPlan, acceptedAt: nowIso }
 }
 

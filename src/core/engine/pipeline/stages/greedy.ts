@@ -166,7 +166,7 @@ export function placeGreedy(env: PlanEnv, state: PlanState, remaining: Set<strin
           acceptWarnings: false,
         }),
       ],
-      // A verseny a figyelmeztetéses és a „nincs hely” dilemma után jön, de a standby előtt (9.3).
+      // A verseny a figyelmeztetéses és a „nincs hely” dilemma után jön (9.3).
       impact: 100 + Math.min(49, Math.max(S.weighted.score, rival.at.weighted.score) / 2),
     })
     commit(env, state, win, 'engine', false, dId)

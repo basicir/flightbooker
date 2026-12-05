@@ -20,7 +20,7 @@ const SEEDS = Array.from({ length: 48 }, (_, i) => i + 1)
 
 const input = (world: RichWorld, decisions: readonly Decision[] = []): PlanInput => ({ ...world, decisions })
 
-/** Minden igény sorsa egyértelmű, és egy igény legfeljebb egyszer kap (nem standby) javaslatot (H17). */
+/** Minden igény sorsa egyértelmű, és egy igény legfeljebb egyszer kap javaslatot (H17; a standby elmélet is, HJ-072). */
 function fateProblems(world: RichWorld, result: PlanResult): string[] {
   const problems: string[] = []
   const handled = new Set([
@@ -32,7 +32,7 @@ function fateProblems(world: RichWorld, result: PlanResult): string[] {
   ])
   for (const q of world.requests) {
     if (!handled.has(q.id)) problems.push(`${q.id}: sehol nem szerepel`)
-    const own = result.proposals.filter((p) => p.requestId === q.id && !p.standby).length
+    const own = result.proposals.filter((p) => p.requestId === q.id).length
     if (own > 1) problems.push(`${q.id}: ${own} javaslat`)
   }
   return problems

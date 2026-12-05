@@ -8,7 +8,8 @@ import { plan, type PlanInput } from './plan'
  * egy fix időpontú igényt; a figyelmeztetéses és a „nincs hely” dilemma is az oktatóé.
  */
 
-export const AUTO_RESOLVABLE: ReadonlySet<DilemmaType> = new Set(['competition', 'standby'])
+// A standby elmélet (SZB-15, HJ-072) a „nincs hely” dilemma lehetősége: az oktatóé marad.
+export const AUTO_RESOLVABLE: ReadonlySet<DilemmaType> = new Set(['competition'])
 
 /** A döntés megjelölése: a tervezet és a döntéslista külön jelzi (mindhárom döntéstípusnál). */
 export function markAuto(d: Decision): Decision {

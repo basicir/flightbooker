@@ -633,3 +633,36 @@ describe('a FlightLoggerben megtalált foglalás követése (FLI-18)', () => {
     expect(openImportEntries(r, wp, [])).toEqual([])
   })
 })
+
+describe('FlightLoggerbe felvitt standby pár (SZB-15, HJ-072)', () => {
+  // Szerdán a repülés és a vele egy időben felvett standby elmélet: jó időben a repülés, rossz időben az elmélet.
+  const fs = toMs(at(DAYS[2]!, '09:30'))
+  const iso = (ms: number): string => new Date(ms).toISOString()
+  const fl = flBooking('fl-1', DAYS[2]!)
+  const sb = existing('sb-1', { type: 'theory', start: fl.start, end: iso(fs - 50 * 60_000 + 90 * 60_000), classroomId: 'r1', instructorId: INSTRUCTOR, participantIds: ['n1'] })
+  const sbSlot: Slot = { start: sb.start, end: sb.end, classroomId: 'r1' }
+  const inputOf = (decisions: PlanInput['decisions']): PlanInput => ({
+    snapshot: baseSnapshot({ bookings: [fl, sb] }),
+    settings: baseSettings(),
+    requests: [f1, theory('t1', ['n1'])],
+    decisions,
+    recorded: [
+      { requestId: 'f1', slot: slotOf(fl), at: '2026-11-14T12:00:00.000Z' },
+      { requestId: 't1', slot: sbSlot, at: '2026-11-14T12:00:00.000Z' },
+    ],
+  })
+
+  it('a standby döntéssel a repülés és az elmélete nem ütközik: nincs áthelyezési javaslat', () => {
+    const input = inputOf([{ kind: 'standby', requestId: 't1', slot: sbSlot, pairedRequestId: 'f1', comment: 'STANDBY – rossz idő esetén elmélet', crowded: true }])
+    const base = plan(input)
+    expect(base.recordedInFlightLogger.map((r) => r.requestId)).toEqual(['f1', 't1'])
+    expect(base.decisionIssues).toEqual([])
+    expect(watchWeek(input, base).items).toEqual([])
+  })
+
+  it('ellenpróba: standby döntés nélkül a két foglalás ütközik', () => {
+    const input = inputOf([])
+    const items = watchWeek(input, plan(input)).items
+    expect(items.map((i) => i.requestId).sort()).toEqual(['f1', 't1'])
+  })
+})

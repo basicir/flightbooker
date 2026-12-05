@@ -267,6 +267,13 @@ export class PlanningContext {
   /** Közös briefing csapatok (KBR-01): igény → csapat, és a csapat tagjainak FlightLogger-foglalásai. */
   #teamOf: ReadonlyMap<string, string> = new Map()
   #teamBookings: ReadonlyMap<string, ReadonlySet<string>> = new Map()
+  /**
+   * Standby elmélet (SZB-15, HJ-072): repülés → a vele szándékosan egy időbe tett elméletek hivatkozásai, amelyek a
+   * repülésnek nem ütközések. A tervezett standby elméleteké az elhelyezésekből (`#rebuild`), a FlightLoggerben már
+   * rögzítetteké (foglalás-azonosító) a `setStandbyBookings`-ból.
+   */
+  #ownStandbyRefs = new Map<string, Set<string>>()
+  #standbyBookings: ReadonlyMap<string, ReadonlySet<string>> = new Map()
   /** Feladatsorrend (ELS-05): igény → a növendék sora és benne a helye. */
   #sequenceOf: ReadonlyMap<string, { readonly members: readonly string[]; readonly index: number }> = new Map()
   #sequenceBooked: ReadonlyMap<string, { readonly startMs: number; readonly endMs: number }> = new Map()
@@ -578,6 +585,12 @@ export class PlanningContext {
     this.#rebuild()
   }
 
+  /** A FlightLoggerben már rögzített standby elméletek foglalásai repülésenként (HJ-072): a repülésnek nem ütközések. */
+  setStandbyBookings(byFlight: ReadonlyMap<string, ReadonlySet<string>>): void {
+    this.#standbyBookings = byFlight
+    this.#candidateCache.clear()
+  }
+
   /**
    * Feladatsorrend (ELS-05): növendékenként az automatikus feladatú igények sorban
    * (`lectureSequences`). A sorban későbbi igény nem kezdődhet a korábbi vége előtt. `booked`: a
@@ -689,18 +702,16 @@ export class PlanningContext {
 
   /**
    * Egy elhelyezés újraértékelése a jelenlegi idejével, önmaga nélkül: a motorpróba-igazítás
-   * után ebből derül ki, ütközik-e valamivel (H01). A hozzá párosított standby elmélet sem
-   * ütközés (HJ-071, a H06 felmentés tükre): az szándékosan a repülés idejére esik.
+   * után ebből derül ki, ütközik-e valamivel (H01). A hozzá párosított standby elmélet nem ütközés (HJ-071).
    */
   reevaluate(requestId: string): Evaluation | undefined {
     const saved = this.#placements
     const p = saved.find((x) => x.request.id === requestId && !x.standby)
     if (!p) return undefined
-    const ignoreRefs = new Set(saved.filter((x) => x.standby && x.pairedRequestId === requestId).map((x) => `${x.request.id}#standby`))
     this.#placements = saved.filter((x) => x !== p)
     this.#rebuild()
     try {
-      return this.evaluate(p.request, p.times, 'forced', ignoreRefs.size > 0 ? { ignoreRefs } : {})
+      return this.evaluate(p.request, p.times, 'forced')
     } finally {
       this.#placements = saved
       this.#rebuild()
@@ -727,6 +738,13 @@ export class PlanningContext {
 
   #rebuild(): void {
     this.#occupancy = new Map()
+    this.#ownStandbyRefs = new Map()
+    for (const p of this.#placements) {
+      if (!p.standby || p.pairedRequestId === undefined) continue
+      const refs = this.#ownStandbyRefs.get(p.pairedRequestId) ?? new Set<string>()
+      refs.add(`${p.request.id}#standby`)
+      this.#ownStandbyRefs.set(p.pairedRequestId, refs)
+    }
     const add = (key: string, iv: Interval): void => {
       const list = this.#occupancy.get(key) ?? []
       list.push(iv)
@@ -1358,22 +1376,26 @@ export class PlanningContext {
     if (quick && hard.length > 0) return undefined
 
     // Ütközések: hosszú foglalás és karbantartás kizáró; más foglalás kettős foglalás (SZB-04).
-    // Standby elméletnél a párosított repülés (és maga az elmélet) nem ütközés (H06).
-    const ignore = options.ignoreRefs
+    // Standby elméletnél a párosított repülés (és maga az elmélet) nem ütközés (H06), a repülésnek pedig a vele
+    // szándékosan egy időbe tett standby elmélet (HJ-071, HJ-072).
+    const ignoreRefs = options.ignoreRefs
+    const ownStandbys = this.#ownStandbyRefs.get(request.id)
+    const standbyBookings = this.#standbyBookings.get(request.id)
+    const ignored = (ref: string): boolean => ignoreRefs?.has(ref) === true || ownStandbys?.has(ref) === true || standbyBookings?.has(ref) === true
     const provisional = options.provisionalRunUp === true
     // A csapattársak egymással nem ütköznek: azonos az idejük, és egymás után repülnek (KBR-01).
     const team = this.#teamOf.get(request.id)
     const mateBookings = team !== undefined ? this.#teamBookings.get(team) : undefined
     const mate = (ref: string): boolean => team !== undefined && this.#teamOf.get(ref) === team
     const planned = (key: string, start: number, end: number): boolean =>
-      (this.#occupancy.get(key) ?? []).some((iv) => overlaps(start, end, provisional ? (iv.core ?? iv.start) : iv.start, iv.end) && iv.ref !== request.id && !ignore?.has(iv.ref) && !mate(iv.ref))
+      (this.#occupancy.get(key) ?? []).some((iv) => overlaps(start, end, provisional ? (iv.core ?? iv.start) : iv.start, iv.end) && iv.ref !== request.id && !ignored(iv.ref) && !mate(iv.ref))
     const check = (key: string, label: string, code: HardCode, start: number, end: number): void => {
       if (planned(key, start, end)) {
         planClash = true
         fail(code, `ütközik a tervezett foglalással (${label})`)
       }
       for (const iv of this.#conflicts(this.#existing, key, start, end)) {
-        if (mateBookings?.has(iv.ref)) continue
+        if (mateBookings?.has(iv.ref) || ignored(iv.ref)) continue
         if (iv.hard) fail(code, `${label}: kiesés vagy karbantartás`)
         else warn({ kind: 'doubleBooking', message: `Kettős foglalás: ${label}`, requestId: request.id }, true)
       }
@@ -1402,7 +1424,7 @@ export class PlanningContext {
         planClash = true
         fail('roomBusy', 'a terem foglalt (terv)')
       }
-      if (this.#conflicts(this.#existing, `room:${t.classroomId}`, t.startMs, t.endMs).length > 0) fail('roomBusy', 'a terem foglalt')
+      if (this.#conflicts(this.#existing, `room:${t.classroomId}`, t.startMs, t.endMs).some((iv) => !ignored(iv.ref))) fail('roomBusy', 'a terem foglalt')
     }
     if (quick && hard.length > 0) return undefined
 

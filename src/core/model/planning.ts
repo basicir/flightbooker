@@ -255,6 +255,10 @@ export interface Proposal {
   readonly score: number
   readonly factors: readonly ScoreFactor[]
   readonly warnings: readonly PlanWarning[]
+  /**
+   * Standby elmélet (SZB-15, HJ-072): az elmélet egyetlen helye, szándékosan egy repüléssel (`pairedRequestId`) egy
+   * időben; jó időben a repülés, rossz időben az elmélet valósul meg.
+   */
   readonly standby: boolean
   /** Ki döntött: a motor egyértelmű helyzetben, az oktató, vagy a „Versenyek eldöntése az ajánlás szerint” gomb (9.3). */
   readonly decidedBy: 'engine' | 'instructor' | 'autoResolved'
@@ -263,7 +267,7 @@ export interface Proposal {
   /** Feltételezés: egymást követő feladatoknál a korábbi sikere (7.5). */
   readonly assumptions: readonly string[]
   readonly comment?: string
-  /** Standby elméletnél a párosított repülés igénye (H06). */
+  /** Standby elméletnél a repülés igénye, amellyel egy időben van (H06). */
   readonly pairedRequestId?: string
   /** Közös briefing csapat tagjaként került ide (KBR-01): a kezdés és a vég a csapaté. */
   readonly teamId?: string
@@ -293,7 +297,7 @@ export interface Proposal {
   }
 }
 
-export type DilemmaType = 'competition' | 'warningSlot' | 'noSlot' | 'fixedConflict' | 'lowAttendance' | 'standby' | 'team'
+export type DilemmaType = 'competition' | 'warningSlot' | 'noSlot' | 'fixedConflict' | 'lowAttendance' | 'team'
 
 /** A kizáró feltételek fajtái: indokláshoz és kézi felülbíráláshoz (TRV-16, 9.2). */
 export type HardCode =
@@ -367,18 +371,25 @@ export type Decision =
        */
       readonly team?: string
     }
+  /**
+   * Standby elmélet zsúfolt héten (SZB-15, HJ-072): az elmélet egyetlen helye a párosított repülés idejében; jó időben
+   * a repülés, rossz időben az elmélet valósul meg. `crowded` nélkül a 2026-12-05 előtti, bizonytalan időjárás miatti
+   * standby (a saját helye mellé), amely a szabály változása óta nem érvényes.
+   */
   | {
       readonly kind: 'standby'
       readonly requestId: string
       /** A standby terme és ideje a döntéskor; a párosított repüléssel együtt mozog. */
       readonly slot: Slot
-      /** A repülés, amely mellé a standby elmélet kerül (H06). */
+      /** A repülés, amellyel az elmélet egy időbe kerül (H06). */
       readonly pairedRequestId?: string
       readonly auto?: boolean
       readonly comment?: string
+      /** A zsúfolt hét szabálya szerinti döntés (HJ-072). */
+      readonly crowded?: true
     }
   | { readonly kind: 'defer'; readonly requestId: string; readonly auto?: boolean }
-  /** Ehhez az elmélethez az oktató nem kér standbyt (H05). */
+  /** Régi döntés (H05): ehhez az elmélethez az oktató nem kért standbyt. A HJ-072 óta (2026-12-05) nincs hatása. */
   | { readonly kind: 'noStandby'; readonly requestId: string; readonly auto?: boolean }
   /** A csapattag ezen a héten egyénileg tervezett (KBR-07); a tagsága megmarad. */
   | { readonly kind: 'teamOff'; readonly requestId: string; readonly auto?: boolean }

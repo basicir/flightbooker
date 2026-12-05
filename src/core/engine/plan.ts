@@ -109,7 +109,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   placeAcceptedLater(env, state)
   endStage('acceptedLater', env, state)
 
-  // 4. Standby elmélet bizonytalan napra (SZB-15, E16): előbb a döntések, aztán az ajánlások
+  // 4. Standby elmélet zsúfolt héten (SZB-15, HJ-072): előbb a döntések, aztán a lehetőségek a „nincs hely” dilemmákban
   applyStandbyDecisions(env, state)
   offerStandbys(env, state)
   endStage('standby', env, state)

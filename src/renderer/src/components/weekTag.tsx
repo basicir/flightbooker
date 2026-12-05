@@ -41,7 +41,7 @@ function PaidTime() {
   const ref = useRef<HTMLSpanElement | null>(null)
   const paid = useMemo(() => {
     if (!result || !bundle || !settings || !weekPlan || bundle.snapshot.weekStart !== weekPlan.weekStart) return null
-    return paidTime({ snapshot: bundle.snapshot, settings, requests: weekPlan.requests, result, catalog: bundle.directory.lectures })
+    return paidTime({ snapshot: bundle.snapshot, settings, requests: weekPlan.requests, result, catalog: bundle.directory.lectures, decisions: weekPlan.decisions })
   }, [result, bundle, settings, weekPlan])
 
   // Kívülre kattintva vagy Escape-re bezárul.

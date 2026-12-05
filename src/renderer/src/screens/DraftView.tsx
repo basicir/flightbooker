@@ -42,9 +42,6 @@ interface Row {
   readonly group: 'aircraft' | 'simulator' | 'classroom'
 }
 
-/** A javaslat kulcsa: a standby elmélet ugyanannak az igénynek a második helye. */
-const keyOf = (p: Proposal): string => (p.standby ? `${p.requestId}#standby` : p.requestId)
-
 /**
  * Miért van a foglalás a megadott időablakon kívül (TRV-02, HJ-064). A motor csak akkor tesz ilyen helyre, ha az
  * ablakban kezdődő megfelelő hely nincs; a kézi és a rögzített helyet az oktató választotta.
@@ -188,10 +185,9 @@ export function DraftView() {
   }
 
   const onPointerDown = (e: ReactPointerEvent, p: Proposal): void => {
-    // A standby elmélet a párosított repüléssel együtt mozog, külön nem húzható; a részben
-    // rögzített csapat kezdése kötött.
-    if (p.standby || p.recorded || (p.teamId !== undefined && teamLocked(p.teamId))) {
-      setSelected(keyOf(p))
+    // A részben rögzített csapat kezdése kötött. A standby elmélet húzható: máshová téve önálló helyet kap (HJ-072).
+    if (p.recorded || (p.teamId !== undefined && teamLocked(p.teamId))) {
+      setSelected(p.requestId)
       return
     }
     const track = trackRef.current
@@ -211,7 +207,7 @@ export function DraftView() {
   }
   const onPointerUp = (): void => {
     if (!drag) return
-    const p = result.proposals.find((x) => x.requestId === drag.requestId && !x.standby)
+    const p = result.proposals.find((x) => x.requestId === drag.requestId)
     if (p && drag.moved && (drag.deltaMin !== 0 || drag.rowId !== rowOfProposal(p))) {
       if (p.teamId !== undefined) moveTeamTo(p, drag.deltaMin, drag.rowId, drag.group)
       else moveTo(drag.requestId, shifted(p.slot, drag.deltaMin, drag.rowId, drag.group))
@@ -223,11 +219,11 @@ export function DraftView() {
   /** Billentyűzetes mozgatás (U9): ←/→ 15 perc, ↑/↓ másik hasonló erőforrás. */
   const onBlockKey = (e: ReactKeyboardEvent, p: Proposal): void => {
     if (e.key === 'Enter' || e.key === ' ') {
-      setSelected(keyOf(p))
+      setSelected(p.requestId)
       e.preventDefault()
       return
     }
-    if (p.standby || p.recorded || (p.teamId !== undefined && teamLocked(p.teamId))) return
+    if (p.recorded || (p.teamId !== undefined && teamLocked(p.teamId))) return
     const rowId = rowOfProposal(p)
     const group = groupOf(rowId)
     if (!rowId || !group) return
@@ -243,7 +239,7 @@ export function DraftView() {
     e.preventDefault()
     if (p.teamId !== undefined) moveTeamTo(p, delta, target, group)
     else moveTo(p.requestId, shifted(p.slot, delta, target, group))
-    setSelected(keyOf(p))
+    setSelected(p.requestId)
   }
 
   /**
@@ -258,7 +254,7 @@ export function DraftView() {
     app.updatePlan((plan) => moveTeam(plan, p.teamId!, slots))
   }
 
-  const selectedProposal = result.proposals.find((p) => keyOf(p) === selected)
+  const selectedProposal = result.proposals.find((p) => p.requestId === selected)
   const selectedRequest = selectedProposal ? reqOf(selectedProposal.requestId) : undefined
   // A kijelölt FlightLogger-foglalás (a „fl:” előtagú kulcs): a részletei a jobb oldali panelen.
   const flKey = (bookingId: string): string => `fl:${bookingId}`
@@ -282,12 +278,12 @@ export function DraftView() {
   const bookingById = new Map(bundle.snapshot.bookings.map((b) => [b.id, b]))
   const warningCount = warningTotal(result, bundle)
 
-  const dragTeam = drag ? result.proposals.find((x) => x.requestId === drag.requestId && !x.standby)?.teamId : undefined
+  const dragTeam = drag ? result.proposals.find((x) => x.requestId === drag.requestId)?.teamId : undefined
   const block = (p: Proposal) => {
     const rowId = rowOfProposal(p)
-    const isDragging = !p.standby && drag?.requestId === p.requestId
+    const isDragging = drag?.requestId === p.requestId
     // A csapattárs a húzott taggal együtt mozog (a saját gépsorán).
-    const withTeam = !isDragging && !p.standby && drag && dragTeam !== undefined && p.teamId === dragTeam && rowId
+    const withTeam = !isDragging && drag && dragTeam !== undefined && p.teamId === dragTeam && rowId
     const slot = isDragging && drag ? shifted(p.slot, drag.deltaMin, drag.rowId, drag.group) : withTeam ? shifted(p.slot, drag.deltaMin, rowId, groupOf(rowId) ?? drag.group) : p.slot
     // Csapattagnál a gépsoron csak a saját repülés: a közös briefing és a várakozás az oktatói sávon látszik.
     const team = p.teamId !== undefined && !p.standby && slot.flightStart !== undefined && slot.flightEnd !== undefined
@@ -299,11 +295,11 @@ export function DraftView() {
     const severe = p.warnings.some((w) => ['limitExceeded', 'doubleBooking', 'outsideAvailability', 'hardConstraintOverridden'].includes(w.kind))
     const mild = p.warnings.some((w) => w.kind === 'limitApproach' || w.kind === 'staleData')
     const req = reqOf(p.requestId)
-    const classes = ['block', `kind-${req?.kind ?? 'flight'}`, team ? 'team' : '', severe ? 'severe' : mild ? 'mild' : '', p.standby ? 'standby' : '', p.recorded ? 'recorded' : '', p.change ? 'change' : '', p.dilemmaId ? 'tentative' : '', selected === keyOf(p) ? 'selected' : '', isDragging || withTeam ? 'dragging' : '']
+    const classes = ['block', `kind-${req?.kind ?? 'flight'}`, team ? 'team' : '', severe ? 'severe' : mild ? 'mild' : '', p.standby ? 'standby' : '', p.recorded ? 'recorded' : '', p.change ? 'change' : '', p.dilemmaId ? 'tentative' : '', selected === p.requestId ? 'selected' : '', isDragging || withTeam ? 'dragging' : '']
     const state = severe ? ', jóváhagyott figyelmeztetéssel' : mild ? ', enyhe figyelmeztetéssel' : ''
     return (
       <div
-        key={keyOf(p)}
+        key={p.requestId}
         className={classes.join(' ')}
         data-row={isDragging && drag ? drag.rowId : rowId}
         style={{ left: `${left * 100}%`, width: `${width * 100}%` }}
@@ -367,6 +363,7 @@ export function DraftView() {
     const startMs = localToMs(date, 0, timezone)
     const at = (iso: string): number => ((toMs(iso) - startMs) / 60_000 - DAY_START) / RANGE
     const own = instructorExisting.filter((b) => localParts(toMs(b.start), timezone).date === date)
+    // A standby elmélet a repülés idejében van: az oktatói sávon a repülés látszik, az elmélet a teremsorban (SZB-15).
     const planned = result.proposals.filter((p) => !p.standby && localParts(toMs(p.slot.start), timezone).date === date)
     // Foglalásonként egy blokk: a többnövendékes foglalás több igényé is lehet (KBR-10).
     const booked = [...new Set(result.recordedInFlightLogger.filter(onDayOf(date)).map((b) => b.bookingId))].map((id) => bookedById.get(id)!)
@@ -426,17 +423,17 @@ export function DraftView() {
             const names = members.flatMap((m) => reqOf(m.requestId)?.studentIds ?? []).map((id) => personName(bundle, id).split(' ').slice(-1)[0]).join(', ')
             return (
               <div
-                key={p.teamId !== undefined ? `team:${p.teamId}` : keyOf(p)}
-                className={`block instr kind-${req?.kind ?? 'flight'}${p.teamId !== undefined ? ' team' : ''}${members.some((m) => selected === keyOf(m)) ? ' selected' : ''}`}
+                key={p.teamId !== undefined ? `team:${p.teamId}` : p.requestId}
+                className={`block instr kind-${req?.kind ?? 'flight'}${p.teamId !== undefined ? ' team' : ''}${members.some((m) => selected === m.requestId) ? ' selected' : ''}`}
                 style={{ left: `${left * 100}%`, width: `${width * 100}%` }}
                 role="button"
                 tabIndex={0}
                 aria-label={`${label} ${timeOf(p.slot.start, timezone)}–${timeOf(p.slot.end, timezone)}`}
                 onClick={() => {
-                  setSelected(keyOf(p))
+                  setSelected(p.requestId)
                   setDay(date)
                 }}
-                onKeyDown={(e) => e.key === 'Enter' && setSelected(keyOf(p))}
+                onKeyDown={(e) => e.key === 'Enter' && setSelected(p.requestId)}
                 title={`${label}\n${timeOf(p.slot.start, timezone)}–${timeOf(p.slot.end, timezone)}`}
               >
                 <span className="block-text">
@@ -732,7 +729,10 @@ export function DraftView() {
                 <PriorityBadge settings={app.settings} request={selectedRequest} />
               </p>
               {selectedProposal.standby && selectedProposal.pairedRequestId && (
-                <p className="small muted">Rossz idő esetén {requestLabel(bundle, reqOf(selectedProposal.pairedRequestId))} helyett; a repüléssel együtt mozog, az elmélet saját helye is megmarad.</p>
+                <p className="small muted">
+                  Standby: {requestLabel(bundle, reqOf(selectedProposal.pairedRequestId))} idejében. Jó időben a repülés, rossz időben az elmélet valósul meg. A repüléssel
+                  együtt mozog; ha az elméletet máshová teszed, önálló helyet kap.
+                </p>
               )}
               {cloudBase !== undefined && (
               <p className="small muted">
@@ -811,7 +811,7 @@ export function DraftView() {
                 <span className="field-hint">A növendék is látja a kommentet a FlightLoggerben; mást ne nevezz meg benne.</span>
               </label>
               <div className="row wrap">
-                {!selectedProposal.standby && !selectedProposal.recorded && !(selectedProposal.teamId !== undefined && teamLocked(selectedProposal.teamId)) && (
+                {!selectedProposal.recorded && !(selectedProposal.teamId !== undefined && teamLocked(selectedProposal.teamId)) && (
                   <Button small onClick={() => setMoving(!moving)}>
                     {moving ? 'Áthelyezés bezárása' : 'Áthelyezés…'}
                   </Button>
@@ -877,7 +877,7 @@ export function DraftView() {
         </aside>
       </div>
 
-      {moving && selectedProposal && selectedRequest && !selectedProposal.standby && (
+      {moving && selectedProposal && selectedRequest && (
         <div ref={pickerRef} className="move-picker">
           <Card
             title={`Áthelyezés bármelyik napra: ${requestLabel(bundle, selectedRequest)}`}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Settings } from '../../../../src/core/config/schema'
 import type { Evaluation } from '../../../../src/core/engine/context'
 import { orderDilemmas } from '../../../../src/core/engine/pipeline/helpers'
 import { assemble } from '../../../../src/core/engine/pipeline/stages/assemble'
@@ -8,7 +9,7 @@ import { planWarnings } from '../../../../src/core/engine/pipeline/stages/warnin
 import { defer, markUnplaced, type Placed, type PlanState } from '../../../../src/core/engine/pipeline/state'
 import type { BookingRequest, Decision, Dilemma, Proposal, Slot } from '../../../../src/core/model/planning'
 import { localParts, toMs } from '../../../../src/core/time/zoned'
-import { at, baseSettings, baseSnapshot, DAYS, flight, goodHour, PLANNED_AT, theory, TZ, weekWeather } from '../../../fixtures/syntheticWeek'
+import { at, baseSettings, baseSnapshot, DAYS, existing, flight, goodHour, INSTRUCTOR, PLANNED_AT, theory, TZ, weekWeather } from '../../../fixtures/syntheticWeek'
 import { before, setup, violations, workingOnly, type Run } from './kit'
 
 /**
@@ -26,77 +27,145 @@ const assign = (requestId: string, slot: Slot): Decision => ({ kind: 'assign', r
 const marginalFromWednesday = () =>
   weekWeather().map((h) => (localParts(toMs(h.time), TZ).date >= DAYS[2]! ? { ...goodHour(h.time), windSpeedKt: 14, windDirectionDeg: 131, windGustKt: 16 } : h))
 
-describe('4. standby döntések (applyStandbyDecisions)', () => {
-  const standby = (pairedRequestId: string): Decision => ({ kind: 'standby', requestId: 'th', slot: { start: at(THU, '08:00'), end: at(THU, '09:30'), classroomId: 'r1' }, pairedRequestId })
+/** Zsúfolt hét standby döntése (SZB-15, HJ-072): a `th` elmélet a repülés idejében. */
+const standbyFor = (pairedRequestId: string, crowded = true): Decision => ({
+  kind: 'standby',
+  requestId: 'th',
+  slot: { start: at(THU, '08:00'), end: at(THU, '09:30'), classroomId: 'r1' },
+  pairedRequestId,
+  comment: 'STANDBY – rossz idő esetén elmélet',
+  ...(crowded ? { crowded: true as const } : {}),
+})
 
-  it('a standby elmélet a párosított repülés végső helyéhez igazodik (SZB-15)', () => {
-    const run = setup({ requests: [flight('f', 'n1'), theory('th', ['n1'])], decisions: [assign('f', flightAt(THU)), standby('f')] })
+describe('4. standby döntések (applyStandbyDecisions, SZB-15, HJ-072)', () => {
+  it('a standby elmélet egyetlen helye a repülés idejében; a mohó kör kihagyja', () => {
+    const run = setup({ requests: [flight('f', 'n1'), theory('th', ['n1'])], decisions: [assign('f', flightAt(THU)), standbyFor('f')] })
     before(run, 'standby')
+    expect(run.state.placed.has('th')).toBe(false)
+    expect(run.state.unplaced).toEqual([])
     applyStandbyDecisions(run.env, run.state)
-    expect(run.state.standbys.map((s) => [s.evaluation.request.id, s.pairedRequestId, s.decidedBy])).toEqual([['th', 'f', 'instructor']])
-    const sb = run.env.ctx.placements.find((p) => p.standby)!
-    expect([sb.request.id, sb.times.startMs]).toEqual(['th', run.env.ctx.timesOf('f')!.startMs])
+    expect(run.state.placed.get('th')).toMatchObject({ standby: true, pairedRequestId: 'f', decidedBy: 'instructor' })
+    const sb = run.env.ctx.placements.filter((p) => p.request.id === 'th')
+    expect(sb.map((p) => [p.standby, p.pairedRequestId, p.times.startMs])).toEqual([[true, 'f', run.env.ctx.timesOf('f')!.startMs]])
+    expect(run.state.comments.get('th')).toBe('STANDBY – rossz idő esetén elmélet')
     expect(run.state.issues).toEqual([])
     expect(violations(run, true)).toEqual([])
   })
 
-  it('ha a párosított repülés már nincs a terven, a döntés megdől (TRV-12)', () => {
-    const run = setup({ requests: [flight('f', 'n1'), theory('th', ['n1'])], decisions: [{ kind: 'defer', requestId: 'f' }, standby('f')] })
+  it('ha a repülés már nincs a terven, a döntés megdől, és az elmélet a szokásos módon kap helyet (TRV-12)', () => {
+    const run = setup({ requests: [flight('f', 'n1'), theory('th', ['n1'])], decisions: [{ kind: 'defer', requestId: 'f' }, standbyFor('f')] })
     before(run, 'standby')
     applyStandbyDecisions(run.env, run.state)
-    expect(run.state.standbys).toEqual([])
     expect(run.state.issues).toEqual([{ decisionIndex: 1, message: expect.stringContaining('már nincs a terven') }])
+    expect(run.state.placed.get('th')).toMatchObject({ standby: false, decidedBy: 'engine' })
+    expect(violations(run, true)).toEqual([])
+  })
+
+  it('a FlightLoggerben már rögzített repülés idejébe is kerülhet: a foglalása nem ütközés', () => {
+    const booking = existing('fl-1', { ...flightAt(THU), instructorId: INSTRUCTOR, participantIds: ['n1'] })
+    const run = setup({
+      snapshot: baseSnapshot({ bookings: [booking] }),
+      requests: [flight('f', 'n1'), theory('th', ['n1'])],
+      recorded: [{ requestId: 'f', slot: flightAt(THU) }],
+      decisions: [standbyFor('f')],
+    })
+    before(run, 'standby')
+    expect(run.state.recordedInFlightLogger.map((r) => r.requestId)).toEqual(['f'])
+    applyStandbyDecisions(run.env, run.state)
+    expect(run.state.issues).toEqual([])
+    expect(run.state.placed.get('th')).toMatchObject({ standby: true, pairedRequestId: 'f' })
+    expect(run.state.placed.get('th')!.evaluation.times.startMs).toBe(toMs(flightAt(THU).start))
+  })
+
+  it('a régi, bizonytalan időjárás miatti standby döntés nem érvényes: üzenet, és az elmélet a saját helyét kapja', () => {
+    const run = setup({ requests: [flight('f', 'n1'), theory('th', ['n1'])], decisions: [assign('f', flightAt(THU)), standbyFor('f', false), { kind: 'noStandby', requestId: 'th' }] })
+    before(run, 'standby')
+    applyStandbyDecisions(run.env, run.state)
+    expect(run.state.issues).toEqual([{ decisionIndex: 1, message: expect.stringContaining('nem érvényes') }])
+    expect(run.state.placed.get('th')).toMatchObject({ standby: false, decidedBy: 'engine' })
+    expect(run.env.ctx.placements.filter((p) => p.standby)).toEqual([])
+  })
+
+  it('elméletenként a legutóbbi standby döntés számít', () => {
+    const run = setup({
+      requests: [flight('f', 'n2'), flight('g', 'n3'), theory('th', ['n1'])],
+      decisions: [assign('f', flightAt(THU)), assign('g', flightAt(TUE)), standbyFor('f'), standbyFor('g')],
+    })
+    before(run, 'standby')
+    applyStandbyDecisions(run.env, run.state)
+    expect(run.state.placed.get('th')).toMatchObject({ standby: true, pairedRequestId: 'g' })
+    expect(run.state.placed.get('th')!.evaluation.times.startMs).toBe(run.env.ctx.timesOf('g')!.startMs)
+    expect(run.state.issues).toEqual([])
   })
 })
 
-describe('4. standby ajánlások (offerStandbys)', () => {
-  const snapshot = baseSnapshot({ weather: marginalFromWednesday() })
+describe('4. standby lehetőség zsúfolt héten (offerStandbys, SZB-15, HJ-072)', () => {
+  const noSlotOf = (run: Run, id: string): Dilemma => run.state.dilemmas.find((d) => (d.type === 'noSlot' || d.type === 'warningSlot') && d.requestIds.includes(id))!
+  /** Egyetlen munkaidő-sáv csütörtökön: abban csak egy feladat fér el. */
+  const thursdayOnly = (): Settings => workingOnly({ thu: { start: '08:00', end: '10:30' } })
 
-  it('bizonytalan időjárású napra eső repülés mellé standby elméletet ajánl (SZB-15)', () => {
-    const run = setup({ snapshot, requests: [flight('f', 'n1'), theory('th', ['n1'])], decisions: [assign('f', flightAt(THU))] })
-    before(run, 'standby')
-    offerStandbys(run.env, run.state)
-    const d = run.state.dilemmas.find((x) => x.type === 'standby')!
-    expect([d.id, d.recommendedOptionId]).toEqual(['standby:f:th', 'standby:f:th:igen'])
-    expect(d.options.map((o) => o.decision.kind)).toEqual(['standby', 'noStandby'])
-    // Az ajánlás csak dilemma: a standby a döntéssel kerül be.
-    expect(run.state.standbys).toEqual([])
-  })
-
-  it('elméletenként legfeljebb egy ajánlás, a legkorábbi bizonytalan repüléshez', () => {
-    const run = setup({ snapshot, requests: [flight('f1', 'n1'), flight('f2', 'n1'), theory('th', ['n1'])], decisions: [assign('f2', flightAt(THU)), assign('f1', flightAt(DAYS[4]!))] })
-    before(run, 'standby')
-    offerStandbys(run.env, run.state)
-    expect(run.state.dilemmas.filter((x) => x.type === 'standby').map((x) => x.id)).toEqual(['standby:f2:th'])
-  })
-
-  it('nem ajánl: jó időben, a „standby nélkül” döntés után, és a rögzített repülés mellé', () => {
-    const good = setup({ requests: [flight('f', 'n1'), theory('th', ['n1'])], decisions: [assign('f', flightAt(THU))] })
-    const refused = setup({ snapshot, requests: [flight('f', 'n1'), theory('th', ['n1'])], decisions: [assign('f', flightAt(THU)), { kind: 'noStandby', requestId: 'th' }] })
-    const later = new Date(Date.parse(PLANNED_AT) + 3_600_000).toISOString()
-    const recorded = setup({ snapshot, requests: [flight('f', 'n1'), theory('th', ['n1'])], recorded: [{ requestId: 'f', slot: flightAt(THU), at: later }] })
-    for (const run of [good, refused, recorded]) {
-      before(run, 'standby')
-      offerStandbys(run.env, run.state)
-      expect(run.state.dilemmas.filter((x) => x.type === 'standby')).toEqual([])
-    }
-  })
-})
-
-describe('HJ-072: a standby elmélet csak zsúfolt héten, a „nincs hely” dilemmában (SZB-15, 2026-12-05)', () => {
-  it.fails('bizonytalan idő miatt nem ajánl standbyt, ha az elmélet külön helyet kap', () => {
+  it('bizonytalan idő miatt nem ajánl standbyt, ha az elmélet külön helyet kap', () => {
     const run = setup({ snapshot: baseSnapshot({ weather: marginalFromWednesday() }), requests: [flight('f', 'n1'), theory('th', ['n1'])], decisions: [assign('f', flightAt(THU))] })
     before(run, 'standby')
     offerStandbys(run.env, run.state)
-    expect(run.state.dilemmas.filter((x) => x.type === 'standby').map((x) => x.id)).toEqual([])
+    expect(run.state.dilemmas).toEqual([])
+    expect(run.state.placed.get('th')).toMatchObject({ standby: false })
   })
 
-  it.fails('a helyet nem kapó elméletnek a „nincs hely” dilemma az oktató bármelyik repülésének idejét is felajánlja', () => {
+  it('a helyet nem kapó elméletnek a „nincs hely” dilemma az oktató bármelyik repülésének idejét is felajánlja', () => {
     // Egyetlen munkaidő-sáv, abban az n1 repülése: az n2 elmélete külön helyet nem kap.
-    const run = setup({ settings: workingOnly({ thu: { start: '08:00', end: '10:30' } }), requests: [flight('f', 'n1'), theory('th', ['n2'])], decisions: [assign('f', flightAt(THU))] })
-    before(run, 'final')
-    const none = run.state.dilemmas.find((d) => d.type === 'noSlot' && d.requestIds.includes('th'))!
-    expect(none.options.map((o) => o.decision)).toContainEqual(expect.objectContaining({ kind: 'standby', requestId: 'th', pairedRequestId: 'f' }))
+    const run = setup({ settings: thursdayOnly(), requests: [flight('f', 'n1'), theory('th', ['n2'])], decisions: [assign('f', flightAt(THU))] })
+    before(run, 'standby')
+    offerStandbys(run.env, run.state)
+    const none = noSlotOf(run, 'th')
+    const option = none.options.find((o) => o.decision.kind === 'standby')!
+    expect(option.decision).toEqual({ kind: 'standby', requestId: 'th', slot: expect.objectContaining({ start: flightAt(THU).start, classroomId: 'r1' }), pairedRequestId: 'f', comment: 'STANDBY – rossz idő esetén elmélet', crowded: true })
+    // A kézi döntéssel elhelyezett repülést nem kell külön rögzíteni; az ajánlás nem változik, a kényszerítés az utolsó.
+    expect(option.also).toBeUndefined()
+    expect(none.recommendedOptionId).not.toBe(option.id)
+    expect(none.options.at(-1)!.id.endsWith(':force') || none.options.at(-1) === option).toBe(true)
+  })
+
+  it('a motor által tervezett repülést a döntés a helyén tartja; a döntés után az elmélet standbyként kerül be', () => {
+    const run = setup({ settings: thursdayOnly(), requests: [flight('f', 'n1'), theory('th', ['n2'])] })
+    before(run, 'standby')
+    offerStandbys(run.env, run.state)
+    expect(run.state.placed.get('f')).toMatchObject({ decidedBy: 'engine' })
+    const option = noSlotOf(run, 'th').options.find((o) => o.decision.kind === 'standby')!
+    const fSlot = run.env.ctx.slotOf(run.env.ctx.timesOf('f')!, run.env.byId.get('f')!)
+    expect(option.also).toEqual([{ kind: 'assign', requestId: 'f', slot: fSlot, acceptWarnings: false }])
+
+    const decided = setup({ settings: thursdayOnly(), requests: [flight('f', 'n1'), theory('th', ['n2'])], decisions: [option.decision, ...option.also!] })
+    before(decided, 'final')
+    expect(decided.state.issues).toEqual([])
+    expect(decided.state.placed.get('th')).toMatchObject({ standby: true, pairedRequestId: 'f' })
+    expect(decided.state.dilemmas).toEqual([])
+  })
+
+  it('a helyet nem kapó repülés egy tervezett elmélet idejébe kerülhet, az elmélet standbyként', () => {
+    // Az elmélet a fontosabb (1. réteg), így előbb kap helyet; a repülésnek már nem marad.
+    const requests = [flight('f', 'n1', { priority: 3 }), theory('th', ['n2'], { priority: 1 })]
+    const run = setup({ settings: thursdayOnly(), requests })
+    before(run, 'standby')
+    expect(run.state.placed.get('th')).toMatchObject({ standby: false })
+    offerStandbys(run.env, run.state)
+    const option = noSlotOf(run, 'f').options.find((o) => o.id.includes(':standby:'))!
+    expect(option.decision).toMatchObject({ kind: 'assign', requestId: 'f', acceptWarnings: false })
+    expect(option.also).toEqual([expect.objectContaining({ kind: 'standby', requestId: 'th', pairedRequestId: 'f', crowded: true })])
+
+    const decided = setup({ settings: thursdayOnly(), requests, decisions: [option.decision, ...option.also!] })
+    before(decided, 'final')
+    expect(decided.state.issues).toEqual([])
+    expect(decided.state.placed.get('f')).toMatchObject({ standby: false, decidedBy: 'instructor' })
+    expect(decided.state.placed.get('th')).toMatchObject({ standby: true, pairedRequestId: 'f' })
+    expect(decided.state.placed.get('th')!.evaluation.times.startMs).toBe(decided.env.ctx.timesOf('f')!.startMs)
+  })
+
+  it('a fix időpontú elmélet nem kap standby lehetőséget: az ideje adott', () => {
+    const run = setup({ settings: thursdayOnly(), requests: [flight('f', 'n1'), theory('th', ['n2'], { timing: { kind: 'fixed', start: at(THU, '08:00') } })], decisions: [assign('f', flightAt(THU))] })
+    before(run, 'standby')
+    offerStandbys(run.env, run.state)
+    expect(run.state.dilemmas.flatMap((d) => d.options).filter((o) => o.decision.kind === 'standby')).toEqual([])
   })
 })
 
@@ -149,8 +218,6 @@ describe('5. a szigorúan újranézendő döntések (unfirmDecisions)', () => {
 })
 
 describe('5. javaslatok (finalPlacements, buildProposals)', () => {
-  const standbyFor = (pairedRequestId: string): Decision => ({ kind: 'standby', requestId: 'th', slot: { start: at(THU, '08:00'), end: at(THU, '09:30'), classroomId: 'r1' }, pairedRequestId })
-
   it('a javaslatok időrendben: elhelyezések és standby elméletek, a kommenttel és a rögzítés jelével', () => {
     const later = new Date(Date.parse(PLANNED_AT) + 3_600_000).toISOString()
     const run = setup({
@@ -166,12 +233,13 @@ describe('5. javaslatok (finalPlacements, buildProposals)', () => {
     expect(completedMoves).toEqual([])
     const starts = proposals.map((p) => toMs(p.slot.start))
     expect(starts).toEqual([...starts].sort((x, y) => x - y))
-    expect(proposals.filter((p) => !p.standby).map((p) => p.requestId).sort()).toEqual(['a', 'b', 'c', 'th'])
+    // A standby elmélet az elmélet egyetlen javaslata (HJ-072).
+    expect(proposals.map((p) => p.requestId).sort()).toEqual(['a', 'b', 'c', 'th'])
     const by = (id: string, standby = false): Proposal => proposals.find((p) => p.requestId === id && p.standby === standby)!
     expect(by('a')).toMatchObject({ decidedBy: 'instructor', slot: flightAt(THU) })
     expect(by('b')).toMatchObject({ decidedBy: 'engine', comment: 'kérés' })
     expect(by('c')).toMatchObject({ recorded: true, slot: flightAt(TUE) })
-    expect(by('th', true)).toMatchObject({ pairedRequestId: 'b', decidedBy: 'instructor', slot: { start: by('b').slot.start } })
+    expect(by('th', true)).toMatchObject({ pairedRequestId: 'b', decidedBy: 'instructor', comment: 'STANDBY – rossz idő esetén elmélet', slot: { start: by('b').slot.start } })
     expect(proposals.flatMap((p) => p.warnings).filter((w) => w.kind === 'hardConstraintOverridden')).toEqual([])
   })
 

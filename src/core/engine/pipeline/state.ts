@@ -13,6 +13,7 @@ export interface Placed {
   readonly standby: boolean
   dilemmaId?: string
   readonly recorded?: boolean
+  /** Standby elméletnél a repülés, amellyel egy időben van (SZB-15, HJ-072). */
   readonly pairedRequestId?: string
 }
 
@@ -30,15 +31,13 @@ type StandbyDecision = Extract<Decision, { kind: 'standby' }>
  * lépésnaplóba (`trace`, 3.6) is bekerül.
  */
 export interface PlanState {
-  /** Az elhelyezett igények (a standby döntéseké a `standbys`-ban). */
+  /** Az elhelyezett igények (a standby elméletek is: az elmélet egyetlen helye, HJ-072). */
   readonly placed: ReadonlyMap<string, Placed>
   readonly deferred: ReadonlySet<string>
   /** Az oktatói döntések kommentjei igényenként. */
   readonly comments: Map<string, string>
   /** A döntéssel kerülendő helyek igényenként. */
   readonly avoided: Map<string, Times[]>
-  /** Igények, amelyek mellé nem kell standby elmélet. */
-  readonly noStandby: Set<string>
   readonly dilemmas: Dilemma[]
   readonly unplaced: readonly UnplacedRequest[]
   /** A nem alkalmazható döntések (TRV-12). */
@@ -56,10 +55,11 @@ export interface PlanState {
   readonly acceptedLater: Array<{ index: number; decision: AssignDecision; request: BookingRequest }>
   /** Ideiglenes ellenőrzéssel megállt kézi döntések (HJ-008: saját motorpróba, HJ-055: gépóra-keret). */
   readonly provisional: Map<string, { readonly index: number; readonly accepted: boolean; readonly runUp: boolean; readonly budget: boolean }>
-  /** A standby döntések: a párosított repülés végső helyéhez igazodnak (4. lépés). */
+  /**
+   * A zsúfolt hét standby döntései (SZB-15, HJ-072), elméletenként a legutóbbi: az elmélet a mohó körből kimarad, és a
+   * 4. lépésben a párosított repülés végső helyéhez igazodva kap helyet.
+   */
   readonly standbyDecisions: Array<{ index: number; decision: StandbyDecision; request: BookingRequest }>
-  /** Az elhelyezett standby elméletek (SZB-15). */
-  readonly standbys: Array<{ evaluation: Evaluation; decidedBy: Proposal['decidedBy']; pairedRequestId: string; comment?: string }>
   /** Igényenként a vizsgált kezdések és erőforrások (a mohó kör gyorsítótára). */
   readonly anchorCache: Map<string, number[]>
   readonly resourceCache: Map<string, Array<{ resourceId?: string; classroomId?: string }>>
@@ -89,7 +89,6 @@ export function createPlanState(): PlanState {
     deferred: new Set(),
     comments: new Map(),
     avoided: new Map(),
-    noStandby: new Set(),
     dilemmas: [],
     unplaced: [],
     issues: [],
@@ -101,7 +100,6 @@ export function createPlanState(): PlanState {
     acceptedLater: [],
     provisional: new Map(),
     standbyDecisions: [],
-    standbys: [],
     anchorCache: new Map(),
     resourceCache: new Map(),
     trace: [],
@@ -113,11 +111,20 @@ export function createPlanState(): PlanState {
 
 /**
  * Az igény a helyére kerül: a kontextusban is, és az elhelyezettek közé. `extra.decision`: az oktatói döntés sorszáma
- * (csak a lépésnaplóhoz).
+ * (csak a lépésnaplóhoz); `extra.pairedRequestId`: standby elméletnél a repülés, amellyel egy időben van (HJ-072).
  */
-export function commit(env: PlanEnv, state: PlanState, e: Evaluation, decidedBy: Proposal['decidedBy'], standby: boolean, dilemmaId?: string, extra: { recorded?: boolean; decision?: number } = {}): void {
-  env.ctx.place({ request: e.request, times: e.times, standby, keep: keepFor(e.request, decidedBy) })
-  places(state).placed.set(e.request.id, { evaluation: e, decidedBy, standby, ...(dilemmaId ? { dilemmaId } : {}), ...(extra.recorded ? { recorded: true } : {}) })
+export function commit(
+  env: PlanEnv,
+  state: PlanState,
+  e: Evaluation,
+  decidedBy: Proposal['decidedBy'],
+  standby: boolean,
+  dilemmaId?: string,
+  extra: { recorded?: boolean; decision?: number; pairedRequestId?: string } = {},
+): void {
+  const paired = extra.pairedRequestId !== undefined ? { pairedRequestId: extra.pairedRequestId } : {}
+  env.ctx.place({ request: e.request, times: e.times, standby, keep: keepFor(e.request, decidedBy), ...paired })
+  places(state).placed.set(e.request.id, { evaluation: e, decidedBy, standby, ...(dilemmaId ? { dilemmaId } : {}), ...(extra.recorded ? { recorded: true } : {}), ...paired })
   note(state, {
     event: extra.recorded ? 'locked' : 'placed',
     requestId: e.request.id,
@@ -187,8 +194,11 @@ export function recordInFlightLogger(state: PlanState, entry: BookedInFlightLogg
   note(state, { event: 'inFlightLogger', requestId: entry.requestId, bookingId: entry.bookingId, place: { startMs: toMs(slot.start), resourceId: slot.resourceId, classroomId: slot.classroomId } })
 }
 
-/** A rögzített, de a FlightLoggerben még nem látható igény helye le van zárva (H02, 9.6). */
-export function lockRecorded(env: PlanEnv, state: PlanState, e: Evaluation): void {
+/**
+ * A rögzített, de a FlightLoggerben még nem látható igény helye le van zárva (H02, 9.6). `pairedRequestId`: rögzített
+ * standby elméletnél a repülés, amellyel egy időben van (HJ-072); az elmélet ekkor is standbyként foglal.
+ */
+export function lockRecorded(env: PlanEnv, state: PlanState, e: Evaluation, pairedRequestId?: string): void {
   places(state).recordedIds.add(e.request.id)
-  commit(env, state, e, 'instructor', false, undefined, { recorded: true })
+  commit(env, state, e, 'instructor', pairedRequestId !== undefined, undefined, { recorded: true, ...(pairedRequestId !== undefined ? { pairedRequestId } : {}) })
 }

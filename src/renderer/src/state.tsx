@@ -78,7 +78,7 @@ interface AppContextValue {
   readonly inventoryChange: { readonly missing: readonly string[]; readonly added: readonly string[] } | null
   readonly acknowledgeInventory: () => Promise<void>
   /**
-   * „Versenyek eldöntése az ajánlás szerint” (H13, HJ-062): a versenyek és a standby-dilemmák az ajánlás szerint. Futás
+   * „Versenyek eldöntése az ajánlás szerint” (H13, HJ-062): a versenyek az ajánlás szerint. Futás
    * közben nem indul újra, és az eredmény csak változatlan hétre és döntéslistára kerül (HJ-031). Visszaad: hány döntés
    * került a tervezetbe (0, ha a számolás alatt hetet váltott vagy döntött).
    */

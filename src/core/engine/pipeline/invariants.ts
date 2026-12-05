@@ -10,8 +10,9 @@ import type { PlanState } from './state'
  *   helyezett; a futás végén pontosan egy helyen.
  * - A helyeken csak a bemenet igényei szerepelnek.
  * - A `recordedIds` pontosan a zárolt és a FlightLoggerben rögzített igények halmaza.
- * - Az elhelyezett igények és a tervezési kontextus elhelyezései (standby nélkül) egyeznek: minden elhelyezett igény
- *   pontosan egyszer van a kontextusban, kivéve a vállalt figyelmeztetéses döntést, amíg csak le van foglalva (3b).
+ * - Az elhelyezett igények és a tervezési kontextus elhelyezései egyeznek: minden elhelyezett igény pontosan egyszer
+ *   van a kontextusban (a standby elmélet standbyként, HJ-072), kivéve a vállalt figyelmeztetéses döntést, amíg csak le
+ *   van foglalva (3b).
  * - A lépésnapló (3.6) visszajátszva pontosan a jelenlegi helyeket adja: minden helyváltozás benne van.
  */
 
@@ -118,12 +119,13 @@ export function invariantViolations(env: PlanEnv, state: PlanState, final: boole
     if (state.recordedIds.has(id) !== recorded.has(id)) violations.push({ rule: 'recordedMismatch', requestId: id, places: places.get(id) ?? [] })
   }
 
-  const inContext = new Map<string, number>()
-  for (const p of env.ctx.placements) if (!p.standby) inContext.set(p.request.id, (inContext.get(p.request.id) ?? 0) + 1)
+  const inContext = new Map<string, { count: number; standby: boolean }>()
+  for (const p of env.ctx.placements) inContext.set(p.request.id, { count: (inContext.get(p.request.id)?.count ?? 0) + 1, standby: p.standby })
   const held = new Set(state.acceptedLater.map((x) => x.request.id))
   for (const id of new Set([...state.placed.keys(), ...inContext.keys()])) {
-    const count = inContext.get(id) ?? 0
-    const ok = state.placed.has(id) ? count === 1 || (count === 0 && held.has(id)) : false
+    const c = inContext.get(id)
+    const p = state.placed.get(id)
+    const ok = p ? (c?.count === 1 && c.standby === p.standby) || (!c && held.has(id)) : false
     if (!ok) violations.push({ rule: 'contextMismatch', requestId: id, places: places.get(id) ?? [] })
   }
 

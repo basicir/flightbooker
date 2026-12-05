@@ -27,7 +27,7 @@ export interface TrialResult {
   readonly moved: readonly TrialMove[]
   /** Más igények, amelyek eddig a tervben voltak, és kiszorulnak belőle. */
   readonly displaced: readonly string[]
-  /** Új dilemmák a standby-ajánláson kívül (az az új repülés mellé ajánlott, elhagyható). */
+  /** Új dilemmák. */
   readonly newDilemmas: readonly Dilemma[]
   /** Mellékhatás nélkül felvehető: tisztán bekerül, senki nem szorul ki, nincs új dilemma. */
   readonly ok: boolean
@@ -36,11 +36,11 @@ export interface TrialResult {
 /** A javaslat helye az összevetéshez: a fő rész (repülés, gépidő) kezdete és a gép, elméletnél a terem. */
 const placeKey = (s: Slot): string => `${Date.parse(s.flightStart ?? s.start)}|${s.resourceId ?? ''}|${s.classroomId ?? ''}`
 
-const placedSlots = (r: PlanResult): Map<string, Slot> => new Map(r.proposals.filter((p) => !p.standby).map((p) => [p.requestId, p.slot]))
+const placedSlots = (r: PlanResult): Map<string, Slot> => new Map(r.proposals.map((p) => [p.requestId, p.slot]))
 
 export function trialPlan(base: { readonly input: PlanInput; readonly result: PlanResult }, next: PlanInput, requestId: string): TrialResult {
   const result = plan(next)
-  const own = result.proposals.find((p) => p.requestId === requestId && !p.standby)
+  const own = result.proposals.find((p) => p.requestId === requestId)
   const clean = own !== undefined && own.dilemmaId === undefined && !own.warnings.some((w) => APPROVAL.has(w.kind))
   const before = placedSlots(base.result)
   const after = placedSlots(result)
@@ -53,7 +53,7 @@ export function trialPlan(base: { readonly input: PlanInput; readonly result: Pl
     else if (placeKey(to) !== placeKey(from)) moved.push({ requestId: id, from, to })
   }
   const known = new Set(base.result.dilemmas.map((d) => d.id))
-  const newDilemmas = result.dilemmas.filter((d) => d.type !== 'standby' && !known.has(d.id))
+  const newDilemmas = result.dilemmas.filter((d) => !known.has(d.id))
   return {
     result,
     ...(clean ? { placed: own } : {}),

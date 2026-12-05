@@ -8,7 +8,7 @@ import { commit, defer, holdAccepted, withdraw, type PlanState } from '../state'
  */
 export function applyDecisions(env: PlanEnv, state: PlanState): void {
   const { input, firm, ctx, byId, teamOf } = env
-  const { placed, deferred, comments, avoided, noStandby, issues, recordedIds, teamDecisions, acceptedLater, provisional, standbyDecisions } = state
+  const { placed, deferred, comments, avoided, issues, recordedIds, teamDecisions, acceptedLater, provisional, standbyDecisions, blockedFromLoop } = state
   // A vállalt figyelmeztetéses helyek a mohó kör után kerülnek a tervbe, hogy ne vegyék el
   // más igények tiszta helyét; addig az időpontjuk le van foglalva. A standby döntések a
   // párosított repülés végső helyéhez igazodnak, ezért a 4. lépésben kerülnek a tervbe.
@@ -37,7 +37,7 @@ export function applyDecisions(env: PlanEnv, state: PlanState): void {
         comments.set(request.id, d.comment)
         return
       case 'noStandby':
-        noStandby.add(request.id)
+        // A bizonytalan időjárás miatti standby-ajánlás megszűnt (HJ-072): a régi elutasításnak nincs hatása.
         return
       case 'teamOff':
         return
@@ -48,9 +48,23 @@ export function applyDecisions(env: PlanEnv, state: PlanState): void {
         avoided.set(request.id, list)
         return
       }
-      case 'standby':
-        if (!deferred.has(request.id)) standbyDecisions.push({ index, decision: d, request })
+      case 'standby': {
+        if (!d.crowded) {
+          // A 2026-12-05 előtti standby a saját helye mellé került; a szabály azóta más (SZB-15, HJ-072).
+          issues.push({ decisionIndex: index, message: `${req(request.id)}: a bizonytalan időjárás miatti standby a szabály változása óta (2026. december 5.) nem érvényes; az elmélet a saját helyét kapja.` })
+          return
+        }
+        if (placed.has(request.id) || deferred.has(request.id)) {
+          issues.push({ decisionIndex: index, message: `${req(request.id)} már el van helyezve vagy halasztva; ez a döntés nem alkalmazható.` })
+          return
+        }
+        // Elméletenként a legutóbbi standby döntés számít; az elmélet a mohó körből kimarad.
+        const earlier = standbyDecisions.findIndex((x) => x.request.id === request.id)
+        if (earlier >= 0) standbyDecisions.splice(earlier, 1)
+        standbyDecisions.push({ index, decision: d, request })
+        blockedFromLoop.add(request.id)
         return
+      }
       case 'assign': {
         const team = teamOf.get(request.id)
         if (team !== undefined) {

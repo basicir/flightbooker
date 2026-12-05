@@ -1,6 +1,7 @@
 import type { Settings } from '../config/schema'
 import { bookingLessonOf, bookingStudentIds, studentFlightSegment } from '../model/bookingStudents'
-import type { BookingRequest, ExistingBooking, PlanResult } from '../model/planning'
+import { crowdedStandbys } from '../engine/pipeline/helpers'
+import type { BookingRequest, Decision, ExistingBooking, PlanResult } from '../model/planning'
 import type { Snapshot } from '../model/snapshot'
 import type { IsoDateTime } from '../model/time'
 import { lectureOrderKey, type LectureInfo } from '../progress/lectures'
@@ -10,7 +11,7 @@ import { addDays, localToMs, overlaps, toMs } from '../time/zoned'
  * Az oktató fizetett ideje a héten: a repült idő (az egyedül és SPIC-ként repült is), a
  * szimulátoros idő és az elméleti órák. Nem fizetett: a briefing, a debriefing és a motorpróba
  * (ezért a repülésnél és a szimulátornál csak a gépidő számít) és a standby elmélet (csak rossz
- * időben tartják). A repült időn belül az egyedül/SPIC rész tájékoztatásul külön látszik.
+ * időben tartják, akkor a repülés helyett; SZB-15), a FlightLoggerbe felvitt is. A repült időn belül az egyedül/SPIC rész tájékoztatásul külön látszik.
  *
  * Források: a hét FlightLogger-foglalásai, amelyeken ő az oktató, vagy amelyek a terve egy
  * igényéhez tartoznak (9.6 párosítás; a FlightLoggerben az oktató mezője üres is lehet), és a terv
@@ -77,6 +78,8 @@ export interface PaidTimeInput {
   readonly requests: readonly BookingRequest[]
   readonly result: PlanResult
   readonly catalog: Readonly<Record<string, LectureInfo>>
+  /** A hét döntései: a FlightLoggerbe felvitt standby elmélet ezekből ismerhető fel (HJ-072). */
+  readonly decisions?: readonly Decision[]
 }
 
 /** Elméleti foglalásfajták (terem nélkül is elméletnek számítanak). */
@@ -150,6 +153,8 @@ export function paidTime(input: PaidTimeInput): PaidTime {
   // A FlightLogger-foglalások, amelyeken ő az oktató, vagy a terve igényéhez tartoznak
   const superseded = new Set(result.supersededBookings)
   const linkedKind = new Map(result.recordedInFlightLogger.map((l) => [l.bookingId, input.requests.find((r) => r.id === l.requestId)?.kind]))
+  const standbys = crowdedStandbys(input.decisions ?? [])
+  const standbyBookings = new Set(result.recordedInFlightLogger.filter((l) => standbys.has(l.requestId)).map((l) => l.bookingId))
   for (const b of snapshot.bookings) {
     // A terve igényéhez tartozó foglalás csak akkor, ha nem más oktatóé (HJ-017: a FlightLoggerben átírhatták másra,
     // az azonosító szerinti követés ettől még megtalálja).
@@ -160,6 +165,10 @@ export function paidTime(input: PaidTimeInput): PaidTime {
     const where = { ...(b.resourceId ? { resourceId: b.resourceId } : {}), ...(b.classroomId ? { classroomId: b.classroomId } : {}) }
     if (superseded.has(b.id)) {
       skipped.push({ start: b.start, bookingId: b.id, reason: 'a tervben áthelyezendő vagy lemondandó: a régi helye nem számít' })
+      continue
+    }
+    if (standbyBookings.has(b.id)) {
+      skipped.push({ start: b.start, bookingId: b.id, reason: 'standby elmélet: csak rossz időben tartják' })
       continue
     }
     const kind = linkedKind.get(b.id)

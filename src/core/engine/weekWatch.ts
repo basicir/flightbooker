@@ -6,6 +6,7 @@ import { MARGINAL_RAW } from '../weather/rating'
 import { linkBookings, withoutSuperseded } from './bookingLink'
 import { HARD_CODE_LABELS, PlanningContext, type Evaluation, type Times } from './context'
 import { deferredRequestIds, differences, effectiveChanges, warningSeverity, type PlanInput } from './plan'
+import { crowdedStandbys } from './pipeline/helpers'
 import { criteriaFor } from './scoring'
 import { trialPlan, withoutDeferral } from './trial'
 import { betterTeamCandidate, flightLoggerTeams, teamCandidates, type ActiveTeam, type TeamCandidate } from './teams'
@@ -298,7 +299,13 @@ export function watchWeek(input: PlanInput, base: PlanResult, options: WatchOpti
     if (!request || p.standby) continue
     ctx.place({ request, times: ctx.timesOfSlot(p.slot), standby: false, keep: request.timing?.kind === 'fixed' ? 'start' : 'flight' })
   }
-  for (const b of booked) ctx.place({ request: byId.get(b.requestId)!, times: ctx.timesOfSlot(b.slot), standby: false, keep: 'start' })
+  // A FlightLoggerbe már felvitt standby elmélet (SZB-15, HJ-072) a repülésével egy időben, standbyként áll: a
+  // repülésnek nem ütközés, és magát nem figyeljük (a repüléssel együtt mozog).
+  const standbyOf = crowdedStandbys(input.decisions)
+  for (const b of booked) {
+    const paired = standbyOf.get(b.requestId)?.pairedRequestId
+    ctx.place({ request: byId.get(b.requestId)!, times: ctx.timesOfSlot(b.slot), ...(paired !== undefined ? { standby: true, pairedRequestId: paired } : { standby: false, keep: 'start' as const }) })
+  }
   for (const p of base.proposals) {
     const request = byId.get(p.requestId)
     if (!request || !p.standby) continue

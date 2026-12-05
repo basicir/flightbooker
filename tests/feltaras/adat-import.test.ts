@@ -266,8 +266,9 @@ describe('HJ-070: a nyitott dilemma igényei nem kerülnek az importba', () => {
     expect(openImportEntries({ proposals, teams: [team], dilemmas: [competition] }, plan)).toHaveLength(0)
   })
 
-  it('a standby-dilemma nem tart vissza: a döntése sem a repülést, sem az elmélet saját helyét nem mozdítja', () => {
-    const standby = { id: 'standby:f3:e1', type: 'standby', requestIds: ['f3', 'e1'] } as unknown as PlanResult['dilemmas'][number]
-    expect(ids(openImportEntries({ proposals: [base('f3', 11)], teams: [], dilemmas: [standby] }, plan))).toEqual(['f3'])
+  it('a standby elmélet (SZB-15, HJ-072) rendes tétel: a párosított repüléssel együtt kerül a csomagba', () => {
+    const withTheory = { ...plan, requests: [...plan.requests, { ...flight('e1', 'n1'), kind: 'theory' as const }] }
+    const proposals = [base('f3', 11), base('e1', 11, { standby: true, pairedRequestId: 'f3', comment: 'STANDBY – rossz idő esetén elmélet' })]
+    expect(ids(openImportEntries({ proposals, teams: [], dilemmas: [] }, withTheory))).toEqual(['f3', 'e1'])
   })
 })

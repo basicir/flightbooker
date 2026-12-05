@@ -305,18 +305,25 @@ describe('kizáró feltételek', () => {
   })
 })
 
-describe('standby elmélet bizonytalan napra (SZB-15)', () => {
-  it('3 napnál távolabbi, bizonytalan idejű repülés mellé standby elméletet ajánl', () => {
-    // Csak csütörtökön lehet repülni, és aznap az idő bizonytalan (gyenge oldalszél a növendéki limit közelében).
-    const s = baseSettings()
-    const settings = {
-      ...s,
-      instructor: { ...s.instructor, workWindows: { mon: null, tue: null, wed: null, thu: { start: '08:00', end: '16:00' }, fri: null, sat: null, sun: null } },
-      students: s.students.map((st) => (st.userId === 'n1' ? { ...st, weatherLimits: { maxCrosswindKt: 10 } } : st)),
-    }
-    const weather = baseSnapshot().weather.map((h) => ({ ...h, windSpeedKt: 8, windDirectionDeg: 110 }))
-    const result = run({ settings, snapshot: baseSnapshot({ weather }), requests: [flight('f1', 'n1'), theory('t1', ['n1'])] })
-    expect(result.dilemmas.some((d) => d.type === 'standby')).toBe(true)
+describe('standby elmélet zsúfolt héten (SZB-15, HJ-072)', () => {
+  const s = baseSettings()
+  // Csak csütörtökön dolgozik az oktató, és aznap a bizonytalan idő (gyenge oldalszél a növendéki limit közelében).
+  const weather = baseSnapshot().weather.map((h) => ({ ...h, windSpeedKt: 8, windDirectionDeg: 110 }))
+  const students = s.students.map((st) => (st.userId === 'n1' ? { ...st, weatherLimits: { maxCrosswindKt: 10 } } : st))
+  const thursday = (end: string) => ({ ...s, students, instructor: { ...s.instructor, workWindows: { mon: null, tue: null, wed: null, thu: { start: '08:00', end }, fri: null, sat: null, sun: null } } })
+
+  it('bizonytalan időben sem ajánl standbyt, ha az elmélet külön helyet kap', () => {
+    const result = run({ settings: thursday('16:00'), snapshot: baseSnapshot({ weather }), requests: [flight('f1', 'n1'), theory('t1', ['n1'])] })
+    expect(result.dilemmas).toEqual([])
+    expect(result.proposals.filter((p) => p.standby)).toEqual([])
+  })
+
+  it('ha a kettő nem fér el külön, a „nincs hely” dilemma felajánlja, hogy a repülés az elmélet idejébe kerüljön, az elmélet standbyként', () => {
+    // Az elmélet előbb kap helyet (ugyanaz a fontosság, az elmélet sorrendben előbb jön); a repülésnek nem marad.
+    const result = run({ settings: thursday('10:30'), snapshot: baseSnapshot({ weather }), requests: [flight('f1', 'n1'), theory('t1', ['n1'])] })
+    const option = result.dilemmas.filter((d) => d.requestIds.includes('f1')).flatMap((d) => d.options).find((o) => o.also?.some((a) => a.kind === 'standby'))
+    expect(option?.decision).toMatchObject({ kind: 'assign', requestId: 'f1' })
+    expect(option?.also).toEqual([expect.objectContaining({ kind: 'standby', requestId: 't1', pairedRequestId: 'f1', crowded: true })])
   })
 })
 
