@@ -1,7 +1,7 @@
 import type { Evaluation } from '../../context'
 import type { PlanEnv } from '../env'
 import { alternativesCount, bestOf, keepFor, scarcityOf } from '../helpers'
-import { commit, type PlanState } from '../state'
+import { clearUnplaced, commit, movePlaced, type PlanState } from '../state'
 import { evaluateAll } from './greedy'
 
 /**
@@ -50,7 +50,7 @@ export function repairLocally(env: PlanEnv, state: PlanState, members: ReadonlyS
       ctx.place({ request, times: original, standby: false, keep: keepFor(request, 'engine') })
       continue
     }
-    placed.set(id, { ...p, evaluation: next })
+    movePlaced(state, id, { ...p, evaluation: next })
   }
 }
 
@@ -60,7 +60,7 @@ export function repairLocally(env: PlanEnv, state: PlanState, members: ReadonlyS
  */
 export function retryUnplaced(env: PlanEnv, state: PlanState, members: ReadonlySet<string>): void {
   const { byId } = env
-  const { placed, deferred, dilemmas, unplaced } = state
+  const { placed, deferred, dilemmas } = state
   for (const d of [...dilemmas]) {
     if (d.type !== 'noSlot' && d.type !== 'warningSlot') continue
     const id = d.requestIds[0]!
@@ -72,8 +72,7 @@ export function retryUnplaced(env: PlanEnv, state: PlanState, members: ReadonlyS
     if (!best) continue
     commit(env, state, best, 'engine', false)
     dilemmas.splice(dilemmas.indexOf(d), 1)
-    const u = unplaced.findIndex((x) => x.requestId === id)
-    if (u >= 0) unplaced.splice(u, 1)
+    clearUnplaced(state, id)
   }
 }
 

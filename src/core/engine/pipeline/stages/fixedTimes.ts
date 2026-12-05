@@ -4,7 +4,7 @@ import type { Evaluation } from '../../context'
 import { criteriaFor } from '../../scoring'
 import type { PlanEnv } from '../env'
 import { differences, fixedSpan, label, option, req } from '../helpers'
-import type { PlanState } from '../state'
+import { markUnplaced, type PlanState } from '../state'
 
 /**
  * 2. Fix időpontok ütközése (9.1): két fix időpontú igény átfed – dilemma, a döntésig az ajánlott
@@ -12,7 +12,7 @@ import type { PlanState } from '../state'
  */
 export function resolveFixedConflicts(env: PlanEnv, state: PlanState): void {
   const { input, ctx, requests } = env
-  const { placed, deferred, dilemmas, unplaced, blockedFromLoop, recordedIds } = state
+  const { placed, deferred, dilemmas, blockedFromLoop, recordedIds } = state
   const fixed = requests.filter((r) => r.timing?.kind === 'fixed' && !placed.has(r.id) && !deferred.has(r.id) && !recordedIds.has(r.id))
   for (let i = 0; i < fixed.length; i++) {
     for (let j = i + 1; j < fixed.length; j++) {
@@ -35,7 +35,7 @@ export function resolveFixedConflicts(env: PlanEnv, state: PlanState): void {
       // A döntésig az ajánlott igény áll a helyén, a másik foglalatlan (HJ-034).
       const moved = keepB ? a : b
       blockedFromLoop.add(moved.id)
-      unplaced.push({ requestId: moved.id, reason: 'Fix időpontja ütközik egy másik fix időponttal.' })
+      markUnplaced(state, { requestId: moved.id, reason: 'Fix időpontja ütközik egy másik fix időponttal.' })
       const prosA = ea && eb && a.kind === b.kind ? differences(ea, eb, criteriaFor(a.kind, ctx.replanning), input.settings.weights) : { pros: [], cons: [] }
       const prosB = ea && eb && a.kind === b.kind ? differences(eb, ea, criteriaFor(b.kind, ctx.replanning), input.settings.weights) : { pros: [], cons: [] }
       dilemmas.push({

@@ -2,7 +2,7 @@ import { acceptedLimitsOf, type Evaluation } from '../../context'
 import { criteriaFor } from '../../scoring'
 import type { PlanEnv } from '../env'
 import { callSign, differences, explainNoSlot, keepFor, mildestOf, option, priorityOf, req, slotLabel, thresholdFor, warningSeverity } from '../helpers'
-import type { Placed, PlanState } from '../state'
+import { markUnplaced, type Placed, type PlanState } from '../state'
 
 /**
  * 3. Nincs tiszta hely (9.1, 9.2): figyelmeztetéses hely („Vállalod a figyelmeztetést?”), vagy „nincs hely”
@@ -10,7 +10,7 @@ import type { Placed, PlanState } from '../state'
  */
 export function noCleanSlot(env: PlanEnv, state: PlanState, id: string, warningList: readonly Evaluation[]): void {
   const { input, ctx, byId, teamOf } = env
-  const { placed, dilemmas, unplaced } = state
+  const { placed, dilemmas } = state
   const request = byId.get(id)!
   const warn = mildestOf(request, warningList)
   if (warn) {
@@ -18,7 +18,7 @@ export function noCleanSlot(env: PlanEnv, state: PlanState, id: string, warningL
     const reasons = [...new Set(warn.warnings.filter((w) => w.kind === 'limitExceeded' || w.kind === 'doubleBooking' || w.kind === 'outsideAvailability').map((w) => w.message))]
     // Enyhe figyelmeztetésnél (csak a ráérésen kívül) a vállalás az ajánlás, máskor a halasztás.
     const mild = warningSeverity(warn) <= 1
-    unplaced.push({
+    markUnplaced(state, {
       requestId: id,
       reason: `Szabad hely nincs, csak figyelmeztetéssel fér be (${slotLabel(env, warn.times, request)}${warn.times.resourceId ? `, ${callSign(env, warn.times.resourceId)}` : ''}): ${reasons.join('; ') || 'figyelmeztetés'}.`,
       suggestion: ctx.slotOf(warn.times, request),
@@ -92,7 +92,7 @@ export function noCleanSlot(env: PlanEnv, state: PlanState, id: string, warningL
         { kind: 'assign', requestId: id, slot: ctx.slotOf(closest.times, request), acceptWarnings: true, acceptedLimits: [] },
       )
     : undefined
-  unplaced.push({ requestId: id, reason: why, ...(closest ? { suggestion: ctx.slotOf(closest.times, request) } : {}) })
+  markUnplaced(state, { requestId: id, reason: why, ...(closest ? { suggestion: ctx.slotOf(closest.times, request) } : {}) })
   dilemmas.push({
     id: dId,
     type: 'noSlot',

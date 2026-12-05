@@ -3,7 +3,7 @@ import { acceptedLimitsOf } from '../../context'
 import { betterTeamCandidate, teamCandidates, type ActiveTeam, type TeamCandidate } from '../../teams'
 import type { PlanEnv } from '../env'
 import { callSign, fixedSpan, label, option, placeTeam, req, unplaceTeam, warningSeverity } from '../helpers'
-import { keepTeam, type PlanState } from '../state'
+import { keepTeam, markUnplaced, type PlanState } from '../state'
 
 /**
  * 2b. Közös briefing csapatok elhelyezése rétegenként (KBR-07). A réteg közös briefing csapatai
@@ -52,7 +52,7 @@ export function placeTeamsOf(env: PlanEnv, state: PlanState, tier: number, first
  */
 function teamDilemma(env: PlanEnv, state: PlanState, team: ActiveTeam, candidates: readonly TeamCandidate[]): void {
   const { ctx, byId } = env
-  const { dilemmas, unplaced } = state
+  const { dilemmas } = state
   const ids = team.members.map((m) => m.id)
   const names = ids.map(req).join(', ')
   const dId = `csapat:${team.id}`
@@ -66,7 +66,7 @@ function teamDilemma(env: PlanEnv, state: PlanState, team: ActiveTeam, candidate
   const why = warn
     ? `Együtt csak figyelmeztetéssel fér be (${where}): ${reasons.join('; ') || 'figyelmeztetés'}.`
     : 'Egyik napon sem fér el együtt: a közös briefing, az egymás utáni repülések és a közös debriefing nem fér a munkaidőbe, vagy valamelyik tag minden időpontban akadályba ütközik.'
-  for (const id of ids) unplaced.push({ requestId: id, reason: `A közös briefing csapat a héten nem fér be együtt. ${why}` })
+  for (const id of ids) markUnplaced(state, { requestId: id, reason: `A közös briefing csapat a héten nem fér be együtt. ${why}` })
   const each = (make: (id: string) => Decision): { decision: Decision; also: Decision[] } => ({ decision: make(ids[0]!), also: ids.slice(1).map(make) })
   const options: DilemmaOption[] = []
   if (warn) {

@@ -1,7 +1,7 @@
 import { MINUTE_MS } from '../../../time/zoned'
 import type { PlanEnv } from '../env'
 import { req } from '../helpers'
-import { commit, type PlanState } from '../state'
+import { commit, defer, holdAccepted, withdraw, type PlanState } from '../state'
 
 /**
  * 1. Oktatói döntések (TRV-06, TRV-12).
@@ -28,9 +28,9 @@ export function applyDecisions(env: PlanEnv, state: PlanState): void {
             ctx.release(request.id)
             acceptedLater.splice(later, 1)
           } else ctx.unplace(request.id)
-          placed.delete(request.id)
+          withdraw(state, request.id)
         }
-        deferred.add(request.id)
+        defer(state, request.id)
         return
       }
       case 'comment':
@@ -87,7 +87,7 @@ export function applyDecisions(env: PlanEnv, state: PlanState): void {
           // limitekbe (HJ-012).
           ctx.reserve({ request, times, standby: false }, { counted: true, ...(d.acceptedLimits ? { acceptedLimits: d.acceptedLimits } : {}) })
           acceptedLater.push({ index, decision: d, request })
-          placed.set(request.id, { evaluation: e, decidedBy: 'instructor', standby: false })
+          holdAccepted(state, e)
           if (ownRunUp) provisional.set(request.id, { index, accepted: true, runUp: true, budget: false })
           return
         }

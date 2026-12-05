@@ -19,11 +19,10 @@ export function assemble(env: PlanEnv, state: PlanState, proposals: Proposal[], 
     return { teamId: t.id, requestIds: units.flatMap((u) => u.requestIds), state: 'placed', start: toIso(layout.startMs), end: toIso(layout.endMs), units }
   })
 
-  unplaced.sort((a, b) => a.requestId.localeCompare(b.requestId))
   const result: PlanResult = {
     proposals,
     dilemmas: orderDilemmas(dilemmas),
-    unplaced,
+    unplaced: [...unplaced].sort((a, b) => a.requestId.localeCompare(b.requestId)),
     deferred: [...deferred].sort(),
     warnings,
     decisionIssues: issues,
