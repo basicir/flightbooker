@@ -866,7 +866,7 @@ növendéklista a kártya fölé kerül, így „bal oldalt” nincs semmi.
 **Javaslat:** helyfüggetlen szöveg: „Kattints egy növendékre a Növendékek listában, vagy vedd fel mindenkit egyszerre…”.
 **Döntés / állapot:** javítva (22aeccb, 2026-12-05). Az üres hét szövege: „Kattints egy növendékre a Növendékek listában…” (a „bal oldalt” helyett).
 
-### HJ-058 · S2 · felület/Tervezet (stabilitás elfogadás előtt) · megerősítve
+### HJ-058 · S2 · felület/Tervezet (stabilitás elfogadás előtt) · elvetve
 **Mi a hiba:** a terv elfogadása előtt egyetlen kézi mozgatás az egész hetet átrendezheti. A bejárásban Anna keddi
 repülését a → billentyűvel 15 perccel későbbre tettem. Erre az elmélet hétfő 08:00-ról kedd 11:00-ra ugrott, Ferenc és
 Dávid keddi repülése máshová került, a nyitott dilemmák száma 7-ről 8-ra nőtt, a figyelmeztetéseké 10-ről 8-ra csökkent,
@@ -886,7 +886,7 @@ pillanatképe), így csak az mozdul, aminek muszáj;
 (b) maradjon a szabad újratervezés, de a mozgatás után egy sáv mondja meg, mi mozdult még („A mozgatás miatt 3 másik tétel
 is új helyre került: … · Visszavonás”).
 Az (a) a javasolt, mert a hét közbeni figyelés ugyanígy viszonyít.
-**Döntés / állapot:** megerősítve; koncepciós döntésre vár.
+**Döntés / állapot:** elvetve (a felhasználó döntése, 2026-12-05): amíg a terv nincs elfogadva, a stabilitás nem számít; az el nem fogadott terv mozgását jelezni sem kell. A leírt viselkedés tehát helyes. Koncepció 9.7 („Állapotok”) kiegészítve.
 
 ### HJ-059 · S3 · felület/Dilemmák (kétféle időpont) · javítva
 **Mi a hiba:** ugyanaz a hely kétféle időponttal jelenik meg. A dilemma kérdése, a lehetőségek és a Döntések lista a
