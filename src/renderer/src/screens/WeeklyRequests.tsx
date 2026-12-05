@@ -260,7 +260,7 @@ export function WeeklyRequests() {
           {groupIds.length === 0 ? (
             <div className="req-empty">
               <strong>Még senki sincs a héten.</strong>
-              <span className="muted">Kattints bal oldalt egy növendékre, vagy vedd fel mindenkit egyszerre; mindenki a soron következő feladatával kap igényt.</span>
+              <span className="muted">Kattints egy növendékre a Növendékek listában, vagy vedd fel mindenkit egyszerre; mindenki a soron következő feladatával kap igényt.</span>
               {settings.students.length > 0 && (
                 <div>
                   <Button variant="primary" onClick={includeAll}>

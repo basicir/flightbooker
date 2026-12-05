@@ -75,7 +75,7 @@ function windowsFromRows(rows: readonly WindowRow[], weekStart: LocalDate, tz: s
 /** Rövid összefoglaló a gombra: „K 09:00–12:00 · Cs 14:00–18:00”. */
 function summaryOf(windows: readonly TimeWindow[], weekStart: LocalDate, tz: string): string {
   const parts = rowsFromWindows(windows, weekStart, tz).map((r) => {
-    const day = r.day === ANY_DAY ? 'Minden nap' : DAY_SHORT[localParts(Date.parse(`${r.day}T12:00:00Z`), 'UTC').weekday]
+    const day = r.day === ANY_DAY ? 'Bármely nap' : DAY_SHORT[localParts(Date.parse(`${r.day}T12:00:00Z`), 'UTC').weekday]
     return `${day} ${r.from}–${r.to}`
   })
   return parts.length <= 3 ? parts.join(' · ') : `${parts.slice(0, 2).join(' · ')} · +${parts.length - 2}`

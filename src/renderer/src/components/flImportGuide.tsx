@@ -144,7 +144,7 @@ export function FlImportGuide() {
       <h3>Használat</h3>
       <ol>
         <li>
-          A <strong>Rögzítési listán</strong> a tétel „FlightLoggerbe” gombja egy foglalást, a fejléc „Mind a FlightLoggerbe” gombja az összes még fel nem vittet másolja.
+          A <strong>Rögzítési lista</strong> fejlécében a „Mind a FlightLoggerbe” gomb az összes még fel nem vitt tételt másolja.
         </li>
         <li>
           A FlightLoggerben: <strong>Import</strong> → kattints a szövegmezőbe, és illeszd be (Cmd+V / Ctrl+V). A foglalások a listára kerülnek, és a naptárban halványan

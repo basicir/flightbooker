@@ -670,11 +670,11 @@ export const HELP: readonly HelpChapter[] = [
     sections: [
       {
         id: 'beallitasok',
-        title: 'A tíz fül áttekintése',
+        title: 'A tizenkét fül áttekintése',
         open: { screen: 'settings' },
         blocks: [
           p(
-            'Tíz fül, egy közös elv: a módosítás mentés után azonnal hat, a terv újraszámolódik. Ha a növendékek, a repülőtér vagy az adatforrás változik, az adatok is újratöltődnek.',
+            'Tizenkét fül, egy közös elv: a módosítás mentés után azonnal hat, a terv újraszámolódik. Ha a növendékek, a repülőtér vagy az adatforrás változik, az adatok is újratöltődnek.',
           ),
           table(
             ['Fül', 'Mire való?'],
@@ -688,6 +688,7 @@ export const HELP: readonly HelpChapter[] = [
             ['[Tervezés](#b-tervezes)', 'Dilemma-küszöb, alapidők, feladatválasztás módja'],
             ['[Súlyok](#b-sulyok)', 'A rangsorolási szempontok fontossága'],
             ['[Adatforrás](#b-adatforras)', 'API-kulcs, gyorsítótár, alaphelyzet'],
+            ['FlightLogger-import', 'Automatikus (import) vagy kézi rögzítés, a foglalások színe, a szkript telepítése – lásd [Rögzítési lista](#rogzites)'],
             ['[Frissítés](#b-frissites)', 'Verzió, automatikus frissítés, kézi ellenőrzés'],
           ),
           h('Mentés'),

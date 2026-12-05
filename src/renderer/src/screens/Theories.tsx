@@ -51,7 +51,7 @@ export function Theories() {
     <div className="page">
       <PageHeader
         title="Elméletek" week={<WeekTag />}
-        lead="Fix időpontot vagy időablakot adhatsz; ezek nélkül az elmélet rossz időre kerül, megfelelő teremmel. A „Tervezéshez” rész kell a tervhez; az „Egyéb” rész csak a FlightLogger-foglalásba kerül (típus, program, tárgy, komment)."
+        lead="Fix időpontot vagy időablakot adhatsz; ezek nélkül az elmélet a repülésre alkalmatlan órákra kerül, megfelelő teremmel. A „Tervezéshez” rész kell a tervhez; az „Egyéb” rész csak a FlightLogger-foglalásba kerül (típus, program, tárgy, komment)."
         actions={
           <>
             <Button onClick={add}>+ Elmélet</Button>

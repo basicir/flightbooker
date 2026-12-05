@@ -45,7 +45,7 @@ export function RouteEditor(props: {
   return (
     <div className="route-editor">
       <div className="briefing-source">
-        <span className="muted small">Feladat:</span>
+        <span className="muted small">Repülés típusa:</span>
         <Segmented
           ariaLabel="Helyi vagy útvonalas repülés"
           value={mode}

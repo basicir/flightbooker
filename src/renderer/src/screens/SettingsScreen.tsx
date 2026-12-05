@@ -261,7 +261,7 @@ export function SettingsScreen() {
             </div>
             <hr className="divider" />
             <div className="stack">
-              <h4>Alaphelyzetbe állítás (Reset)</h4>
+              <h4>Alaphelyzetbe állítás</h4>
               <p>
                 Törli a helyi beállítási fájlt, a mentett heti terveket és az adatok gyorsítótárát (az utoljára letöltött heti adatot, a haladást és a feladatlistát), majd elölről indítja az első beállítási folyamatot.
               </p>
