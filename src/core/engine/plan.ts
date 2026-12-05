@@ -1,29 +1,20 @@
 import type { Settings } from '../config/schema'
-import type {
-  BookingRequest,
-  Decision,
-  PlannedTeam,
-  PlanResult,
-  Slot,
-} from '../model/planning'
+import type { BookingRequest, Decision, PlanResult, Slot } from '../model/planning'
 import type { Snapshot } from '../model/snapshot'
-import { toIso } from '../time/zoned'
 import type { PlannedChange, RecordedEntry } from './bookingLink'
-import { type PlanOptions } from './context'
-import { teamUnits } from './teams'
+import type { PlanOptions } from './context'
 import { createPlanEnv } from './pipeline/env'
 import { createPlanState } from './pipeline/state'
+// A tervezési futás szakaszai, a futás sorrendjében (refaktor-terv 3.3).
 import { placeRecorded } from './pipeline/stages/recorded'
 import { applyDecisions, placeAcceptedLater } from './pipeline/stages/decisions'
 import { applyTeamDecisions } from './pipeline/stages/teamDecisions'
 import { resolveFixedConflicts } from './pipeline/stages/fixedTimes'
-import { buildProposals, finalPlacements, unfirmDecisions } from './pipeline/stages/proposals'
-import { applyStandbyDecisions, offerStandbys } from './pipeline/stages/standby'
 import { placeByTiers } from './pipeline/stages/tiers'
+import { applyStandbyDecisions, offerStandbys } from './pipeline/stages/standby'
+import { buildProposals, finalPlacements, unfirmDecisions } from './pipeline/stages/proposals'
 import { planWarnings } from './pipeline/stages/warnings'
-import {
-  orderDilemmas,
-} from './pipeline/helpers'
+import { assemble } from './pipeline/stages/assemble'
 
 /**
  * A foglalási motor (7. és 9. fejezet). Egyetlen determinisztikus, tiszta függvény:
@@ -89,9 +80,7 @@ type PlanRun = { readonly kind: 'done'; readonly result: PlanResult } | { readon
 function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // A futás környezete (FlightLogger-párosítás, kontextus, igények, csapatok) és menet közbeni állapota (3.1).
   const env = createPlanEnv(input, firm)
-  const { linked, byId, teamSetup } = env
   const state = createPlanState()
-  const { deferred, dilemmas, unplaced, issues, recordedInFlightLogger, teamLayouts } = state
 
   // 0. A FlightLoggerben már meglévő igények (H02, 9.6)
   placeRecorded(env, state)
@@ -125,31 +114,5 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // Általános figyelmeztetések (NOV-08, ERF-05, A6, A10, ERF-04, KBR-05)
   const warnings = planWarnings(env, proposals)
 
-  const teams: PlannedTeam[] = teamSetup.teams.map((t) => {
-    const layout = teamLayouts.get(t.id)
-    if (!layout) return { teamId: t.id, requestIds: [...t.recorded.map((r) => r.request.id), ...t.members.map((m) => m.id)], state: 'unplaced', units: [] }
-    const units = teamUnits(layout)
-    return { teamId: t.id, requestIds: units.flatMap((u) => u.requestIds), state: 'placed', start: toIso(layout.startMs), end: toIso(layout.endMs), units }
-  })
-
-  unplaced.sort((a, b) => a.requestId.localeCompare(b.requestId))
-  const result: PlanResult = {
-    proposals,
-    dilemmas: orderDilemmas(dilemmas),
-    unplaced,
-    deferred: [...deferred].sort(),
-    warnings,
-    decisionIssues: issues,
-    teams,
-    recordedInFlightLogger,
-    missingInFlightLogger: linked.missing.map((m) => m.requestId).filter((id) => byId.has(id)).sort(),
-    cancelledInFlightLogger: linked.cancelled.filter((id) => byId.has(id)),
-    supersededBookings: linked.superseded,
-    plannedMoves: linked.plannedMoves.filter((m) => byId.has(m.requestId)),
-    plannedCancels: linked.plannedCancels.filter((c) => byId.has(c.requestId)),
-    completedChanges: [...linked.completedChanges.filter((c) => byId.has(c.requestId)), ...completedMoves],
-    deferredStillBooked: linked.deferredStillBooked.filter((l) => byId.has(l.requestId)).map((l) => ({ requestId: l.requestId, bookingId: l.bookingId, slot: l.slot })),
-    leftInShared: linked.leftInShared.filter((l) => byId.has(l.requestId)).map((l) => ({ requestId: l.requestId, bookingId: l.bookingId, slot: l.slot })),
-  }
-  return { kind: 'done', result }
+  return { kind: 'done', result: assemble(env, state, proposals, warnings, completedMoves) }
 }
