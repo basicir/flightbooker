@@ -157,6 +157,14 @@ describe('5. javaslatok (finalPlacements, buildProposals)', () => {
     expect(by('th', true)).toMatchObject({ pairedRequestId: 'b', decidedBy: 'instructor', slot: { start: by('b').slot.start } })
     expect(proposals.flatMap((p) => p.warnings).filter((w) => w.kind === 'hardConstraintOverridden')).toEqual([])
   })
+
+  it.fails('HJ-071: a kézi döntésű repülést a saját standby elmélete nem teszi ütközővé', () => {
+    const run = setup({ requests: [flight('b', 'n2'), theory('th', ['n2'])], decisions: [assign('b', flightAt(THU)), standbyFor('b')] })
+    before(run, 'final')
+    const b = finalPlacements(run.env, run.state).find((p) => p.evaluation.request.id === 'b')!
+    // A standby a párosított repülés idejére esik (SZB-15), az ugyanazon növendék miatt nem ütközés (H06).
+    expect(b.evaluation.hardViolations).toEqual([])
+  })
 })
 
 describe('általános figyelmeztetések (planWarnings)', () => {

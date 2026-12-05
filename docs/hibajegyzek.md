@@ -1044,6 +1044,27 @@ helyet halványan jelöli (`tentative`), a rögzítési lista nem.
 FlightLoggerbe” előtt kérdezzen rá („2 tétel helye még dilemmától függ – kihagyjam?”). Döntés kell.
 **Döntés / állapot:** javítva (fd3eeba, 2026-12-05). A felhasználó döntése (2026-12-05): kimaradnak az importból. `awaitingDecision` (core/flImport): a nem standby dilemmák igényei, az ideiglenes (`dilemmaId`) helyűek és a csapatuk; az `openImportEntries` kihagyja őket, a régi foglalásukat nem írja át és nem mondja le. A Rögzítési listán „dilemmára vár” tételek, Dilemmák gombbal. Koncepció: új FLI-19. Ellenőrizve a böngészős előnézetben.
 
+### HJ-071 · S2 · motor/standby és kézi döntés (pipeline `finalEvaluation`, context `reevaluate`) · megerősítve
+**Mi a hiba:** ha az oktató egy repülést maga tesz a helyére (dilemma-válasz, kézi mozgatás a tervezeten vagy „döntse el a
+rendszer”), és mellé standby elméletet kér, a repülés javaslatán „Kézi felülbírálás: ütközik a tervezett foglalással
+(növendék)” figyelmeztetés jelenik meg. Az ütközést a repülés saját standby elmélete okozza, amely szándékosan a repülés
+idejére esik (SZB-15); valódi ütközés nincs.
+**Mikor jön elő:** nem a motor döntésével elhelyezett repülés, mellette párosított standby döntés. A motor által
+elhelyezett repülésnél csak akkor, ha a végleges ideje a motorpróba-igazítás miatt eltér a kiértékelttől (csak ilyenkor
+értékeli újra).
+**Bizonyíték:** `tests/core/engine/stages/results.test.ts` – `it.fails('HJ-071: …')` (a 3.5 szakasztesztjei közben került
+elő, 2026-12-05). A teljes motorral célzott futtatás: a `plan()` javaslatában a repülésen `hardConstraintOverridden`.
+**Gyökérok:** a végleges értékelés (`finalEvaluation`, `src/core/engine/pipeline/helpers.ts:314`) a
+`PlanningContext.reevaluate`-et hívja (`src/core/engine/context.ts:694`), amely csak az igény saját, nem standby
+elhelyezését veszi ki; a hozzá párosított standby elmélet a kontextusban marad, és a növendék ütközése kizáró feltétel. A
+standby saját értékelésénél a párosított repülés felmentést kap (H06, `tryStandby`: `ignoreRefs`), visszafelé nem.
+Mellékhatás: ha a döntés ideiglenesen, a saját motorpróbájával állt meg (HJ-008), az `unfirmDecisions` emiatt szükségtelen
+szigorú újrafutást kér.
+**Érintett követelmény:** SZB-15, H06, 9.5
+**Javaslat:** a motorban: a végleges újraértékelés a repüléshez párosított standby elméleteket hagyja figyelmen kívül (a
+H06 felmentés tükre). A javítás az `engineLegacy`-be is kell (3.0).
+**Döntés / állapot:** megerősítve; a javítás sorrendje a felhasználó döntése (javasolt fázis: 3+).
+
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
 A `bash .claude/skills/fb-szalak/kovetes.sh --csak-hianyos` szerint ezekre az MVP-követelményekre a kód (`src/`,
