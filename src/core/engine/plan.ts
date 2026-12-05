@@ -10,9 +10,9 @@ import type {
 } from '../model/planning'
 import { bookingStudentIds } from '../model/bookingStudents'
 import type { Snapshot } from '../model/snapshot'
-import { addDays, localToMs, MINUTE_MS, overlaps, toIso, toMs } from '../time/zoned'
+import { addDays, localToMs, MINUTE_MS, toIso, toMs } from '../time/zoned'
 import type { PlannedChange, RecordedEntry } from './bookingLink'
-import { hoursText, type Evaluation, type PlanOptions } from './context'
+import { hoursText, type PlanOptions } from './context'
 import { topFactors } from './scoring'
 import { teamUnits } from './teams'
 import { createPlanEnv } from './pipeline/env'
@@ -21,18 +21,15 @@ import { placeRecorded } from './pipeline/stages/recorded'
 import { applyDecisions, placeAcceptedLater } from './pipeline/stages/decisions'
 import { applyTeamDecisions } from './pipeline/stages/teamDecisions'
 import { resolveFixedConflicts } from './pipeline/stages/fixedTimes'
+import { applyStandbyDecisions, offerStandbys } from './pipeline/stages/standby'
 import { placeByTiers } from './pipeline/stages/tiers'
 import {
   assumptionsFor,
   dedupe,
   finalEvaluation,
-  label,
-  option,
   orderDilemmas,
-  req,
   SAME_PLACE_TOLERANCE_MS,
   samePlaceAs,
-  standbyTimes,
 } from './pipeline/helpers'
 
 /**
@@ -101,8 +98,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   const env = createPlanEnv(input, firm)
   const { linked, ctx, requests, byId, teamSetup, teamsById, teamOf } = env
   const state = createPlanState()
-  const { placed, deferred, comments, avoided, noStandby, dilemmas, unplaced } = state
-  const { issues, recordedInFlightLogger, recordedIds, teamLayouts, provisional, standbyDecisions, standbys } = state
+  const { placed, deferred, comments, dilemmas, unplaced, issues, recordedInFlightLogger, teamLayouts, provisional, standbys } = state
 
   // 0. A FlightLoggerben már meglévő igények (H02, 9.6)
   placeRecorded(env, state)
@@ -122,102 +118,9 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // 3b. A vállalt figyelmeztetéses döntések (LIM-02, 8.4)
   placeAcceptedLater(env, state)
 
-  // ---------- 4. Standby elmélet bizonytalan napra (SZB-15, súlyozási dok. E16) ----------
-  // A standby elmélet a saját idejével a párosított repülés kezdetéhez kerül, és mellette az
-  // elméletnek a saját helye is megmarad (Q4): jó időben ott tartják meg. Ütközésből csak a
-  // párosított repülés (oktató, növendék) kap felmentést (H06).
-  const tryStandby = (theory: BookingRequest, flightId: string, preferredRoom: string | undefined): Evaluation | undefined => {
-    const flightTimes = ctx.timesOf(flightId)
-    if (!flightTimes) return undefined
-    const rooms = ctx.resourcesFor(theory).map((r) => r.classroomId!)
-    const ordered = preferredRoom && rooms.includes(preferredRoom) ? [preferredRoom, ...rooms.filter((r) => r !== preferredRoom)] : rooms
-    const ignoreRefs = new Set([flightId, theory.id])
-    for (const room of ordered) {
-      const times = standbyTimes(theory, flightTimes, room)
-      if ((avoided.get(theory.id) ?? []).some((a) => a.startMs === times.startMs && a.classroomId === room)) continue
-      const ev = ctx.evaluate(theory, times, 'standby', { ignoreRefs })
-      if (ev && ev.hardViolations.length === 0 && !ev.needsApproval) return ev
-    }
-    return undefined
-  }
-  const pairedFlightOf = (d: Extract<Decision, { kind: 'standby' }>, theory: BookingRequest): string | undefined => {
-    if (d.pairedRequestId) return placed.has(d.pairedRequestId) ? d.pairedRequestId : undefined
-    // Régi döntés párosítás nélkül: a döntés idejére eső repülés a növendékek közül.
-    const t = ctx.timesOfSlot(d.slot)
-    for (const [id, p] of placed) {
-      const times = ctx.timesOf(id)
-      if (!times || p.standby || p.evaluation.request.kind !== 'flight') continue
-      if (theory.studentIds.includes(p.evaluation.request.studentIds[0]!) && overlaps(times.startMs, times.endMs, t.startMs, t.endMs)) return id
-    }
-    return undefined
-  }
-  for (const { index, decision, request } of standbyDecisions) {
-    const pairedId = pairedFlightOf(decision, request)
-    const ev = pairedId ? tryStandby(request, pairedId, decision.slot.classroomId) : undefined
-    if (!pairedId || !ev) {
-      issues.push({
-        decisionIndex: index,
-        message: pairedId
-          ? `${req(request.id)}: a standby elmélet a repülés új idejében nem fér el (terem vagy résztvevő foglalt). A döntés megdőlt.`
-          : `${req(request.id)}: a standby mellé párosított repülés már nincs a terven. A döntés megdőlt.`,
-      })
-      continue
-    }
-    ctx.place({ request, times: ev.times, standby: true, pairedRequestId: pairedId })
-    standbys.push({ evaluation: ev, decidedBy: decision.auto ? 'autoResolved' : 'instructor', pairedRequestId: pairedId, ...(decision.comment ? { comment: decision.comment } : {}) })
-  }
-
-  const standbyDecided = new Set(standbyDecisions.map((d) => d.request.id))
-  // Elméletenként legfeljebb egy standby-ajánlás: a legkorábbi bizonytalan repüléshez.
-  const standbyOffered = new Set<string>()
-  const byStart = [...placed].map(([id, p]) => ({ id, p, times: ctx.timesOf(id) ?? p.evaluation.times }))
-  byStart.sort((a, b) => a.times.startMs - b.times.startMs || a.id.localeCompare(b.id))
-  for (const { id, p, times } of byStart) {
-    const e = p.evaluation
-    if (p.standby || p.recorded || e.request.kind !== 'flight' || e.leadDays < 3 || e.weatherRaw < 0.3 || e.weatherRaw > 0.7) continue
-    const studentId = e.request.studentIds[0]!
-    const theory = requests.find(
-      (r) =>
-        r.kind === 'theory' &&
-        r.timing?.kind !== 'fixed' &&
-        r.studentIds.includes(studentId) &&
-        !deferred.has(r.id) &&
-        !recordedIds.has(r.id) &&
-        !standbyDecided.has(r.id) &&
-        !standbyOffered.has(r.id) &&
-        !noStandby.has(r.id),
-    )
-    if (!theory) continue
-    const ev = tryStandby(theory, id, undefined)
-    if (!ev) continue
-    const slot = ctx.slotOf(ev.times, theory)
-    standbyOffered.add(theory.id)
-    const dId = `standby:${id}:${theory.id}`
-    // Előrejelzés nélküli napon nem „bizonytalan” az idő, csak még nem ismert (A7).
-    const why = e.weatherKnown ? `bizonytalan időjárású napra esik (${label(env, times.flightStartMs)})` : `olyan napra esik, amelyre még nincs előrejelzés (${label(env, times.flightStartMs)})`
-    dilemmas.push({
-      id: dId,
-      type: 'standby',
-      requestIds: [id, theory.id],
-      question: 'Kerüljön mellé standby elmélet?',
-      summary: `${req(id)} ${why}. A repülés marad az elsődleges, mellé ${req(theory.id)} ajánlható standbyként; az elmélet saját helye is megmarad.`,
-      recommendedOptionId: e.weatherKnown ? `${dId}:igen` : `${dId}:nem`,
-      options: [
-        option(`${dId}:igen`, 'Standby elmélet a repülés idejére', ['Rossz idő esetén sem vész el az óra.'], ['A terem foglalt marad akkor is, ha repülnek.'], 'Az elmélet standbyként, kommenttel kerül a tervezetbe, és a repüléssel együtt mozog; a saját helye is megmarad.', {
-          kind: 'standby',
-          requestId: theory.id,
-          slot,
-          pairedRequestId: id,
-          comment: 'STANDBY – rossz idő esetén elmélet',
-        }),
-        option(`${dId}:nem`, 'Nem kell standby ehhez az elmélethez', ['A terem szabad marad.'], ['Rossz időnél az óra elmarad.'], 'Az elmélet a saját helyén marad; a héten nem ajánlok mellé standbyt.', {
-          kind: 'noStandby',
-          requestId: theory.id,
-        }),
-      ],
-      impact: 50,
-    })
-  }
+  // 4. Standby elmélet bizonytalan napra (SZB-15, E16): előbb a döntések, aztán az ajánlások
+  applyStandbyDecisions(env, state)
+  offerStandbys(env, state)
 
   // ---------- 5. Javaslatok ----------
   // A motorpróba-igazítás közben folyamatos (a kontextus minden változásnál újraszámolja);
