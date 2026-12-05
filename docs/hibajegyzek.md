@@ -1104,7 +1104,7 @@ körrel újra sorra kerül. A régi (jelölés nélküli) standby döntés dönt
 többi az átírt tesztek és a worlds döntési útjainak új hívása). A koncepció (KIT-06, FLI-19, 9.3, 9.4, 7.4, SZB-15)
 frissítve.
 
-### HJ-073 · S4 · felület/Rögzítési lista (renderelés közbeni óra) · megerősítve (levezetés)
+### HJ-073 · S4 · felület/Rögzítési lista (renderelés közbeni óra) · javítva
 **Mi a hiba:** a „Mind a FlightLoggerbe” gomb felirata és címe (ADT-08: 15 percnél régebbi adatnál „Frissítés, utána
 import”) renderelés közben, `Date.now()`-val dönti el, hogy az adat elavult-e. A lista csak akkor rajzolódik újra, ha az
 alkalmazás állapota változik (legalább ötpercenként, a tervezés pillanatával), így a 15 perc elteltével legfeljebb kb. 5
@@ -1118,7 +1118,14 @@ látta; a kód nem változott. A lint a sorra kivétellel (`eslint-disable-next-
 **Javaslat:** a képernyő a `useNow(60_000)` órájával számoljon (percenként újrarajzol, renderelés közben nem hív órát), és a
 kivétel törlődjön. Viselkedés-változás (felület), külön commit; a felületi háló pillanatképei nem változhatnak, mert a
 tesztek ideje rögzített.
-**Döntés / állapot:** megerősítve; a javítás sorrendjéről a felhasználó dönt.
+**Pontosítás (javításkor):** a késés valójában legfeljebb kb. 1 perc volt, nem 5: az App percenkénti órája (az „Adatok: …”
+kijelzés) minden percben az egész felületet, így a listát is újrarajzolta (a React Compiler a buildben nincs bekapcsolva,
+semmi nem memoizál). A hiba tehát a renderelés közbeni óra és a szülő órájától való rejtett függés volt; egy memoizált
+vagy máshová költöztetett lista ténylegesen késett volna.
+**Döntés / állapot:** javítva (6b4ae09, 2026-12-06; a felhasználó döntése: a 6.5 végén). A képernyő saját `useNow()` órával
+(percenként) számolja a feliratot, a kattintás a pillanatnyi idővel ellenőriz (modulszintű `ageSinceNow`, mert a React
+Compiler a másik helyi függvényt is hívó kezelőben az órát renderelésnek venné); az `eslint-disable` törölve. Teszt:
+`tests/ui/rogzitesAdatkor.test.tsx` (14,5 percnél friss, 16,5 percnél „Frissítés, utána import”; egy ötperces órával piros).
 
 ### HJ-074 · S2 · adatfrissítés (saját repülések hibája, main/data/refresh) · javítva
 **Mi a hiba:** ha a frissítésben a saját repülések letöltése hibát ad, a hibalistában megjelenik egy „Repülések: …” sor,
