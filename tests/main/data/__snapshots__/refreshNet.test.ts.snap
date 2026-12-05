@@ -464,6 +464,468 @@ gyorsítótár:
 "
 `;
 
+exports[`a frissítés hálója (refaktor-terv 6.0) > gyorsítótárral: 3 napos gyorsítótár (az előzmények még frissek, 7 napig; a névjegyzék már nem) 1`] = `
+"
+=== 1. frissítés (2026-11-07T12:00:00.000Z) ===
+csomag: live, letöltve 2026-11-07T12:00:00.000Z
+  pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-07T12:00:00.000Z
+  gépek: 3 #13701b35827e0722 (a1, a2, s1)
+  termek: 1 #bc56b594c5cc4e2d
+  foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
+  ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
+  utolsó repülés: 1 #8643b4b75643eb4a
+  oktatói repülések: 1 #696b8689c5648b9e
+  növendéki repülések: 1 #0a14ff4b9d2a44c8
+  időjárás: 168 #f3773e01b66b7950
+  időjárás forrása: 3 #d880540224f17144
+  napfény: 1 #32c9fcaece028dd5
+  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
+  termek nevei: 1 #641a9d2d98b0887e
+  feladatok: 1 #c029d3e4530e2f48
+  osztályok: 1 #7a2ac78e0eeb4996
+  haladás: 1 #f3a1ef35584d6888 (u-novendek-1)
+  feladatsorok: 0 #4f53cda18c2baa0c
+  feladatsor-hibák: 0 #4f53cda18c2baa0c
+  elkönyvelések: 1 #5c69d44beaf21caa
+  teljes csomag #a6896cb0ad3a98f2
+hibák: nincs
+előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
+kérések (16):
+  Aircraft {"after":null,"first":25}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-10-18T23:00:00.000Z","overlap":true,"to":"2026-11-14T23:00:00.000Z"}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-11-14T23:00:00.000Z","overlap":true,"to":"2026-11-23T23:00:00.000Z"}
+  Classes {"after":null,"first":100}
+  Classrooms {"after":null,"first":100}
+  Flights {"after":null,"all":false,"first":100,"from":"2025-11-06T12:00:00.000Z","to":"2026-11-07T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2024-11-07T12:00:00.000Z","to":"2025-05-10T00:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-05-09T00:00:00.000Z","to":"2025-11-08T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-11-07T12:00:00.000Z","to":"2026-05-10T00:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2026-05-09T00:00:00.000Z","to":"2026-11-07T12:00:00.000Z"}
+  Trainings {"after":null,"all":true,"first":100,"userIds":["u-novendek-1"]}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-1","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-oktato-szint","to":"2026-11-22T23:00:00.000Z"}
+  UsersByRole {"after":null,"first":100,"roles":["FLIGHT_INSTRUCTOR"]}
+  UsersByRole {"after":null,"first":100,"roles":["STUDENT"]}
+  Viewer {}
+gyorsítótár:
+  katalógus: 1 mentés, 1 feladat, 2026-11-07T12:00:00.000Z #3d31e91ad9a170d2
+  előzmények: 1 mentés, haladás 1 (u-novendek-1; teljes 2026-11-07T12:00:00.000Z), repülések 1 (teljes 2026-11-07T12:00:00.000Z), korábbi foglalások 4 (2026-10-18T23:00:00.000Z – 2026-11-14T23:00:00.000Z; u-novendek-1, u-oktato-szint), #41bed67cba5d4ca5
+  névjegyzék: 2 növendék, 2 oktató, 2026-11-07T12:00:00.000Z #26d6b33077b7210d
+=== 2. frissítés (2026-11-10T12:00:00.000Z) ===
+csomag: live, letöltve 2026-11-10T12:00:00.000Z
+  pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-10T12:00:00.000Z
+  gépek: 3 #13701b35827e0722 (a1, a2, s1)
+  termek: 1 #bc56b594c5cc4e2d
+  foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
+  ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
+  utolsó repülés: 1 #8643b4b75643eb4a
+  oktatói repülések: 1 #696b8689c5648b9e
+  növendéki repülések: 1 #0a14ff4b9d2a44c8
+  időjárás: 168 #f3773e01b66b7950
+  időjárás forrása: 3 #d880540224f17144
+  napfény: 1 #32c9fcaece028dd5
+  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
+  termek nevei: 1 #641a9d2d98b0887e
+  feladatok: 1 #c029d3e4530e2f48
+  osztályok: 1 #7a2ac78e0eeb4996
+  haladás: 1 #f3a1ef35584d6888 (u-novendek-1)
+  feladatsorok: 0 #4f53cda18c2baa0c
+  feladatsor-hibák: 0 #4f53cda18c2baa0c
+  elkönyvelések: 1 #5c69d44beaf21caa
+  teljes csomag #9581ba41d6224bae
+hibák: nincs
+előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
+kérések (13):
+  Aircraft {"after":null,"first":25}
+  Bookings {"after":null,"all":true,"changedAfter":"2026-11-07T11:00:00.000Z","first":100,"from":"2026-10-18T23:00:00.000Z","overlap":true,"to":"2026-11-14T23:00:00.000Z"}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-11-14T23:00:00.000Z","overlap":true,"to":"2026-11-23T23:00:00.000Z"}
+  Classes {"after":null,"first":100}
+  Classrooms {"after":null,"first":100}
+  Flights {"after":null,"all":false,"changedAfter":"2026-11-07T11:00:00.000Z","first":100,"from":"2025-11-09T12:00:00.000Z","to":"2026-11-10T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"changedAfter":"2026-11-07T11:00:00.000Z","first":100}
+  Trainings {"after":null,"all":true,"changedAfter":"2026-11-07T11:00:00.000Z","first":100,"userIds":["u-novendek-1"]}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-1","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-oktato-szint","to":"2026-11-22T23:00:00.000Z"}
+  UsersByRole {"after":null,"first":100,"roles":["FLIGHT_INSTRUCTOR"]}
+  UsersByRole {"after":null,"first":100,"roles":["STUDENT"]}
+  Viewer {}
+gyorsítótár:
+  katalógus: 2 mentés, 1 feladat, 2026-11-10T12:00:00.000Z #b32fd2d54e8c3400
+  előzmények: 2 mentés, haladás 1 (u-novendek-1; teljes 2026-11-07T12:00:00.000Z), repülések 1 (teljes 2026-11-07T12:00:00.000Z), korábbi foglalások 4 (2026-10-18T23:00:00.000Z – 2026-11-14T23:00:00.000Z; u-novendek-1, u-oktato-szint), #ad9c532c7b4b8938
+  névjegyzék: 2 növendék, 2 oktató, 2026-11-10T12:00:00.000Z #2ca0cb5140dee403
+"
+`;
+
+exports[`a frissítés hálója (refaktor-terv 6.0) > gyorsítótárral: 3 órás gyorsítótár (a névjegyzék még friss, 12 óráig) 1`] = `
+"
+=== 1. frissítés (2026-11-10T09:00:00.000Z) ===
+csomag: live, letöltve 2026-11-10T09:00:00.000Z
+  pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-10T09:00:00.000Z
+  gépek: 3 #13701b35827e0722 (a1, a2, s1)
+  termek: 1 #bc56b594c5cc4e2d
+  foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
+  ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
+  utolsó repülés: 1 #8643b4b75643eb4a
+  oktatói repülések: 1 #696b8689c5648b9e
+  növendéki repülések: 1 #0a14ff4b9d2a44c8
+  időjárás: 168 #f3773e01b66b7950
+  időjárás forrása: 3 #d880540224f17144
+  napfény: 1 #32c9fcaece028dd5
+  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
+  termek nevei: 1 #641a9d2d98b0887e
+  feladatok: 1 #c029d3e4530e2f48
+  osztályok: 1 #7a2ac78e0eeb4996
+  haladás: 1 #f3a1ef35584d6888 (u-novendek-1)
+  feladatsorok: 0 #4f53cda18c2baa0c
+  feladatsor-hibák: 0 #4f53cda18c2baa0c
+  elkönyvelések: 1 #5c69d44beaf21caa
+  teljes csomag #5bd557401ae674aa
+hibák: nincs
+előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
+kérések (16):
+  Aircraft {"after":null,"first":25}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-10-18T23:00:00.000Z","overlap":true,"to":"2026-11-14T23:00:00.000Z"}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-11-14T23:00:00.000Z","overlap":true,"to":"2026-11-23T23:00:00.000Z"}
+  Classes {"after":null,"first":100}
+  Classrooms {"after":null,"first":100}
+  Flights {"after":null,"all":false,"first":100,"from":"2025-11-09T09:00:00.000Z","to":"2026-11-10T09:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2024-11-10T09:00:00.000Z","to":"2025-05-12T21:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-05-11T21:00:00.000Z","to":"2025-11-11T09:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-11-10T09:00:00.000Z","to":"2026-05-12T21:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2026-05-11T21:00:00.000Z","to":"2026-11-10T09:00:00.000Z"}
+  Trainings {"after":null,"all":true,"first":100,"userIds":["u-novendek-1"]}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-1","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-oktato-szint","to":"2026-11-22T23:00:00.000Z"}
+  UsersByRole {"after":null,"first":100,"roles":["FLIGHT_INSTRUCTOR"]}
+  UsersByRole {"after":null,"first":100,"roles":["STUDENT"]}
+  Viewer {}
+gyorsítótár:
+  katalógus: 1 mentés, 1 feladat, 2026-11-10T09:00:00.000Z #6364b41b6476ee89
+  előzmények: 1 mentés, haladás 1 (u-novendek-1; teljes 2026-11-10T09:00:00.000Z), repülések 1 (teljes 2026-11-10T09:00:00.000Z), korábbi foglalások 4 (2026-10-18T23:00:00.000Z – 2026-11-14T23:00:00.000Z; u-novendek-1, u-oktato-szint), #10d02412e6d70b07
+  névjegyzék: 2 növendék, 2 oktató, 2026-11-10T09:00:00.000Z #6abcf62976fa75ff
+=== 2. frissítés (2026-11-10T12:00:00.000Z) ===
+csomag: live, letöltve 2026-11-10T12:00:00.000Z
+  pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-10T12:00:00.000Z
+  gépek: 3 #13701b35827e0722 (a1, a2, s1)
+  termek: 1 #bc56b594c5cc4e2d
+  foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
+  ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
+  utolsó repülés: 1 #8643b4b75643eb4a
+  oktatói repülések: 1 #696b8689c5648b9e
+  növendéki repülések: 1 #0a14ff4b9d2a44c8
+  időjárás: 168 #f3773e01b66b7950
+  időjárás forrása: 3 #d880540224f17144
+  napfény: 1 #32c9fcaece028dd5
+  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
+  termek nevei: 1 #641a9d2d98b0887e
+  feladatok: 1 #c029d3e4530e2f48
+  osztályok: 1 #7a2ac78e0eeb4996
+  haladás: 1 #f3a1ef35584d6888 (u-novendek-1)
+  feladatsorok: 0 #4f53cda18c2baa0c
+  feladatsor-hibák: 0 #4f53cda18c2baa0c
+  elkönyvelések: 1 #5c69d44beaf21caa
+  teljes csomag #9581ba41d6224bae
+hibák: nincs
+előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
+kérések (13):
+  Aircraft {"after":null,"first":25}
+  Bookings {"after":null,"all":true,"changedAfter":"2026-11-10T08:00:00.000Z","first":100,"from":"2026-10-18T23:00:00.000Z","overlap":true,"to":"2026-11-14T23:00:00.000Z"}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-11-14T23:00:00.000Z","overlap":true,"to":"2026-11-23T23:00:00.000Z"}
+  Classes {"after":null,"first":100}
+  Classrooms {"after":null,"first":100}
+  Flights {"after":null,"all":false,"changedAfter":"2026-11-10T08:00:00.000Z","first":100,"from":"2025-11-09T12:00:00.000Z","to":"2026-11-10T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"changedAfter":"2026-11-10T08:00:00.000Z","first":100}
+  Trainings {"after":null,"all":true,"changedAfter":"2026-11-10T08:00:00.000Z","first":100,"userIds":["u-novendek-1"]}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-1","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-oktato-szint","to":"2026-11-22T23:00:00.000Z"}
+  UsersByRole {"after":null,"changedAfter":"2026-11-10T08:00:00.000Z","first":100,"roles":["FLIGHT_INSTRUCTOR"]}
+  UsersByRole {"after":null,"changedAfter":"2026-11-10T08:00:00.000Z","first":100,"roles":["STUDENT"]}
+  Viewer {}
+gyorsítótár:
+  katalógus: 2 mentés, 1 feladat, 2026-11-10T12:00:00.000Z #b32fd2d54e8c3400
+  előzmények: 2 mentés, haladás 1 (u-novendek-1; teljes 2026-11-10T09:00:00.000Z), repülések 1 (teljes 2026-11-10T09:00:00.000Z), korábbi foglalások 4 (2026-10-18T23:00:00.000Z – 2026-11-14T23:00:00.000Z; u-novendek-1, u-oktato-szint), #577190151230dfb5
+  névjegyzék: 2 növendék, 2 oktató, 2026-11-10T12:00:00.000Z #2ca0cb5140dee403
+"
+`;
+
+exports[`a frissítés hálója (refaktor-terv 6.0) > gyorsítótárral: 10 napos gyorsítótár (a feladatlista még friss, 30 napig; az előzmények már nem) 1`] = `
+"
+=== 1. frissítés (2026-10-31T12:00:00.000Z) ===
+csomag: live, letöltve 2026-10-31T12:00:00.000Z
+  pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-10-31T12:00:00.000Z
+  gépek: 3 #13701b35827e0722 (a1, a2, s1)
+  termek: 1 #bc56b594c5cc4e2d
+  foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
+  ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
+  utolsó repülés: 1 #8643b4b75643eb4a
+  oktatói repülések: 0 #4f53cda18c2baa0c
+  növendéki repülések: 1 #0a14ff4b9d2a44c8
+  időjárás: 168 #f3773e01b66b7950
+  időjárás forrása: 3 #d880540224f17144
+  napfény: 1 #32c9fcaece028dd5
+  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
+  termek nevei: 1 #641a9d2d98b0887e
+  feladatok: 1 #c029d3e4530e2f48
+  osztályok: 1 #7a2ac78e0eeb4996
+  haladás: 1 #f3a1ef35584d6888 (u-novendek-1)
+  feladatsorok: 0 #4f53cda18c2baa0c
+  feladatsor-hibák: 0 #4f53cda18c2baa0c
+  elkönyvelések: 1 #5c69d44beaf21caa
+  teljes csomag #9622eadb0afcfbb3
+hibák: nincs
+előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
+kérések (16):
+  Aircraft {"after":null,"first":25}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-10-18T23:00:00.000Z","overlap":true,"to":"2026-11-14T23:00:00.000Z"}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-11-14T23:00:00.000Z","overlap":true,"to":"2026-11-23T23:00:00.000Z"}
+  Classes {"after":null,"first":100}
+  Classrooms {"after":null,"first":100}
+  Flights {"after":null,"all":false,"first":100,"from":"2025-10-30T12:00:00.000Z","to":"2026-10-31T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2024-10-31T12:00:00.000Z","to":"2025-05-03T00:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-05-02T00:00:00.000Z","to":"2025-11-01T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-10-31T12:00:00.000Z","to":"2026-05-03T00:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2026-05-02T00:00:00.000Z","to":"2026-10-31T12:00:00.000Z"}
+  Trainings {"after":null,"all":true,"first":100,"userIds":["u-novendek-1"]}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-1","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-oktato-szint","to":"2026-11-22T23:00:00.000Z"}
+  UsersByRole {"after":null,"first":100,"roles":["FLIGHT_INSTRUCTOR"]}
+  UsersByRole {"after":null,"first":100,"roles":["STUDENT"]}
+  Viewer {}
+gyorsítótár:
+  katalógus: 1 mentés, 0 feladat, 2026-10-31T12:00:00.000Z #a3ea8650bd37f7c4
+  előzmények: 1 mentés, haladás 1 (u-novendek-1; teljes 2026-10-31T12:00:00.000Z), repülések 0 (teljes 2026-10-31T12:00:00.000Z), korábbi foglalások 4 (2026-10-18T23:00:00.000Z – 2026-11-14T23:00:00.000Z; u-novendek-1, u-oktato-szint), #e77570344cafbb91
+  névjegyzék: 2 növendék, 2 oktató, 2026-10-31T12:00:00.000Z #a438802742a776ea
+=== 2. frissítés (2026-11-10T12:00:00.000Z) ===
+csomag: live, letöltve 2026-11-10T12:00:00.000Z
+  pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-10T12:00:00.000Z
+  gépek: 3 #13701b35827e0722 (a1, a2, s1)
+  termek: 1 #bc56b594c5cc4e2d
+  foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
+  ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
+  utolsó repülés: 1 #8643b4b75643eb4a
+  oktatói repülések: 1 #696b8689c5648b9e
+  növendéki repülések: 1 #0a14ff4b9d2a44c8
+  időjárás: 168 #f3773e01b66b7950
+  időjárás forrása: 3 #d880540224f17144
+  napfény: 1 #32c9fcaece028dd5
+  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
+  termek nevei: 1 #641a9d2d98b0887e
+  feladatok: 1 #c029d3e4530e2f48
+  osztályok: 1 #7a2ac78e0eeb4996
+  haladás: 1 #f3a1ef35584d6888 (u-novendek-1)
+  feladatsorok: 0 #4f53cda18c2baa0c
+  feladatsor-hibák: 0 #4f53cda18c2baa0c
+  elkönyvelések: 1 #5c69d44beaf21caa
+  teljes csomag #9581ba41d6224bae
+hibák: nincs
+előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
+kérések (13):
+  Aircraft {"after":null,"first":25}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-10-18T23:00:00.000Z","overlap":true,"to":"2026-11-14T23:00:00.000Z"}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-11-14T23:00:00.000Z","overlap":true,"to":"2026-11-23T23:00:00.000Z"}
+  Classes {"after":null,"first":100}
+  Classrooms {"after":null,"first":100}
+  Flights {"after":null,"all":false,"first":100,"from":"2025-11-09T12:00:00.000Z","to":"2026-11-10T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"changedAfter":"2026-10-31T11:00:00.000Z","first":100}
+  Trainings {"after":null,"all":true,"first":100,"userIds":["u-novendek-1"]}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-1","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-oktato-szint","to":"2026-11-22T23:00:00.000Z"}
+  UsersByRole {"after":null,"first":100,"roles":["FLIGHT_INSTRUCTOR"]}
+  UsersByRole {"after":null,"first":100,"roles":["STUDENT"]}
+  Viewer {}
+gyorsítótár:
+  katalógus: 2 mentés, 0 feladat, 2026-11-10T12:00:00.000Z #df9a57ff9cb6b2a1
+  előzmények: 2 mentés, haladás 1 (u-novendek-1; teljes 2026-11-10T12:00:00.000Z), repülések 1 (teljes 2026-11-10T12:00:00.000Z), korábbi foglalások 4 (2026-10-18T23:00:00.000Z – 2026-11-14T23:00:00.000Z; u-novendek-1, u-oktato-szint), #1a9fde4e33fa0671
+  névjegyzék: 2 növendék, 2 oktató, 2026-11-10T12:00:00.000Z #2ca0cb5140dee403
+"
+`;
+
+exports[`a frissítés hálója (refaktor-terv 6.0) > gyorsítótárral: a haladás két növendéké, a második frissítésnél csak egy van hozzárendelve 1`] = `
+"
+=== 1. frissítés (2026-11-10T12:00:00.000Z) ===
+csomag: live, letöltve 2026-11-10T12:00:00.000Z
+  pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-10T12:00:00.000Z
+  gépek: 3 #13701b35827e0722 (a1, a2, s1)
+  termek: 1 #bc56b594c5cc4e2d
+  foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
+  ráérések: 3 #2f908c9284c8958a (u-oktato-szint, u-novendek-1, u-novendek-2)
+  utolsó repülés: 2 #ebeacd9ad0b0317f
+  oktatói repülések: 1 #696b8689c5648b9e
+  növendéki repülések: 2 #8df5491f3b5f2010
+  időjárás: 168 #f3773e01b66b7950
+  időjárás forrása: 3 #d880540224f17144
+  napfény: 1 #32c9fcaece028dd5
+  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
+  termek nevei: 1 #641a9d2d98b0887e
+  feladatok: 2 #0979086a06c2d646
+  osztályok: 1 #7a2ac78e0eeb4996
+  haladás: 2 #87c6489052fd79e9 (u-novendek-1, u-novendek-2)
+  feladatsorok: 0 #4f53cda18c2baa0c
+  feladatsor-hibák: 0 #4f53cda18c2baa0c
+  elkönyvelések: 2 #1ec9a39dcda4efeb
+  teljes csomag #5e74fd9057ff0ad2
+hibák: nincs
+előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 14/14
+kérések (17):
+  Aircraft {"after":null,"first":25}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-10-18T23:00:00.000Z","overlap":true,"to":"2026-11-14T23:00:00.000Z"}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-11-14T23:00:00.000Z","overlap":true,"to":"2026-11-23T23:00:00.000Z"}
+  Classes {"after":null,"first":100}
+  Classrooms {"after":null,"first":100}
+  Flights {"after":null,"all":false,"first":100,"from":"2025-11-09T12:00:00.000Z","to":"2026-11-10T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2024-11-10T12:00:00.000Z","to":"2025-05-13T00:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-05-12T00:00:00.000Z","to":"2025-11-11T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-11-10T12:00:00.000Z","to":"2026-05-13T00:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2026-05-12T00:00:00.000Z","to":"2026-11-10T12:00:00.000Z"}
+  Trainings {"after":null,"all":true,"first":100,"userIds":["u-novendek-1","u-novendek-2"]}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-1","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-2","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-oktato-szint","to":"2026-11-22T23:00:00.000Z"}
+  UsersByRole {"after":null,"first":100,"roles":["FLIGHT_INSTRUCTOR"]}
+  UsersByRole {"after":null,"first":100,"roles":["STUDENT"]}
+  Viewer {}
+gyorsítótár:
+  katalógus: 1 mentés, 1 feladat, 2026-11-10T12:00:00.000Z #b32fd2d54e8c3400
+  előzmények: 1 mentés, haladás 2 (u-novendek-1, u-novendek-2; teljes 2026-11-10T12:00:00.000Z), repülések 1 (teljes 2026-11-10T12:00:00.000Z), korábbi foglalások 4 (2026-10-18T23:00:00.000Z – 2026-11-14T23:00:00.000Z; u-novendek-1, u-novendek-2, u-oktato-szint), #08a8bd0069944107
+  névjegyzék: 2 növendék, 2 oktató, 2026-11-10T12:00:00.000Z #2ca0cb5140dee403
+=== 2. frissítés (2026-11-10T12:01:00.000Z) ===
+csomag: live, letöltve 2026-11-10T12:01:00.000Z
+  pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-10T12:01:00.000Z
+  gépek: 3 #13701b35827e0722 (a1, a2, s1)
+  termek: 1 #bc56b594c5cc4e2d
+  foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
+  ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
+  utolsó repülés: 1 #8643b4b75643eb4a
+  oktatói repülések: 1 #696b8689c5648b9e
+  növendéki repülések: 1 #0a14ff4b9d2a44c8
+  időjárás: 168 #f3773e01b66b7950
+  időjárás forrása: 3 #d880540224f17144
+  napfény: 1 #32c9fcaece028dd5
+  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
+  termek nevei: 1 #641a9d2d98b0887e
+  feladatok: 1 #c029d3e4530e2f48
+  osztályok: 1 #7a2ac78e0eeb4996
+  haladás: 1 #f3a1ef35584d6888 (u-novendek-1)
+  feladatsorok: 0 #4f53cda18c2baa0c
+  feladatsor-hibák: 0 #4f53cda18c2baa0c
+  elkönyvelések: 1 #5c69d44beaf21caa
+  teljes csomag #e4b82a2551274f4f
+hibák: nincs
+előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
+kérések (13):
+  Aircraft {"after":null,"first":25}
+  Bookings {"after":null,"all":true,"changedAfter":"2026-11-10T11:00:00.000Z","first":100,"from":"2026-10-18T23:00:00.000Z","overlap":true,"to":"2026-11-14T23:00:00.000Z"}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-11-14T23:00:00.000Z","overlap":true,"to":"2026-11-23T23:00:00.000Z"}
+  Classes {"after":null,"first":100}
+  Classrooms {"after":null,"first":100}
+  Flights {"after":null,"all":false,"changedAfter":"2026-11-10T11:00:00.000Z","first":100,"from":"2025-11-09T12:01:00.000Z","to":"2026-11-10T12:01:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"changedAfter":"2026-11-10T11:00:00.000Z","first":100}
+  Trainings {"after":null,"all":true,"changedAfter":"2026-11-10T11:00:00.000Z","first":100,"userIds":["u-novendek-1"]}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-1","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-oktato-szint","to":"2026-11-22T23:00:00.000Z"}
+  UsersByRole {"after":null,"changedAfter":"2026-11-10T11:00:00.000Z","first":100,"roles":["FLIGHT_INSTRUCTOR"]}
+  UsersByRole {"after":null,"changedAfter":"2026-11-10T11:00:00.000Z","first":100,"roles":["STUDENT"]}
+  Viewer {}
+gyorsítótár:
+  katalógus: 2 mentés, 1 feladat, 2026-11-10T12:01:00.000Z #016506968dab124a
+  előzmények: 2 mentés, haladás 2 (u-novendek-1, u-novendek-2; teljes 2026-11-10T12:00:00.000Z), repülések 1 (teljes 2026-11-10T12:00:00.000Z), korábbi foglalások 4 (2026-10-18T23:00:00.000Z – 2026-11-14T23:00:00.000Z; u-novendek-1, u-oktato-szint), #708a8560556805c9
+  névjegyzék: 2 növendék, 2 oktató, 2026-11-10T12:01:00.000Z #795907cb72ae339c
+"
+`;
+
+exports[`a frissítés hálója (refaktor-terv 6.0) > gyorsítótárral: a kicsúszott repülés a hibás letöltést pótló adatból is kimarad (HJ-074) 1`] = `
+"
+=== 1. frissítés (2026-11-10T12:00:00.000Z) ===
+csomag: live, letöltve 2026-11-10T12:00:00.000Z
+  pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-10T12:00:00.000Z
+  gépek: 3 #13701b35827e0722 (a1, a2, s1)
+  termek: 1 #bc56b594c5cc4e2d
+  foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
+  ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
+  utolsó repülés: 1 #8643b4b75643eb4a
+  oktatói repülések: 2 #c0c9548c3f5a39dd
+  növendéki repülések: 1 #0a14ff4b9d2a44c8
+  időjárás: 168 #f3773e01b66b7950
+  időjárás forrása: 3 #d880540224f17144
+  napfény: 1 #32c9fcaece028dd5
+  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
+  termek nevei: 1 #641a9d2d98b0887e
+  feladatok: 1 #c029d3e4530e2f48
+  osztályok: 1 #7a2ac78e0eeb4996
+  haladás: 1 #f3a1ef35584d6888 (u-novendek-1)
+  feladatsorok: 0 #4f53cda18c2baa0c
+  feladatsor-hibák: 0 #4f53cda18c2baa0c
+  elkönyvelések: 1 #5c69d44beaf21caa
+  teljes csomag #7d010d649380fa34
+hibák: nincs
+előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
+kérések (16):
+  Aircraft {"after":null,"first":25}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-10-18T23:00:00.000Z","overlap":true,"to":"2026-11-14T23:00:00.000Z"}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-11-14T23:00:00.000Z","overlap":true,"to":"2026-11-23T23:00:00.000Z"}
+  Classes {"after":null,"first":100}
+  Classrooms {"after":null,"first":100}
+  Flights {"after":null,"all":false,"first":100,"from":"2025-11-09T12:00:00.000Z","to":"2026-11-10T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2024-11-10T12:00:00.000Z","to":"2025-05-13T00:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-05-12T00:00:00.000Z","to":"2025-11-11T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-11-10T12:00:00.000Z","to":"2026-05-13T00:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2026-05-12T00:00:00.000Z","to":"2026-11-10T12:00:00.000Z"}
+  Trainings {"after":null,"all":true,"first":100,"userIds":["u-novendek-1"]}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-1","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-oktato-szint","to":"2026-11-22T23:00:00.000Z"}
+  UsersByRole {"after":null,"first":100,"roles":["FLIGHT_INSTRUCTOR"]}
+  UsersByRole {"after":null,"first":100,"roles":["STUDENT"]}
+  Viewer {}
+gyorsítótár:
+  katalógus: 1 mentés, 1 feladat, 2026-11-10T12:00:00.000Z #b32fd2d54e8c3400
+  előzmények: 1 mentés, haladás 1 (u-novendek-1; teljes 2026-11-10T12:00:00.000Z), repülések 2 (teljes 2026-11-10T12:00:00.000Z), korábbi foglalások 4 (2026-10-18T23:00:00.000Z – 2026-11-14T23:00:00.000Z; u-novendek-1, u-oktato-szint), #6999e0a25c3f8eed
+  névjegyzék: 2 növendék, 2 oktató, 2026-11-10T12:00:00.000Z #2ca0cb5140dee403
+=== 2. frissítés (2026-11-13T12:00:00.000Z) ===
+csomag: live, letöltve 2026-11-13T12:00:00.000Z
+  pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-13T12:00:00.000Z
+  gépek: 3 #13701b35827e0722 (a1, a2, s1)
+  termek: 1 #bc56b594c5cc4e2d
+  foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
+  ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
+  utolsó repülés: 1 #8643b4b75643eb4a
+  oktatói repülések: 1 #696b8689c5648b9e
+  növendéki repülések: 1 #0a14ff4b9d2a44c8
+  időjárás: 168 #f3773e01b66b7950
+  időjárás forrása: 3 #d880540224f17144
+  napfény: 1 #32c9fcaece028dd5
+  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
+  termek nevei: 1 #641a9d2d98b0887e
+  feladatok: 1 #c029d3e4530e2f48
+  osztályok: 1 #7a2ac78e0eeb4996
+  haladás: 1 #f3a1ef35584d6888 (u-novendek-1)
+  feladatsorok: 0 #4f53cda18c2baa0c
+  feladatsor-hibák: 0 #4f53cda18c2baa0c
+  elkönyvelések: 1 #5c69d44beaf21caa
+  teljes csomag #b00ff809f625d975
+hibák:
+  - Repülések: A FlightLogger hibát adott a(z) Flights lekérdezésre: szintetikus hiba – a tervezés a legutóbbi sikeres letöltés (2026-11-10 13:00) adatával számol.
+előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
+kérések (13):
+  Aircraft {"after":null,"first":25}
+  Bookings {"after":null,"all":true,"changedAfter":"2026-11-10T11:00:00.000Z","first":100,"from":"2026-10-18T23:00:00.000Z","overlap":true,"to":"2026-11-14T23:00:00.000Z"}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-11-14T23:00:00.000Z","overlap":true,"to":"2026-11-23T23:00:00.000Z"}
+  Classes {"after":null,"first":100}
+  Classrooms {"after":null,"first":100}
+  Flights {"after":null,"all":false,"changedAfter":"2026-11-10T11:00:00.000Z","first":100,"from":"2025-11-12T12:00:00.000Z","to":"2026-11-13T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"changedAfter":"2026-11-10T11:00:00.000Z","first":100}
+  Trainings {"after":null,"all":true,"changedAfter":"2026-11-10T11:00:00.000Z","first":100,"userIds":["u-novendek-1"]}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-1","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-oktato-szint","to":"2026-11-22T23:00:00.000Z"}
+  UsersByRole {"after":null,"first":100,"roles":["FLIGHT_INSTRUCTOR"]}
+  UsersByRole {"after":null,"first":100,"roles":["STUDENT"]}
+  Viewer {}
+gyorsítótár:
+  katalógus: 2 mentés, 1 feladat, 2026-11-13T12:00:00.000Z #90fe19bcef136175
+  előzmények: 2 mentés, haladás 1 (u-novendek-1; teljes 2026-11-10T12:00:00.000Z), repülések 2 (teljes 2026-11-10T12:00:00.000Z), korábbi foglalások 4 (2026-10-18T23:00:00.000Z – 2026-11-14T23:00:00.000Z; u-novendek-1, u-oktato-szint), #98398ced8c0a85d7
+  névjegyzék: 2 növendék, 2 oktató, 2026-11-13T12:00:00.000Z #89ad8562e9c50956
+"
+`;
+
 exports[`a frissítés hálója (refaktor-terv 6.0) > gyorsítótárral: a második frissítésig módosult foglalás, elkönyvelés és név 1`] = `
 "
 === 1. frissítés (2026-11-10T12:00:00.000Z) ===
@@ -554,6 +1016,98 @@ gyorsítótár:
   katalógus: 2 mentés, 1 feladat, 2026-11-10T12:10:00.000Z #604c3ca75bf4db25
   előzmények: 2 mentés, haladás 1 (u-novendek-1; teljes 2026-11-10T12:00:00.000Z), repülések 1 (teljes 2026-11-10T12:00:00.000Z), korábbi foglalások 1 (2026-10-11T23:00:00.000Z – 2026-11-10T12:10:00.000Z; u-novendek-1, u-oktato-szint), #08fa7372ee2e463f
   névjegyzék: 2 növendék, 2 oktató, 2026-11-10T12:10:00.000Z #94c149dfbb531f82
+"
+`;
+
+exports[`a frissítés hálója (refaktor-terv 6.0) > gyorsítótárral: az egy éve volt repülés három nap múlva kicsúszik az ablakból 1`] = `
+"
+=== 1. frissítés (2026-11-10T12:00:00.000Z) ===
+csomag: live, letöltve 2026-11-10T12:00:00.000Z
+  pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-10T12:00:00.000Z
+  gépek: 3 #13701b35827e0722 (a1, a2, s1)
+  termek: 1 #bc56b594c5cc4e2d
+  foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
+  ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
+  utolsó repülés: 1 #8643b4b75643eb4a
+  oktatói repülések: 2 #c0c9548c3f5a39dd
+  növendéki repülések: 1 #0a14ff4b9d2a44c8
+  időjárás: 168 #f3773e01b66b7950
+  időjárás forrása: 3 #d880540224f17144
+  napfény: 1 #32c9fcaece028dd5
+  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
+  termek nevei: 1 #641a9d2d98b0887e
+  feladatok: 1 #c029d3e4530e2f48
+  osztályok: 1 #7a2ac78e0eeb4996
+  haladás: 1 #f3a1ef35584d6888 (u-novendek-1)
+  feladatsorok: 0 #4f53cda18c2baa0c
+  feladatsor-hibák: 0 #4f53cda18c2baa0c
+  elkönyvelések: 1 #5c69d44beaf21caa
+  teljes csomag #7d010d649380fa34
+hibák: nincs
+előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
+kérések (16):
+  Aircraft {"after":null,"first":25}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-10-18T23:00:00.000Z","overlap":true,"to":"2026-11-14T23:00:00.000Z"}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-11-14T23:00:00.000Z","overlap":true,"to":"2026-11-23T23:00:00.000Z"}
+  Classes {"after":null,"first":100}
+  Classrooms {"after":null,"first":100}
+  Flights {"after":null,"all":false,"first":100,"from":"2025-11-09T12:00:00.000Z","to":"2026-11-10T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2024-11-10T12:00:00.000Z","to":"2025-05-13T00:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-05-12T00:00:00.000Z","to":"2025-11-11T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-11-10T12:00:00.000Z","to":"2026-05-13T00:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2026-05-12T00:00:00.000Z","to":"2026-11-10T12:00:00.000Z"}
+  Trainings {"after":null,"all":true,"first":100,"userIds":["u-novendek-1"]}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-1","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-oktato-szint","to":"2026-11-22T23:00:00.000Z"}
+  UsersByRole {"after":null,"first":100,"roles":["FLIGHT_INSTRUCTOR"]}
+  UsersByRole {"after":null,"first":100,"roles":["STUDENT"]}
+  Viewer {}
+gyorsítótár:
+  katalógus: 1 mentés, 1 feladat, 2026-11-10T12:00:00.000Z #b32fd2d54e8c3400
+  előzmények: 1 mentés, haladás 1 (u-novendek-1; teljes 2026-11-10T12:00:00.000Z), repülések 2 (teljes 2026-11-10T12:00:00.000Z), korábbi foglalások 4 (2026-10-18T23:00:00.000Z – 2026-11-14T23:00:00.000Z; u-novendek-1, u-oktato-szint), #6999e0a25c3f8eed
+  névjegyzék: 2 növendék, 2 oktató, 2026-11-10T12:00:00.000Z #2ca0cb5140dee403
+=== 2. frissítés (2026-11-13T12:00:00.000Z) ===
+csomag: live, letöltve 2026-11-13T12:00:00.000Z
+  pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-13T12:00:00.000Z
+  gépek: 3 #13701b35827e0722 (a1, a2, s1)
+  termek: 1 #bc56b594c5cc4e2d
+  foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
+  ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
+  utolsó repülés: 1 #8643b4b75643eb4a
+  oktatói repülések: 1 #696b8689c5648b9e
+  növendéki repülések: 1 #0a14ff4b9d2a44c8
+  időjárás: 168 #f3773e01b66b7950
+  időjárás forrása: 3 #d880540224f17144
+  napfény: 1 #32c9fcaece028dd5
+  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
+  termek nevei: 1 #641a9d2d98b0887e
+  feladatok: 1 #c029d3e4530e2f48
+  osztályok: 1 #7a2ac78e0eeb4996
+  haladás: 1 #f3a1ef35584d6888 (u-novendek-1)
+  feladatsorok: 0 #4f53cda18c2baa0c
+  feladatsor-hibák: 0 #4f53cda18c2baa0c
+  elkönyvelések: 1 #5c69d44beaf21caa
+  teljes csomag #12954aa07682e12d
+hibák: nincs
+előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
+kérések (13):
+  Aircraft {"after":null,"first":25}
+  Bookings {"after":null,"all":true,"changedAfter":"2026-11-10T11:00:00.000Z","first":100,"from":"2026-10-18T23:00:00.000Z","overlap":true,"to":"2026-11-14T23:00:00.000Z"}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-11-14T23:00:00.000Z","overlap":true,"to":"2026-11-23T23:00:00.000Z"}
+  Classes {"after":null,"first":100}
+  Classrooms {"after":null,"first":100}
+  Flights {"after":null,"all":false,"changedAfter":"2026-11-10T11:00:00.000Z","first":100,"from":"2025-11-12T12:00:00.000Z","to":"2026-11-13T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"changedAfter":"2026-11-10T11:00:00.000Z","first":100}
+  Trainings {"after":null,"all":true,"changedAfter":"2026-11-10T11:00:00.000Z","first":100,"userIds":["u-novendek-1"]}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-1","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-oktato-szint","to":"2026-11-22T23:00:00.000Z"}
+  UsersByRole {"after":null,"first":100,"roles":["FLIGHT_INSTRUCTOR"]}
+  UsersByRole {"after":null,"first":100,"roles":["STUDENT"]}
+  Viewer {}
+gyorsítótár:
+  katalógus: 2 mentés, 1 feladat, 2026-11-13T12:00:00.000Z #90fe19bcef136175
+  előzmények: 2 mentés, haladás 1 (u-novendek-1; teljes 2026-11-10T12:00:00.000Z), repülések 1 (teljes 2026-11-10T12:00:00.000Z), korábbi foglalások 4 (2026-10-18T23:00:00.000Z – 2026-11-14T23:00:00.000Z; u-novendek-1, u-oktato-szint), #2047ea209c1e4fa7
+  névjegyzék: 2 növendék, 2 oktató, 2026-11-13T12:00:00.000Z #89ad8562e9c50956
 "
 `;
 
@@ -833,6 +1387,78 @@ kérések (14):
 gyorsítótár:
   katalógus: 2 mentés, 1 feladat, 2026-11-10T12:01:00.000Z #016506968dab124a
   előzmények: 2 mentés, haladás 1 (u-novendek-1, u-novendek-2; teljes 2026-11-10T12:01:00.000Z), repülések 1 (teljes 2026-11-10T12:00:00.000Z), korábbi foglalások 4 (2026-10-18T23:00:00.000Z – 2026-11-14T23:00:00.000Z; u-novendek-1, u-novendek-2, u-oktato-szint), #b25ca25bfeb965b9
+  névjegyzék: 2 növendék, 2 oktató, 2026-11-10T12:01:00.000Z #795907cb72ae339c
+"
+`;
+
+exports[`a frissítés hálója (refaktor-terv 6.0) > gyorsítótárral: új növendék és hibás haladás – a gyorsítótár nem fedi, végzetes (HJ-075) 1`] = `
+"
+=== 1. frissítés (2026-11-10T12:00:00.000Z) ===
+csomag: live, letöltve 2026-11-10T12:00:00.000Z
+  pillanatkép: hét 2026-11-16, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-10T12:00:00.000Z
+  gépek: 3 #13701b35827e0722 (a1, a2, s1)
+  termek: 1 #bc56b594c5cc4e2d
+  foglalások: 4 #f80f81ce78264780 (b1, b2, b-unpub, b3)
+  ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
+  utolsó repülés: 1 #8643b4b75643eb4a
+  oktatói repülések: 1 #696b8689c5648b9e
+  növendéki repülések: 1 #0a14ff4b9d2a44c8
+  időjárás: 168 #f3773e01b66b7950
+  időjárás forrása: 3 #d880540224f17144
+  napfény: 1 #32c9fcaece028dd5
+  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
+  termek nevei: 1 #641a9d2d98b0887e
+  feladatok: 1 #c029d3e4530e2f48
+  osztályok: 1 #7a2ac78e0eeb4996
+  haladás: 1 #f3a1ef35584d6888 (u-novendek-1)
+  feladatsorok: 0 #4f53cda18c2baa0c
+  feladatsor-hibák: 0 #4f53cda18c2baa0c
+  elkönyvelések: 1 #5c69d44beaf21caa
+  teljes csomag #9581ba41d6224bae
+hibák: nincs
+előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
+kérések (16):
+  Aircraft {"after":null,"first":25}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-10-18T23:00:00.000Z","overlap":true,"to":"2026-11-14T23:00:00.000Z"}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-11-14T23:00:00.000Z","overlap":true,"to":"2026-11-23T23:00:00.000Z"}
+  Classes {"after":null,"first":100}
+  Classrooms {"after":null,"first":100}
+  Flights {"after":null,"all":false,"first":100,"from":"2025-11-09T12:00:00.000Z","to":"2026-11-10T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2024-11-10T12:00:00.000Z","to":"2025-05-13T00:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-05-12T00:00:00.000Z","to":"2025-11-11T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-11-10T12:00:00.000Z","to":"2026-05-13T00:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2026-05-12T00:00:00.000Z","to":"2026-11-10T12:00:00.000Z"}
+  Trainings {"after":null,"all":true,"first":100,"userIds":["u-novendek-1"]}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-1","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-oktato-szint","to":"2026-11-22T23:00:00.000Z"}
+  UsersByRole {"after":null,"first":100,"roles":["FLIGHT_INSTRUCTOR"]}
+  UsersByRole {"after":null,"first":100,"roles":["STUDENT"]}
+  Viewer {}
+gyorsítótár:
+  katalógus: 1 mentés, 1 feladat, 2026-11-10T12:00:00.000Z #b32fd2d54e8c3400
+  előzmények: 1 mentés, haladás 1 (u-novendek-1; teljes 2026-11-10T12:00:00.000Z), repülések 1 (teljes 2026-11-10T12:00:00.000Z), korábbi foglalások 4 (2026-10-18T23:00:00.000Z – 2026-11-14T23:00:00.000Z; u-novendek-1, u-oktato-szint), #1a9fde4e33fa0671
+  névjegyzék: 2 növendék, 2 oktató, 2026-11-10T12:00:00.000Z #2ca0cb5140dee403
+=== 2. frissítés (2026-11-10T12:01:00.000Z) ===
+végzetes hiba: Haladás: A FlightLogger hibát adott a(z) Trainings lekérdezésre: szintetikus hiba
+előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 14/14
+kérések (14):
+  Aircraft {"after":null,"first":25}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-10-18T23:00:00.000Z","overlap":true,"to":"2026-11-14T23:00:00.000Z"}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-11-14T23:00:00.000Z","overlap":true,"to":"2026-11-23T23:00:00.000Z"}
+  Classes {"after":null,"first":100}
+  Classrooms {"after":null,"first":100}
+  Flights {"after":null,"all":false,"changedAfter":"2026-11-10T11:00:00.000Z","first":100,"from":"2025-11-09T12:01:00.000Z","to":"2026-11-10T12:01:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"changedAfter":"2026-11-10T11:00:00.000Z","first":100}
+  Trainings {"after":null,"all":true,"first":100,"userIds":["u-novendek-1","u-novendek-2"]}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-1","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-novendek-2","to":"2026-11-22T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-11-15T23:00:00.000Z","id":"u-oktato-szint","to":"2026-11-22T23:00:00.000Z"}
+  UsersByRole {"after":null,"changedAfter":"2026-11-10T11:00:00.000Z","first":100,"roles":["FLIGHT_INSTRUCTOR"]}
+  UsersByRole {"after":null,"changedAfter":"2026-11-10T11:00:00.000Z","first":100,"roles":["STUDENT"]}
+  Viewer {}
+gyorsítótár:
+  katalógus: 2 mentés, 1 feladat, 2026-11-10T12:01:00.000Z #016506968dab124a
+  előzmények: 2 mentés, haladás 1 (u-novendek-1; teljes 2026-11-10T12:00:00.000Z), repülések 1 (teljes 2026-11-10T12:00:00.000Z), korábbi foglalások 4 (2026-10-18T23:00:00.000Z – 2026-11-14T23:00:00.000Z; u-novendek-1, u-novendek-2, u-oktato-szint), #3154502dfb6b7671
   névjegyzék: 2 növendék, 2 oktató, 2026-11-10T12:01:00.000Z #795907cb72ae339c
 "
 `;
@@ -1543,6 +2169,52 @@ kérések (16):
   UsersByRole {"after":null,"first":100,"roles":["FLIGHT_INSTRUCTOR"]}
   UsersByRole {"after":null,"first":100,"roles":["STUDENT"]}
   Viewer {}
+"
+`;
+
+exports[`a frissítés hálója (refaktor-terv 6.0) > időjárás: távoli hét – az előrejelzés legfeljebb 16 napra 1`] = `
+"
+csomag: live, letöltve 2026-11-10T12:00:00.000Z
+  pillanatkép: hét 2026-12-14, időzóna Europe/Budapest, oktató u-oktato-szint, készült 2026-11-10T12:00:00.000Z
+  gépek: 3 #13701b35827e0722 (a1, a2, s1)
+  termek: 1 #bc56b594c5cc4e2d
+  foglalások: 0 #4f53cda18c2baa0c ()
+  ráérések: 2 #c5cadda8113b2152 (u-oktato-szint, u-novendek-1)
+  utolsó repülés: 1 #8643b4b75643eb4a
+  oktatói repülések: 1 #696b8689c5648b9e
+  növendéki repülések: 1 #0a14ff4b9d2a44c8
+  időjárás: 168 #f3773e01b66b7950
+  időjárás forrása: 3 #d880540224f17144
+  napfény: 1 #32c9fcaece028dd5
+  személyek: 4 #2e38ad27e2e3ae33 (u-novendek-1, u-novendek-2, u-oktato-szint, u-masik-szint)
+  termek nevei: 1 #641a9d2d98b0887e
+  feladatok: 1 #c029d3e4530e2f48
+  osztályok: 1 #7a2ac78e0eeb4996
+  haladás: 1 #f3a1ef35584d6888 (u-novendek-1)
+  feladatsorok: 0 #4f53cda18c2baa0c
+  feladatsor-hibák: 0 #4f53cda18c2baa0c
+  elkönyvelések: 1 #5c69d44beaf21caa
+  teljes csomag #6ff3dee5f04ca208
+hibák: nincs
+előrehaladás: Kapcsolódás a FlightLoggerhez → Gépek → Termek → Növendékek → Oktatók → Osztályok → Foglalások → Korábbi foglalások (limitek) → Ráérések → Ráérések → Feladatlista → Növendékek haladása → Saját repülések (limitek) → Időjárás; utolsó: „” 13/13
+kérések (16):
+  Aircraft {"after":null,"first":25}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-11-15T23:00:00.000Z","overlap":true,"to":"2026-12-12T23:00:00.000Z"}
+  Bookings {"after":null,"all":true,"first":100,"from":"2026-12-12T23:00:00.000Z","overlap":true,"to":"2026-12-21T23:00:00.000Z"}
+  Classes {"after":null,"first":100}
+  Classrooms {"after":null,"first":100}
+  Flights {"after":null,"all":false,"first":100,"from":"2025-11-09T12:00:00.000Z","to":"2026-11-10T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2024-11-10T12:00:00.000Z","to":"2025-05-13T00:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-05-12T00:00:00.000Z","to":"2025-11-11T12:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2025-11-10T12:00:00.000Z","to":"2026-05-13T00:00:00.000Z"}
+  TrainingLectures {"after":null,"all":true,"first":100,"from":"2026-05-12T00:00:00.000Z","to":"2026-11-10T12:00:00.000Z"}
+  Trainings {"after":null,"all":true,"first":100,"userIds":["u-novendek-1"]}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-12-13T23:00:00.000Z","id":"u-novendek-1","to":"2026-12-20T23:00:00.000Z"}
+  UserAvailabilities {"after":null,"first":100,"from":"2026-12-13T23:00:00.000Z","id":"u-oktato-szint","to":"2026-12-20T23:00:00.000Z"}
+  UsersByRole {"after":null,"first":100,"roles":["FLIGHT_INSTRUCTOR"]}
+  UsersByRole {"after":null,"first":100,"roles":["STUDENT"]}
+  Viewer {}
+előrejelzés-kérések: dmi_seamless 16 nap, ecmwf_ifs025 16 nap, gfs_seamless 16 nap, icon_d2 16 nap, icon_eu 16 nap, icon_global 16 nap, meteofrance_seamless 16 nap, ukmo_seamless 16 nap
 "
 `;
 

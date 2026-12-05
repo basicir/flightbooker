@@ -21,6 +21,9 @@ import { digest } from '../../golden/canonical'
  *
  * Az időjárás-modellek emlékezete (`blendedWeather`) modulszintű: a modellhibás forgatókönyvek ezért saját
  * koordinátát kapnak, hogy az eredményük ne függjön a futási sorrendtől.
+ *
+ * A 6.6 próbája után bővítve: a gyorsítótárak frissességi határai (3 órás, 3 és 10 napos gyorsítótár), az előrejelzés
+ * felső korlátja, az egyéves ablakból kicsúszó repülés és a már nem hozzárendelt növendék haladása is forgatókönyvet kapott.
  */
 
 const base = createDefaultSettings()
@@ -277,6 +280,38 @@ const straddlingNow: NonNullable<Run['transform']> = (op, _v, data) => {
   return { ...data, bookings: { ...list, nodes: [...list.nodes, now] } }
 }
 
+const TWO_STUDENTS: Settings = { ...SETTINGS, students: [...SETTINGS.students, { userId: 'u-novendek-2', allowedResources: [] }] }
+
+/**
+ * A második növendék elkönyvelése: a valódi szerver a `userIds` szerint szűr, ezért csak akkor jön, ha őt is kérik (a
+ * szintetikus válaszban csak az első növendéké van).
+ */
+const secondStudentTraining: NonNullable<Run['transform']> = (op, v, data) => {
+  if (op !== 'Trainings' || !(v['userIds'] as string[] | undefined)?.includes('u-novendek-2')) return data
+  const list = data['trainings'] as { nodes: Node[] }
+  const first = list.nodes[0]!
+  const lecture = { ...(first['lecture'] as Node), id: 'l2', name: 'Második óra' }
+  const second = {
+    ...first,
+    id: 't2',
+    name: 'Második óra',
+    student: { id: 'u-novendek-2' },
+    lecture,
+    userProgram: null,
+    booking: { __typename: 'SingleStudentBooking', id: 'b2' },
+    flights: [{ id: 'f2', offBlock: later(-3 * DAY - HOUR), onBlock: later(-3 * DAY) }],
+  }
+  return { ...data, trainings: { ...list, nodes: [...list.nodes, second] } }
+}
+
+/** Egy saját repülés pontosan egy éve: az első frissítésnél még az egyéves ablakban van, három nappal később már nem. */
+const yearOldFlight: NonNullable<Run['transform']> = (op, _v, data) => {
+  if (op !== 'Flights') return data
+  const list = data['flights'] as { nodes: Node[] }
+  const old = { ...list.nodes[0]!, id: 'f-egy-eve', offBlock: later(-365 * DAY), onBlock: later(-365 * DAY + HOUR) }
+  return { ...data, flights: { ...list, nodes: [...list.nodes, old] } }
+}
+
 const isPastBookings = (op: string, v: Vars): boolean => op === 'Bookings' && Date.parse(String(v['from'])) < Date.parse('2026-11-01T00:00:00Z')
 const usersOf = (role: string) => (op: string, v: Vars): boolean => op === 'UsersByRole' && (v['roles'] as string[] | undefined)?.[0] === role
 const failingModel = (model: string) => async (request: ForecastRequest): Promise<ForecastResponse> => {
@@ -291,6 +326,25 @@ const SCENARIOS: ReadonlyArray<readonly [string, () => Promise<string>]> = [
   ['elmúlt hét', () => scenario([{ now: '2026-12-01T12:00:00Z' }])],
   ['gyorsítótárral: második frissítés egy perc múlva', () => scenario([{}, { now: later(MINUTE) }], caches())],
   ['gyorsítótárral: elavult gyorsítótár (31 nappal korábbi)', () => scenario([{ now: later(-31 * DAY) }, {}], caches())],
+  ['gyorsítótárral: 3 órás gyorsítótár (a névjegyzék még friss, 12 óráig)', () => scenario([{ now: later(-3 * HOUR) }, {}], caches())],
+  ['gyorsítótárral: 3 napos gyorsítótár (az előzmények még frissek, 7 napig; a névjegyzék már nem)', () => scenario([{ now: later(-3 * DAY) }, {}], caches())],
+  ['gyorsítótárral: 10 napos gyorsítótár (a feladatlista még friss, 30 napig; az előzmények már nem)', () => scenario([{ now: later(-10 * DAY) }, {}], caches())],
+  [
+    'gyorsítótárral: az egy éve volt repülés három nap múlva kicsúszik az ablakból',
+    () => scenario([{ transform: yearOldFlight }, { now: later(3 * DAY), transform: yearOldFlight }], caches()),
+  ],
+  [
+    'gyorsítótárral: a kicsúszott repülés a hibás letöltést pótló adatból is kimarad (HJ-074)',
+    () => scenario([{ transform: yearOldFlight }, { now: later(3 * DAY), transform: yearOldFlight, fail: (op) => op === 'Flights' }], caches()),
+  ],
+  [
+    'gyorsítótárral: a haladás két növendéké, a második frissítésnél csak egy van hozzárendelve',
+    () => scenario([{ settings: TWO_STUDENTS, transform: secondStudentTraining }, { now: later(MINUTE), transform: secondStudentTraining }], caches()),
+  ],
+  [
+    'gyorsítótárral: új növendék és hibás haladás – a gyorsítótár nem fedi, végzetes (HJ-075)',
+    () => scenario([{}, { now: later(MINUTE), settings: TWO_STUDENTS, transform: secondStudentTraining, fail: (op) => op === 'Trainings' }], caches()),
+  ],
   [
     'gyorsítótárral: új növendék a második frissítésnél',
     () => scenario([{}, { now: later(MINUTE), settings: { ...SETTINGS, students: [...SETTINGS.students, { userId: 'u-novendek-2', allowedResources: [] }] } }], caches()),
@@ -333,6 +387,18 @@ const SCENARIOS: ReadonlyArray<readonly [string, () => Promise<string>]> = [
       ]),
   ],
   ['időjárás: a modellpontosság mentése hibás', () => scenario([{ settings: placeAt(14), skill: failingSkill() }])],
+  [
+    'időjárás: távoli hét – az előrejelzés legfeljebb 16 napra',
+    async () => {
+      const asked = new Set<string>()
+      const forecast = async (request: ForecastRequest): Promise<ForecastResponse> => {
+        asked.add(`${request.model ?? '–'} ${request.forecastDays ?? '–'} nap`)
+        return defaultForecast(request)
+      }
+      const out = await scenario([{ week: '2026-12-14', settings: placeAt(15), forecast }])
+      return `${out}előrejelzés-kérések: ${[...asked].sort().join(', ')}\n`
+    },
+  ],
   ['nincs megadva repülőtér', () => scenario([{ settings: { ...SETTINGS, airport: null } }])],
   ['eltérő foglalási időzóna a FlightLoggerben', () => scenario([{ viewer: (u) => ({ ...u, bookingTimeZone: 'America/New_York' }) }])],
   ['ismeretlen foglalási időzóna a FlightLoggerben', () => scenario([{ viewer: (u) => ({ ...u, bookingTimeZone: 'Mars/Olympus_Mons' }) }])],

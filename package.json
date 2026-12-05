@@ -20,6 +20,7 @@
     "golden:update": "GOLDEN_UPDATE=1 vitest run",
     "golden:diff": "tsx tests/golden/diff.ts",
     "golden:proba": "bash tests/golden/proba.sh",
+    "refresh:proba": "bash tests/main/data/proba.sh",
     "perf:check": "PERF_CHECK=1 vitest run tests/golden/perf.test.ts",
     "ui:update": "GOLDEN_STRICT=0 vitest run tests/ui -u",
     "refresh:update": "GOLDEN_STRICT=0 vitest run tests/main/data/refreshNet.test.ts -u",

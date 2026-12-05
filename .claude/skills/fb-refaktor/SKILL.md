@@ -54,7 +54,8 @@ Belső függvény kiemelésekor figyelj: ha egy `let` változót zárt be, azt �
    (gyakran sorrend), és az átalakítást kell javítani. Ha nem találod gyorsan: `git restore` a lépés fájljaira, és
    kisebb lépéssel próbáld újra.
 3. `npm run perf:check`: a futásidő a kereten belül van (legfeljebb +20% a kiindulóhoz képest).
-   Fázis végén `npm run golden:proba` is: a háló ugyanannyi szándékos hibát kap el, mint kiinduláskor.
+   Fázis végén `npm run golden:proba` is: a háló ugyanannyi szándékos hibát kap el, mint kiinduláskor. Ha a fázis a
+   frissítést (`src/main/data/refresh*`) érintette, `npm run refresh:proba` is (mindet el kell kapnia).
 4. Ha a lépés új modult hozott létre, a `src/core/` szabályai (nincs Electron, fájl, hálózat) érvényesek rá; az
    ESLint ezt ellenőrzi.
 
