@@ -48,7 +48,8 @@ Belső függvény kiemelésekor figyelj: ha egy `let` változót zárt be, azt �
 1. `npm run typecheck`, `npm run lint`, `npm test`.
 2. **Az aranyminta bájtra azonos** (`tests/golden/README.md`): a teljes `npm test` zöld, és a
    `tests/golden/manifest.json` nem változott. `npm run golden:update` refaktor-lépésben **tilos**. Ugyanez érvényes a
-   felületi háló pillanatképeire (`tests/ui/__snapshots__/`): nem változhatnak, `npm run ui:update` tilos. Ha a háló eltérést
+   felületi háló (`tests/ui/__snapshots__/`, `npm run ui:update` tilos) és a frissítési háló
+   (`tests/main/data/__snapshots__/refreshNet.test.ts.snap`, `npm run refresh:update` tilos) pillanatképeire. Ha a háló eltérést
    jelez, a lépés megváltoztatta a viselkedést: `npm run golden:diff` megmutatja, melyik hívás melyik mezője tér el
    (gyakran sorrend), és az átalakítást kell javítani. Ha nem találod gyorsan: `git restore` a lépés fájljaira, és
    kisebb lépéssel próbáld újra.

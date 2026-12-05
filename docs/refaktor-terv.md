@@ -444,6 +444,38 @@ refaktor-commit; az aranyminta és a felületi háló végig azonos):
 `src/main/data/refresh.ts`, `mapping.ts`, a FlightLogger-import és a frissítés: egységes hibakezelés, csendes
 hibák (elnyelt kivételek, mindent eltakaró alapértékek) felszámolása. **Mérföldkő.**
 
+Felmérés (2026-12-05): a `refreshLive` (`src/main/data/refresh.ts`, 591 sor) egyetlen kb. 320 soros függvény. 13
+párhuzamos részt indít (`partRunner`), majd sorban összerakja a névjegyzéket és a heti adatot. A gépek, a heti és a
+korábbi foglalások hibája végzetes (HJ-003), a többi rész hibája az `errors` listába kerül. A főfolyamatban kb. 60 `catch`
+van; nagy részük szándékos (a gyorsítótár olvasásának vagy írásának hibája nem rontja el a betöltést), de nyomot egyik sem
+hagy. A motor aranymintája ezt az utat nem fedi (a `refreshLive` nem a motor része), csak a `tests/main/data/refresh.test.ts`
+célzott elvárásai; a FlightLogger-import (`src/core/flImport/importBookings.ts`) függvényei viszont a hálóban vannak. Ezért
+itt is előbb háló jön, és a csendes hibák javítása viselkedésváltozás: a felhasználó dönt róla.
+
+- **6.0** Háló a frissítésre (`tests/main/data/refreshNet.test.ts`, leírás: `tests/golden/README.md`).
+  **Kész (2026-12-05):** 37 forgatókönyv a szintetikus szerverrel, amely a teszten belül a valódi szűrőket is utánozza
+  (időablak, átfedés, `changedAfter`); szöveges pillanatkép a kérésekről, a részek indítási sorrendjéről, a hibákról, a
+  csomag részeiről (lenyomattal) és a mentett gyorsítótárakról; `npm run refresh:update`. A háló próbája: a `refresh.ts`
+  14 szándékos hibájából 13-at elkap (a 14. védekező feltétel, valószerű sorrend nem éri el). A pillanatképek már most
+  mutatnak csendes viselkedést (a 6.1 kiindulópontja): a gyorsítótár olvasási és írási hibája nyomtalan; ha a haladás
+  vagy a saját repülések letöltése hibás, a csomagban üres haladás, illetve repült idő áll (a hibalistában jelezve, de a
+  motor így számol vele); egy időjárási modell kiesése nem kerül a hibák közé.
+- **6.1** Feltárás (`/fb-hibavadaszat`): a `src/main` (data, net, gyorsítótárak, ipc, update) és a `src/core/flImport`
+  minden `catch`-e és mindent eltakaró alapértéke besorolva: szándékos (marad, a 6.4-ben megnevezett segédet kap) vagy
+  csendes hiba (HJ-bejegyzés, `it.fails`). Javítás nincs; a sorrendről a felhasználó dönt.
+- **6.2** A `refresh.ts` bontása a `data/refresh/` alá: `parts.ts` (`Outcome`, `partRunner`, `splitRange`, `uniqueById`),
+  `history.ts` (az előzmény-gyorsítótár típusai, `isFresh`, `incremental`), `catalog.ts` (a feladatkatalógus gyorsítótára,
+  `loadCatalog`), `directory.ts` (a névjegyzék összerakása). A `refresh.ts` homlokzat marad (`refreshLive` és re-exportok:
+  a `dataCache`, a `catalogCache`, az `ipc` és a tesztek innen importálnak; mappa-index nincs, így a `./data/refresh` a
+  fájlra mutat).
+- **6.3** A `refreshLive` szakaszokra: a részek indítása és a heti adat összerakása külön függvényben, paraméterobjektummal;
+  a részek indítási sorrendje (az előrehaladás szövege) és a hibák sorrendje változatlan.
+- **6.4** Egységes hibakezelés viselkedés nélkül: a szándékosan elnyelt hibák egy megnevezett segéden át, így kereshetők és
+  dokumentáltak; a frissítés IPC-kezelőjének logikája (megszakítás, előrehaladás, gyorsítótárak, mentés) az `ipc.ts`-ből
+  Electron nélkül tesztelhető modulba.
+- **6.5** A 6.1 csendes hibáinak javítása a felhasználó döntése szerinti sorrendben, külön „Viselkedés: HJ-xxx” commitokban.
+- **6.6** Mérföldkő: `golden:proba`, a hálók változatlanok, kipróbálás a Foglalástervező DEV-ben.
+
 ### 7. Zárás
 
 `/code-review high` a `refaktor-alap..dev` különbségre, a dokumentáció (koncepció, CLAUDE.md „Felépítés”)
@@ -459,7 +491,7 @@ frissítése, a Claude Docs-beli koncepciódokumentum szinkronizálása. A `main
 | 3. Motor-pipeline | 3.0 kész (2026-12-05): árnyékfutás a DEV-ben; 3.1 kész (2026-12-05): `PlanEnv`, `PlanState`; 3.2 kész (2026-12-05): `helpers.ts`; 3.3 kész (2026-12-05): a szakaszok a `stages/` alatt, a `plan.ts` 122 sor; 3.4 kész (2026-12-05): a helyek csak műveletekkel írhatók, az invariánsok minden szakasz után ellenőrizve (tesztek, DEV-jelvény), sértés nincs; 3.5 kész (2026-12-05): szakaszonkénti egységtesztek (49, `tests/core/engine/stages/`), feltárva a HJ-071; 3.6 kész (2026-12-05): lépésnapló (`pipeline/trace.ts`, `traceMismatch` invariáns, DEV „Lépésnapló” gomb). **A fázis kész, mérföldkő (2026-12-05):** a `plan.ts` 132 sor, csak a szakaszok sorrendje; a leghosszabb szakasz a `greedy.ts` (175 sor); az aranyminta azonos (1522 hívás); a futásidő a HEAD-del felváltva mérve változatlan; a háló próbája 9/10-et kap el, mint kiinduláskor (csak az ismert hiány, a kizáró kód súlya csúszik át; a próba 5171bbb óta az élő motort rontja, nem az `engineLegacy`-t) | befagyasztott motor: `motor-elotte` címke (0aa4b88), `src/core/engineLegacy/`; árnyékszál és jelvény: `src/renderer/src/shadow/`, `@dev-tools/shadow` (a 4.11-ben törölve; a `motor-elotte` címke megmaradt). Futásidő: a kiinduló 4,8 mp-et a gép most egyik változattal sem hozza (terhelés): 2026-12-05-én a `refaktor-alap` 7,6, a `motor-elotte` 7,6, a 3.1 7,4 mp, a 3.3 6,7 mp (a 3.2 végén ugyanakkor 7,4) – a lépések összevetése ugyanakkor mért HEAD-del történik |
 | 4. PlanningContext | 4.1 kész (2026-12-05): típusok és tiszta segédek a `context/` alatt (`types.ts`, `hardCodes.ts`, `format.ts`), a `context.ts` 1781 sorról 1629 sorra fogyott; 4.2 kész (2026-12-05): naptár (`context/calendar.ts`), a `context.ts` 1552 sor; 4.3 kész (2026-12-05): törzsadat (`context/catalog.ts`), 1486 sor; 4.4 kész (2026-12-05): időjárás (`context/weather.ts`), 1385 sor; 4.5 kész (2026-12-05): FlightLogger-foglalások (`context/existing.ts`), 1311 sor; 4.6 kész (2026-12-05): limitek (`context/limits.ts`), 1144 sor; 4.7 kész (2026-12-05): gépóra-keret (`context/aircraftBudget.ts`), 1071 sor; 4.8 kész (2026-12-05): foglaltság (`context/occupancy.ts`), 880 sor; 4.9 kész (2026-12-05): kiértékelés (`context/evaluate.ts`, 548 sor), majd a jelöltek gyorsítótára és a helykeresés (`context/candidates.ts`, `context/slotSearch.ts`), 447 sor; 4.10 kész (2026-12-05): a hívók a részeket használják, a homlokzat 236 sor; 4.11 kész (2026-12-05): a befagyasztott motor és a DEV árnyékszál törölve. **A fázis kész, mérföldkő (2026-12-05):** 12 rész, a leghosszabb az `evaluate.ts` (416 sor); aranyminta azonos (1528 hívás); golden:proba 9/10, mint kiinduláskor | a lépések: 4.1–4.11 a fázis leírásában |
 | 5. Felület | 5.0 kész (2026-12-05): felületi háló (`tests/ui/`, 8 teszt, 43 pillanatkép, 455 motorhívás a manifestben); 5.1 kész (2026-12-05): a `state.tsx` típusai, kontextusa, órája és tiszta segédei a `state/` alatt (867 → 697 sor), a területi határok és az effektek sorrendje (E1–E21) rögzítve; 5.2 kész (2026-12-05): `useSettingsStore`; 5.3 kész (2026-12-05): `useWeekPlanStore`, `useWeekPlanSync`; 5.4 kész (2026-12-05): `useDataLoader`; 5.5 kész (2026-12-05): `usePlannerWorker`, `usePlanning`; 5.6 kész (2026-12-05): `useRouteWeather`, `useWeekWatch`, `useBackgroundWatch` – a `state.tsx` bontása kész (867 → 156 sor); 5.7 kész (2026-12-05): `RecordingList` 1330 → 316 sor, `screens/recording/` (HJ-073); 5.8 kész (2026-12-05): `settingsEditors` → `components/settings/` (10 modul); 5.9 kész (2026-12-05): `DraftView` 960 → 301 sor, `screens/draft/`. **A fázis kész, mérföldkő (2026-12-05):** a `state.tsx` 13 hookra és modulra, a három nagy képernyő részekre bontva; aranyminta azonos (1983 hívás), a felületi háló pillanatképei változatlanok, golden:proba 9/10, mint kiinduláskor | a lépések: 5.0–5.10 a fázis leírásában |
-| 6. Főfolyamat | nincs elkezdve | |
+| 6. Főfolyamat | 6.0 kész (2026-12-05): frissítési háló (`tests/main/data/refreshNet.test.ts`, 37 forgatókönyv, a próbán 13/14) | a lépések: 6.0–6.6 a fázis leírásában |
 | 7. Zárás | nincs elkezdve | |
 
 ## Eszközök

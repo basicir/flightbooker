@@ -33,6 +33,7 @@ Mivel a teljes tesztsor minden motorhívása a hálóba kerül, a háló lefedet
 | `npm run golden:update` | A manifest frissítése. **Csak** szándékos viselkedés-változásnál („Viselkedés: HJ-xxx”) vagy új/módosított tesztnél; refaktor-lépésben tilos. |
 | `npm run golden:proba` | A háló próbája: 10 szándékos motorhiba egyenként; mindet el kell kapnia (egy ismert hiány van, lásd a szkriptet). Kb. 3 perc, tiszta `src/` kell hozzá. |
 | `npm run ui:update` | A felületi háló pillanatképeinek frissítése (`tests/ui/__snapshots__/`); utána `npm run golden:update`, ha a felület motorhívásai is változtak. A manifesttel azonos szabályok alá esik. |
+| `npm run refresh:update` | A frissítési háló pillanatképeinek frissítése (`tests/main/data/__snapshots__/refreshNet.test.ts.snap`). A manifesttel azonos szabályok alá esik. |
 | `npm run perf:check` | Futásidő-keret: a motor legfeljebb 20%-kal lassabb a `perf-baseline.json`-nál (a fejlesztő gépén mérve). Új kiinduló: `PERF_UPDATE=1 npm run perf:check`. |
 
 ## Szabályok
@@ -73,3 +74,23 @@ Szabályok (a manifesttel azonosak):
   a változás közvetlen következménye legyen; utána `npm run ui:update`, szükség esetén `npm run golden:update`, és a
   commit leírásában az eltérések összefoglalója.
 - **Új vagy módosított felületi teszt:** `npm run ui:update` és `npm run golden:update` ugyanabban a commitban.
+
+## Frissítési háló (`tests/main/data/refreshNet.test.ts`, refaktor-terv 6.0)
+
+A főfolyamat adatútjának (6. fázis) hálója: a `refreshLive` 37 forgatókönyve a szintetikus FlightLogger-szerverrel
+(`tests/fixtures/syntheticFlightLogger.ts`; a teszt a valódi szűrőket is utánozza: időablak, átfedés, `changedAfter`).
+Teljes és névjegyzék-mód; jövőbeli, folyamatban lévő, elmúlt és a mostani hét; gyorsítótár nélkül, friss, elavult és
+jövőbeli gyorsítótárral, közben módosult elemekkel, olvasási és írási hibával; minden rész hibája egyenként (a végzetesek
+is); az időjárás-modellek hibái; időzóna-eltérés, kettős szerep, feladatsor.
+
+- A pillanatkép forgatókönyvenként: a kérések (lekérdezés és változók, rendezve: a sorrendjük a párhuzamosság miatt nem
+  számít), a részek indítási sorrendje (ebből áll az előrehaladás szövege), a hibák, a csomag részei (darabszám és
+  lenyomat; a lenyomat a kulcsok beszúrási sorrendjét is rögzíti, mert a motor bejárja őket) és a mentett gyorsítótárak.
+- Az időjárás-modellek emlékezete (`blendedWeather`) modulszintű: a modellhibás forgatókönyvek saját koordinátát kapnak,
+  így a futási sorrend nem számít (keverve, `--sequence.shuffle`, is ellenőrizve).
+- A háló próbája (2026-12-05): a `refresh.ts` 14 szándékos hibájából 13-at elkap (sorrendek, határértékek, gyorsítótár
+  frissessége, egyesítés, hibaüzenetek). Nem kapja el a korábbi foglalások ablakvégének szűrését: ez védekező feltétel,
+  valószerű frissítési sorrend nem ér el olyan gyorsítótárat, amely túlnyúlik rajta.
+
+Szabályok (a manifesttel azonosak): refaktor-lépésben a pillanatképek nem változhatnak (`npm run refresh:update` tilos);
+viselkedés-változásnál minden eltérést egyenként át kell nézni, és a commit leírásában összefoglalni.

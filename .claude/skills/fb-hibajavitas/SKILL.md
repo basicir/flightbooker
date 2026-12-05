@@ -41,7 +41,8 @@ Szintetikus adattal írj tesztet, amely **a hiba miatt** bukik el (vagy fordíts
    át **mindegyik** eltérést: mindegyiknek a javítás közvetlen következményének kell lennie (írd le egy mondatban,
    miért). Ha van megmagyarázhatatlan eltérés, állj meg és jelezd.
 3. Ha a felületi háló (`tests/ui/`) pillanatképe tér el: ugyanígy nézd át egyenként (a vitest kimenete mutatja; a
-   lenyomattal rövidített táblázat `describeDom(elem, false)`-szal bontható ki), majd `npm run ui:update`.
+   lenyomattal rövidített táblázat `describeDom(elem, false)`-szal bontható ki), majd `npm run ui:update`. A frissítési
+   háló (`tests/main/data/refreshNet.test.ts`) eltérésénél ugyanígy, majd `npm run refresh:update`.
 4. Csak ezután frissítsd az aranymintát: `npm run golden:update`, majd `npm test` (teljes futás, zöld), és a
    `git diff tests/golden/manifest.json` csak a várt tesztfájlok sorait érintse.
 

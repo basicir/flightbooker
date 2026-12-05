@@ -99,6 +99,8 @@ Terv és haladás: `docs/refaktor-terv.md`; feltárt hibák: `docs/hibajegyzek.m
 - Felületi háló (`tests/ui/`, 5.0): a teljes felület jsdom-ban, szintetikus adattal és hamis órával, szöveges
   pillanatképekkel. „Refaktor:” commitban a pillanatképek sem változhatnak (`npm run ui:update` tilos); „Viselkedés:”
   commitban minden pillanatkép-eltérés indokolt. Leírás: `tests/golden/README.md`.
+- Frissítési háló (`tests/main/data/refreshNet.test.ts`, 6.0): a `refreshLive` forgatókönyvei a szintetikus szerverrel,
+  szöveges pillanatképpel. „Refaktor:” commitban ezek sem változhatnak (`npm run refresh:update` tilos).
 - A motort (`src/core/engine/`, `draft/`, `limits/`) csak a biztonsági háló (0. fázis) elkészülte után szabad
   átalakítani.
 - A feltárás közben talált hibát nem javítjuk menet közben: HJ-bejegyzés és `it.fails` bizonyító teszt, a javítás

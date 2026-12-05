@@ -22,6 +22,7 @@
     "golden:proba": "bash tests/golden/proba.sh",
     "perf:check": "PERF_CHECK=1 vitest run tests/golden/perf.test.ts",
     "ui:update": "GOLDEN_STRICT=0 vitest run tests/ui -u",
+    "refresh:update": "GOLDEN_STRICT=0 vitest run tests/main/data/refreshNet.test.ts -u",
     "felderites": "tsx tools/felderites.ts",
     "lekeres": "tsx tools/lekeres.ts",
     "dist:mac": "electron-vite build && electron-builder --mac",
