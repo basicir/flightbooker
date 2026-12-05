@@ -1,6 +1,6 @@
 import { requestPriorityOf } from '../config/operations'
 import type { Settings } from '../config/schema'
-import { bookingStudentIds, flyingParticipantIds, isObserver, studentFlightSegment } from '../model/bookingStudents'
+import { isObserver, studentFlightSegment } from '../model/bookingStudents'
 import type { LimitRule } from '../model/limits'
 import type { EffectiveStudent } from '../model/people'
 import { theoryHeadcount, type BookingRequest, type ExistingBooking, type HardCode, type PlanWarning, type Slot } from '../model/planning'
@@ -39,6 +39,7 @@ import type { Evaluation, EvaluateOptions, EvaluationMode, Interval, Placement, 
 import { WeekCalendar } from './context/calendar'
 import { Catalog } from './context/catalog'
 import { WeatherView } from './context/weather'
+import { ExistingBookings } from './context/existing'
 
 export { hoursText, shortDate } from './context/format'
 export { HARD_CODE_LABELS, HARD_CODE_SEVERITY, acceptedLimitsOf, severityOf } from './context/hardCodes'
@@ -49,9 +50,6 @@ export type { Evaluation, EvaluateOptions, EvaluationMode, Placement, PlanOption
  * valamint egy jelölt hely teljes kiértékelése (kizáró feltételek, figyelmeztetések,
  * részpontok). Minden számítás determinisztikus. A részei a `context/` alatt (refaktor-terv 4.).
  */
-
-/** Hosszú (12 óránál hosszabb) foglalás: kiesést jelez, kizáró (7.2, felderítés). */
-const LONG_BOOKING_MS = 12 * HOUR_MS
 
 /** Az oktató és a növendékek limitnaplói (LIM-01–06). */
 interface LimitLedgers {
@@ -81,7 +79,8 @@ export class PlanningContext {
   /** Időjárás (4.4): a repülőterek órái, az óránkénti megítélés, a repülés és a „rossz idő” megítélése. */
   readonly weather: WeatherView
 
-  readonly #existing = new Map<string, Interval[]>()
+  /** A FlightLoggerben már meglévő foglalások és indexeik (4.5). */
+  readonly existing: ExistingBookings
   #placements: Placement[] = []
   /**
    * Lefoglalt, de még el nem helyezett idők: ütközésként számítanak. A vállalt figyelmeztetéses döntés (`counted`)
@@ -97,17 +96,6 @@ export class PlanningContext {
   #studentLedgers: ReadonlyMap<string, LimitLedger> = new Map()
   readonly #instructorBase: LimitActivity[]
   readonly #studentBase = new Map<string, LimitActivity[]>()
-  // Indexek a meglévő foglalásokra: a kiértékelés nem járja be minden jelöltnél az összeset.
-  /** Gépenként és naponként a repülések kezdete. */
-  readonly #flightStartsByResourceDay = new Map<string, number[]>()
-  /** Gépenként a foglalt repülések és a rögzített karbantartások (gépóra-keret, SZB-06). */
-  readonly #usageByResource = new Map<string, UsageInterval[]>()
-  /** A `#usageByResource` repülései közül az oktató saját foglalásai (SZB-20). */
-  readonly #ownUsageRefs = new Set<string>()
-  /** Növendékenként a jövőbeli repülések kezdete (sürgősség). */
-  readonly #futureFlightsByStudent = new Map<string, number[]>()
-  /** Az oktató saját repülései naponként (időbeli sorrend). */
-  readonly #ownFlightsByDay = new Map<LocalDate, Array<{ studentId: string | undefined; start: number }>>()
   /** Közös briefing csapatok (KBR-01): igény → csapat, és a csapat tagjainak FlightLogger-foglalásai. */
   #teamOf: ReadonlyMap<string, string> = new Map()
   #teamBookings: ReadonlyMap<string, ReadonlySet<string>> = new Map()
@@ -136,10 +124,8 @@ export class PlanningContext {
     this.horizonEnd = this.calendar.horizonEnd
     this.stepMinutes = this.calendar.stepMinutes
     this.replanning = snapshot.previousPlan !== undefined
-    this.bookings = snapshot.bookings.filter((b) => b.status !== 'CANCELLED')
-
-    for (const b of this.bookings) this.#indexExisting(b)
-    this.#buildIndexes()
+    this.existing = new ExistingBookings(snapshot, this.calendar, this.catalog)
+    this.bookings = this.existing.bookings
 
     this.#instructorBase = this.#buildInstructorBase()
     // Növendék: a foglalás szolgálati idő (TM II.6.4); a múltbeli repült idő a repülésekből jön. A repülések lista csak
@@ -186,7 +172,7 @@ export class PlanningContext {
   #usage(resourceId: string, excludeRequestId?: string): UsageInterval[] {
     const entry = this.settings.aircraftHours[resourceId]
     const from = entry ? localToMs(entry.date, 0, this.tz) : this.nowMs
-    const list = (this.#usageByResource.get(resourceId) ?? []).filter((iv) => (iv.kind === 'flight' ? iv.start >= from : iv.end > from))
+    const list = this.existing.usageOf(resourceId).filter((iv) => (iv.kind === 'flight' ? iv.start >= from : iv.end > from))
     for (const p of [...this.#placements, ...this.#reserved.filter((r) => r.counted)]) {
       if (p.standby || p.times.resourceId !== resourceId || p.request.id === excludeRequestId || p.request.kind !== 'flight') continue
       list.push({ start: p.times.flightStartMs, end: p.times.flightEndMs, kind: 'flight', ref: `p:${p.request.id}` })
@@ -207,7 +193,7 @@ export class PlanningContext {
    * de a védelme nem az oktató dolga (SZB-20).
    */
   isOwnUsage(ref: string): boolean {
-    return ref.startsWith('p:') || this.#ownUsageRefs.has(ref)
+    return ref.startsWith('p:') || this.existing.isOwnUsageRef(ref)
   }
 
   /**
@@ -282,68 +268,8 @@ export class PlanningContext {
     return this.catalog.resourceKind(id)
   }
 
-  /** Az oktató saját foglalása: ő az oktatója, vagy résztvevője. */
-  #isOwnBooking(b: ExistingBooking): boolean {
-    return b.instructorId === this.snapshot.instructorId || b.participantIds.includes(this.snapshot.instructorId)
-  }
-
   #bookingIsSimulator(b: ExistingBooking): boolean {
     return b.resourceId !== undefined && this.resourceKind(b.resourceId) === 'simulator'
-  }
-
-  #indexExisting(b: ExistingBooking): void {
-    const start = toMs(b.start)
-    const end = toMs(b.end)
-    const long = end - start > LONG_BOOKING_MS
-    const add = (key: string, iv: Interval): void => {
-      const list = this.#existing.get(key) ?? []
-      list.push(iv)
-      this.#existing.set(key, list)
-    }
-    if (b.resourceId) {
-      const fs = b.flightStart ? toMs(b.flightStart) : start
-      const fe = b.flightEnd ? toMs(b.flightEnd) : end
-      const turnaround = this.resource(b.resourceId).turnaroundMinutes * MINUTE_MS
-      const hard = long || b.type === 'maintenance' || b.type === 'operation'
-      add(`res:${b.resourceId}`, { start: fs, end: fe + turnaround, hard, ref: b.id })
-    }
-    if (this.#isOwnBooking(b)) add('instr', { start, end, hard: long, ref: b.id })
-    for (const id of b.participantIds) add(`stu:${id}`, { start, end, hard: long, ref: b.id })
-    if (b.classroomId) add(`room:${b.classroomId}`, { start, end, hard: true, ref: b.id })
-  }
-
-  #buildIndexes(): void {
-    const push = <K, V>(map: Map<K, V[]>, key: K, value: V): void => {
-      const list = map.get(key)
-      if (list) list.push(value)
-      else map.set(key, [value])
-    }
-    for (const b of this.bookings) {
-      // Csak a fajtás (50, 100, 200 órás) karbantartás indítja újra a keretet (Q8, A9); a javítás nem.
-      if (b.resourceId && b.type === 'maintenance' && b.maintenanceLevel !== undefined) push(this.#usageByResource, b.resourceId, { start: toMs(b.start), end: toMs(b.end), kind: 'maintenance', ref: `b:${b.id}` })
-      if (!b.flightStart) continue
-      const fs = toMs(b.flightStart)
-      const date = localParts(fs, this.tz).date
-      if (b.resourceId) {
-        push(this.#flightStartsByResourceDay, `${b.resourceId}|${date}`, fs)
-        // A gép kiesése (hosszú operációs foglalás, 7.2) nem repülés, a keretet nem fogyasztja (HJ-004): a FlightLogger
-        // minden gépfoglaláshoz ad repülési időt, itt a foglalás teljes idejét. A rövid operációs repülés beszámít.
-        const outage = b.type === 'operation' && toMs(b.end) - toMs(b.start) > LONG_BOOKING_MS
-        if (b.flightEnd && b.type !== 'maintenance' && !outage) {
-          push(this.#usageByResource, b.resourceId, { start: fs, end: toMs(b.flightEnd), kind: 'flight', ref: `b:${b.id}` })
-          if (this.#isOwnBooking(b)) this.#ownUsageRefs.add(`b:${b.id}`)
-        }
-        if (fs >= this.nowMs && this.resourceKind(b.resourceId) === 'aircraft') {
-          // A megfigyelő nem repül; a többnövendékes foglalásban mindenki a saját szakaszában (KBR-10).
-          for (const id of flyingParticipantIds(b)) push(this.#futureFlightsByStudent, id, studentFlightSegment(b, id)?.start ?? fs)
-        }
-      }
-      if (b.instructorId === this.snapshot.instructorId) {
-        const students = bookingStudentIds(b) ?? []
-        if (students.length === 0) push(this.#ownFlightsByDay, date, { studentId: flyingParticipantIds(b)[0], start: fs })
-        for (const id of students) push(this.#ownFlightsByDay, date, { studentId: id, start: studentFlightSegment(b, id)?.start ?? fs })
-      }
-    }
   }
 
   /**
@@ -680,7 +606,7 @@ export class PlanningContext {
 
   // ---------- ütközések ----------
 
-  #conflicts(map: Map<string, Interval[]>, key: string, start: number, end: number): Interval[] {
+  #conflicts(map: ReadonlyMap<string, Interval[]>, key: string, start: number, end: number): Interval[] {
     return (map.get(key) ?? []).filter((iv) => overlaps(start, end, iv.start, iv.end))
   }
 
@@ -691,7 +617,7 @@ export class PlanningContext {
     let total = 0
     // A közös briefing csapat tagjai ugyanazt az időt foglalják: egyszer számít (KBR-01).
     const teams = new Set<string>()
-    for (const map of [this.#existing, this.#occupancy]) {
+    for (const map of [this.existing.intervals, this.#occupancy]) {
       for (const iv of map.get('instr') ?? []) {
         const team = map === this.#occupancy ? this.#teamOf.get(iv.ref) : undefined
         if (team !== undefined) {
@@ -713,7 +639,7 @@ export class PlanningContext {
     const dayStart = localToMs(date, 0, this.tz)
     const dayEnd = localToMs(addDays(date, 1), 0, this.tz)
     let gap: number | undefined
-    for (const [map, skipLong] of [[this.#existing, true], [this.#occupancy, false]] as const) {
+    for (const [map, skipLong] of [[this.existing.intervals, true], [this.#occupancy, false]] as const) {
       for (const iv of map.get('instr') ?? []) {
         if (iv.ref === requestId || iv.end <= dayStart || iv.start >= dayEnd) continue
         if (skipLong && iv.hard) continue
@@ -727,7 +653,7 @@ export class PlanningContext {
   /** Az első repülés-e a gépen aznap (SZB-05): meglévő és tervezett foglalásokkal. */
   isFirstFlightOfDay(resourceId: string, flightStartMs: number, excludeRequestId?: string): boolean {
     const date = localParts(flightStartMs, this.tz).date
-    for (const fs of this.#flightStartsByResourceDay.get(`${resourceId}|${date}`) ?? []) {
+    for (const fs of this.existing.flightStartsOn(resourceId, date)) {
       if (fs < flightStartMs) return false
     }
     for (const p of this.#placements) {
@@ -743,7 +669,7 @@ export class PlanningContext {
    */
   aircraftFliesOnDay(resourceId: string, flightStartMs: number, excludeRequestId?: string): boolean {
     const date = localParts(flightStartMs, this.tz).date
-    if ((this.#flightStartsByResourceDay.get(`${resourceId}|${date}`) ?? []).length > 0) return true
+    if (this.existing.flightStartsOn(resourceId, date).length > 0) return true
     return this.#placements.some(
       (p) => !p.standby && p.times.resourceId === resourceId && p.request.id !== excludeRequestId && localParts(p.times.flightStartMs, this.tz).date === date,
     )
@@ -849,7 +775,7 @@ export class PlanningContext {
   #daysSinceLastFlight(studentId: string, date: LocalDate, beforeMs: number, requestId: string): number | undefined {
     // Ha a héten már van korábbi repülése, attól számítunk (a sürgősség megszűnik).
     let latest: number | undefined
-    for (const fs of this.#futureFlightsByStudent.get(studentId) ?? []) {
+    for (const fs of this.existing.futureFlightsOf(studentId)) {
       if (fs < beforeMs) latest = Math.max(latest ?? 0, fs)
     }
     for (const p of this.#placements) {
@@ -865,7 +791,7 @@ export class PlanningContext {
 
   #dayOrderOffset(student: EffectiveStudent | undefined, date: LocalDate, flightStartMs: number, requestId: string): number | undefined {
     if (student?.dayOrder === undefined) return undefined
-    const others: Array<{ order: number | undefined; start: number }> = (this.#ownFlightsByDay.get(date) ?? []).map((o) => ({
+    const others: Array<{ order: number | undefined; start: number }> = this.existing.ownFlightsOn(date).map((o) => ({
       order: o.studentId ? this.catalog.student(o.studentId)?.dayOrder : undefined,
       start: o.start,
     }))
@@ -1107,7 +1033,7 @@ export class PlanningContext {
         planClash = true
         fail(code, `ütközik a tervezett foglalással (${label})`)
       }
-      for (const iv of this.#conflicts(this.#existing, key, start, end)) {
+      for (const iv of this.#conflicts(this.existing.intervals, key, start, end)) {
         if (mateBookings?.has(iv.ref) || ignored(iv.ref)) continue
         if (iv.hard) fail(code, `${label}: kiesés vagy karbantartás`)
         else warn({ kind: 'doubleBooking', message: `Kettős foglalás: ${label}`, requestId: request.id }, true)
@@ -1137,7 +1063,7 @@ export class PlanningContext {
         planClash = true
         fail('roomBusy', 'a terem foglalt (terv)')
       }
-      if (this.#conflicts(this.#existing, `room:${t.classroomId}`, t.startMs, t.endMs).some((iv) => !ignored(iv.ref))) fail('roomBusy', 'a terem foglalt')
+      if (this.#conflicts(this.existing.intervals, `room:${t.classroomId}`, t.startMs, t.endMs).some((iv) => !ignored(iv.ref))) fail('roomBusy', 'a terem foglalt')
     }
     if (quick && hard.length > 0) return undefined
 
@@ -1290,7 +1216,7 @@ export class PlanningContext {
     const down = (ms: number): number => Math.floor(ms / step) * step
     const weekStart = localToMs(this.weekDays[0]!, 0, this.tz)
     const weekEnd = localToMs(addDays(this.horizonEnd, 1), 0, this.tz)
-    const intervals = (key: string): Interval[] => [...(this.#existing.get(key) ?? []), ...(this.#occupancy.get(key) ?? [])]
+    const intervals = (key: string): Interval[] => [...(this.existing.intervals.get(key) ?? []), ...(this.#occupancy.get(key) ?? [])]
     const result = new Set<number>()
     // A nap első jelöltje a nyitás + briefing + motorpróba (A5): a rács nélkül akár 25
     // perccel később indulna a nap első repülése.
