@@ -1,6 +1,6 @@
 import type { BookedInFlightLogger, BookingRequest, Decision, DecisionIssue, Dilemma, Proposal, UnplacedRequest } from '../../model/planning'
 import type { Evaluation, Times } from '../context'
-import type { TeamLayout } from '../teams'
+import type { ActiveTeam, TeamLayout } from '../teams'
 import type { PlanEnv } from './env'
 import { keepFor } from './helpers'
 
@@ -86,4 +86,10 @@ export function createPlanState(): PlanState {
 export function commit(env: PlanEnv, state: PlanState, e: Evaluation, decidedBy: Proposal['decidedBy'], standby: boolean, dilemmaId?: string, extra: { recorded?: boolean } = {}): void {
   env.ctx.place({ request: e.request, times: e.times, standby, keep: keepFor(e.request, decidedBy) })
   state.placed.set(e.request.id, { evaluation: e, decidedBy, standby, ...(dilemmaId ? { dilemmaId } : {}), ...(extra.recorded ? { recorded: true } : {}) })
+}
+
+/** A csapat tagjai a közös elrendezés szerinti helyükre kerülnek (KBR-07, KBR-09); a kontextusban már ott vannak. */
+export function keepTeam(state: PlanState, team: ActiveTeam, layout: TeamLayout, evaluations: readonly Evaluation[], decidedBy: Proposal['decidedBy']): void {
+  team.members.forEach((m, i) => state.placed.set(m.id, { evaluation: evaluations[i]!, decidedBy, standby: false }))
+  state.teamLayouts.set(team.id, layout)
 }
