@@ -6,7 +6,7 @@ import { outsidePreferredWindows, type BookedInFlightLogger, type BookingRequest
 import { civilTwilight } from '@core/time/solar'
 import { addDays, daysBetween, localParts, localToMs, toMs } from '@core/time/zoned'
 import { assessHour, hourCloudBase, hourValues, NO_CEILING_FT } from '@core/weather/rating'
-import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { Badge, Button, Card, Empty, PageHeader } from '../components/ui'
 import { BOOKING_STATUS_LABELS, BOOKING_TYPE_LABELS, dateTimeShort, dayLabel, hhmm, personName, requestKindLabel, requestKindShort, requestLabel, resolveText, resourceLabel, timeOf } from '../format'
 import { useApp, useNow } from '../state'
@@ -73,6 +73,11 @@ export function DraftView() {
   const now = useNow()
   const [view, setView] = useState<'day' | 'week'>('day')
   const [moving, setMoving] = useState(false)
+  /** Az áthelyező térkép az idővonal alatt, teljes szélességben nyílik (HJ-065); megnyitáskor odagörget. */
+  const pickerRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (moving) pickerRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [moving])
   const [drag, setDrag] = useState<Drag | null>(null)
   const trackRef = useRef<HTMLDivElement | null>(null)
 
@@ -860,27 +865,6 @@ export function DraftView() {
                   </>
                 )}
               </div>
-              {moving && selectedRequest && !selectedProposal.standby && (
-                <div className="picker-wrap">
-                  <h3>Áthelyezés bármelyik napra</h3>
-                  <SlotPicker
-                    key={selectedRequest.id}
-                    request={selectedRequest}
-                    onDecide={(d) => {
-                      if (d.kind === 'assign') {
-                        // Csapattagnál az egész csapat tolódik ugyanannyival (KBR-08).
-                        const own = selectedProposal.slot.flightStart ?? selectedProposal.slot.start
-                        const target = d.slot.flightStart ?? d.slot.start
-                        const row = d.slot.resourceId ?? d.slot.classroomId
-                        const group = groupOf(row)
-                        if (selectedProposal.teamId !== undefined && row && group) moveTeamTo(selectedProposal, Math.round((toMs(target) - toMs(own)) / 60_000), row, group)
-                        else moveTo(d.requestId, d.slot)
-                      }
-                      setMoving(false)
-                    }}
-                  />
-                </div>
-              )}
             </Card>
           ) : selectedFl ? (
             flDetails(selectedFl)
@@ -891,6 +875,36 @@ export function DraftView() {
           )}
         </aside>
       </div>
+
+      {moving && selectedProposal && selectedRequest && !selectedProposal.standby && (
+        <div ref={pickerRef} className="move-picker">
+          <Card
+            title={`Áthelyezés bármelyik napra: ${requestLabel(bundle, selectedRequest)}`}
+            actions={
+              <Button small variant="ghost" onClick={() => setMoving(false)}>
+                Bezárás
+              </Button>
+            }
+          >
+            <SlotPicker
+              key={selectedRequest.id}
+              request={selectedRequest}
+              onDecide={(d) => {
+                if (d.kind === 'assign') {
+                  // Csapattagnál az egész csapat tolódik ugyanannyival (KBR-08).
+                  const own = selectedProposal.slot.flightStart ?? selectedProposal.slot.start
+                  const target = d.slot.flightStart ?? d.slot.start
+                  const row = d.slot.resourceId ?? d.slot.classroomId
+                  const group = groupOf(row)
+                  if (selectedProposal.teamId !== undefined && row && group) moveTeamTo(selectedProposal, Math.round((toMs(target) - toMs(own)) / 60_000), row, group)
+                  else moveTo(d.requestId, d.slot)
+                }
+                setMoving(false)
+              }}
+            />
+          </Card>
+        </div>
+      )}
 
       {notPlanned.length > 0 && (
         <Card title={`Nincs a terven (${notPlanned.length})`} className="not-planned">

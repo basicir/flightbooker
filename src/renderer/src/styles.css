@@ -2217,6 +2217,10 @@ kbd {
 .not-planned {
   margin-top: 16px;
 }
+/* Az áthelyező térkép az idővonal alatt, teljes szélességben (HJ-065) */
+.move-picker {
+  scroll-margin: 16px;
+}
 .not-planned li {
   display: flex;
   gap: 8px;
