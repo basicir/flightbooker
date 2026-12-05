@@ -52,6 +52,8 @@ export default defineConfig({
         '@core': resolve('src/core'),
         '@browser-demo': resolve('src/renderer/src/browserDemo/unavailable.ts'),
         '@dev-tools/ui': resolve(devBuild ? 'src/renderer/src/components/devTools.tsx' : 'src/renderer/src/components/devToolsDisabled.tsx'),
+        // Árnyékfutás a befagyasztott motorral (refaktor-terv 3.0): csak a DEV-ben.
+        '@dev-tools/shadow': resolve(devBuild ? 'src/renderer/src/shadow/shadowEngine.ts' : 'src/renderer/src/shadow/shadowEngineDisabled.ts'),
       },
     },
     plugins: [react(), rendererCsp()],

@@ -14,7 +14,7 @@ import { useApp, useNow, type ScreenId } from './state'
 import { Button, ErrorList, LoadingOverlay, progressSummary } from './components/ui'
 import { HelpIcon, useHelp } from './help/HelpPanel'
 import { UpdateBanner, useUpdateState } from './update/UpdateGate'
-import { DevBadge, DevImportNotice } from '@dev-tools/ui'
+import { DevBadge, DevImportNotice, ShadowBadge } from '@dev-tools/ui'
 
 /** Oldalsáv: áttekintés, a heti munkafolyamat öt lépése sorban, végül a kiegészítők. */
 const NAV_GROUPS: ReadonlyArray<{ title?: string; items: ReadonlyArray<{ id: ScreenId; label: string; step?: number }> }> = [
@@ -77,6 +77,7 @@ export function App() {
                 előnézet
               </span>
             )}
+            <ShadowBadge />
           </div>
         )}
         {NAV_GROUPS.map((g, gi) => (

@@ -9,5 +9,6 @@ type Props<T extends (props: never) => unknown> = Parameters<T>[0]
 export const DevTools = (): null => null
 export const DevImportNotice = (_props: Props<typeof Real.DevImportNotice>): null => null
 export const DevBadge = (_props: Props<typeof Real.DevBadge>): null => null
+export const ShadowBadge = (): null => null
 export const StableImport = (): null => null
 export const StableApiKeyButton = (_props: Props<typeof Real.StableApiKeyButton>): null => null

@@ -145,8 +145,8 @@ Lépések (mindegyik külön refaktor-commit, az aranyminták végig azonosak; a
   heteket lát; az árnyékfutás a valódi heteken igazolja ugyanezt, úgy, hogy valódi adat nem kerül sem a repóba,
   sem a csevegésbe.
   - A 3. fázis kezdetén (a 2. fázis javításai után) a motor befagyasztott másolata `planLegacy` néven megmarad,
-    git-címke: `motor-elotte`. Csak a `@dev-tools/ui` aliason át van bekötve, így a fő kiadásba nem kerül
-    (a `tools/release/buildGuard.ts` ellenőrzi).
+    git-címke: `motor-elotte`. Csak a `@dev-tools/shadow` aliason át van bekötve (a háttérszál nem töltheti be
+    a `@dev-tools/ui` felületi modulját), így a fő kiadásba nem kerül (a `tools/release/buildGuard.ts` ellenőrzi).
   - A Foglalástervező DEV minden tervezés után, a felületet nem akasztva, lefuttatja a régi motort is, és
     összeveti a két eredményt. A DEV-jelvény: „Árnyékmotor: egyezik” vagy „N eltérés”; a részletek csak
     igényazonosítót és mezőnevet mutatnak, nevet, e-mailt, kommentet nem, és semmit nem naplóz.
@@ -155,6 +155,14 @@ Lépések (mindegyik külön refaktor-commit, az aranyminták végig azonosak; a
   - Eltérésnél a felhasználó szól; a hibát szintetikus hétként reprodukáljuk (`tests/fixtures/`), és az
     aranymintákba is felvesszük.
   - A 4. fázis végén (a `PlanningContext` szétbontása után) a másolat és a jelvény törlődik.
+  - **Kész (2026-12-05):** a `src/core/engineLegacy/` a `plan`, `bookingLink`, `context`, `scoring`, `teams` és
+    `maintenance` modul másolata (a közös `model/`, `limits/`, `draft/` nincs lemásolva: azokat a refaktor nem
+    alakítja át). Az árnyékszál (`src/renderer/src/shadow/`) minden kész terv után külön szálon fut, futás közben
+    csak a legutóbbi tervet veti össze; az összevető (`compare.ts`) csak útvonalat ad (mezőnév és igény-, csapat-
+    vagy dilemma-azonosító). A jelvény az oldalsáv tetején: „Árnyékmotor: egyezik / N eltérés / hiba”; eltérésnél
+    a részletek kinyithatók és kimásolhatók. A `tests/core/engineLegacy` 8 gazdag héten ellenőrzi, hogy a két
+    motor azonos (így egy csak az egyikbe tett javítás kiderül); az ESLint csak az árnyékszálnak engedi az
+    importot; a csomagolási őr a DEV-buildben megköveteli, a fő buildben tiltja az árnyékszálat.
 - **3.1** `PlanEnv` és `PlanState` típus és létrehozó függvény; a `plan()` ezeken keresztül éri el a gyűjteményeket.
   Logika nem mozdul.
 - **3.2** A csak env-től függő segédfüggvények kiköltöznek a `helpers.ts`-be.
@@ -202,7 +210,7 @@ frissítése, a Claude Docs-beli koncepciódokumentum szinkronizálása. A `main
 | 0. Biztonsági háló | kész (2026-12-01) | hívásnapló-aranyminta, 9/10 próba elkapva; HJ-001, HJ-002 |
 | 1. Feltárás | kódátnézés kész (2026-12-02); felületi bejárás (`/fb-ux`) kész (2026-12-05): HJ-056–HJ-069. Csak az appban ellenőrizhető: az első beállítás 2–7. lépése (API-kulcs kell), a vágólapos import, az Adatforrás és a Frissítés fül | 70 hibajegy: 5 S1, 30 S2, 31 S3, 4 S4 (HJ-001–HJ-070; a HJ-055 a 2. fázisban, a HJ-056–069 a felületi bejáráson, a HJ-070 a HJ-067 javítása közben került elő); a javítás sorrendje a felhasználó döntése; a HJ-058 elvetve (a felhasználó döntése: elfogadás előtt a stabilitás nem számít) |
 | 2. Súlyos hibák | az 5 S1 (2026-12-02), a 7 fő S2 (2026-12-04), a többi „2” jelű S2 és az S3-ak javítva (2026-12-05) | S1: HJ-003 (9a501fe), HJ-004 (aaef256), HJ-005 (a5fee66), HJ-006/007 (c7bf3fa). Fő S2: HJ-012 (d456e1d), HJ-008 (440686a), HJ-009 (2179c56), HJ-029 (2d6bfac), HJ-030/031 (3bddbe6), HJ-033 (502dbd8). Többi „2”: HJ-055 (4e5a0b8, a felhasználó döntése: ideiglenes keret-ellenőrzés), HJ-001/015 (8f158b8), HJ-016/018/019 (e53209d), HJ-017 (8871b4e), HJ-024/025 (8a764dc), HJ-026/027/028 (814df3d; a HJ-028 élő ellenőrzése hátra), HJ-032 (36af8fe). S3 (a felhasználó kérésére a javasolt fázistól függetlenül): HJ-034 (a070a53), HJ-035 (ea8d573), HJ-036 (fc78b61), HJ-037/038 (11fc9cb), HJ-039 (d6b6539, a gyanú igazolva), HJ-040/041 (fb1b3e6), HJ-042 (bd57b68), HJ-044 (48cb811), HJ-045 (66a6bf4), HJ-046 (7fa4b6f), HJ-048/049 (e85022d), HJ-050 (680aa02). A felületi bejárás S3-ai: HJ-056/057/063/069 (22aeccb), HJ-059/060 (f567afb), HJ-061 (1843e25), HJ-062 (f0a1522), HJ-064 (37413a9), HJ-065 (a6937a2), HJ-066/067 (28159e0), HJ-068 (f4afa38), HJ-070 (fd3eeba, a felhasználó döntése: kimarad az importból). Hátra a „3+” jelű S2-k (010, 011, 013, 014, 020, 021, 022, 023): a motor átalakítása közben vagy után; az S3-ból a HJ-043 (élő ellenőrzés a FlightLoggerben); a HJ-047 elvetve (a felhasználó döntése: a NOV-07 a koncepcióban „Elvetve”) |
-| 3. Motor-pipeline | nincs elkezdve | |
+| 3. Motor-pipeline | 3.0 kész (2026-12-05): árnyékfutás a DEV-ben; következik a 3.1 (`PlanEnv`, `PlanState`) | befagyasztott motor: `motor-elotte` címke (0aa4b88), `src/core/engineLegacy/`; árnyékszál és jelvény: `src/renderer/src/shadow/`, `@dev-tools/shadow` |
 | 4. PlanningContext | nincs elkezdve | |
 | 5. Felület | nincs elkezdve | |
 | 6. Főfolyamat | nincs elkezdve | |

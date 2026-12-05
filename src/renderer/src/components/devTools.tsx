@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import type { PromotionRun, PromotionState, StableImportSummary } from '../../../shared/api'
 import { api } from '../bridge'
 import { useUpdateState } from '../update/UpdateGate'
 import { Button, Field, TextInput } from './ui'
+import { shadowStore } from '@dev-tools/shadow'
 
 /**
  * A fejlesztői (DEV) változat felületelemei (FRS-09–FRS-11). Csak a DEV-buildbe kerülnek: a fő
@@ -16,6 +17,59 @@ export function DevBadge(props: { readonly version: string }) {
     <span className="dev-flag" title={`Fejlesztői változat (${props.version})`}>
       DEV
     </span>
+  )
+}
+
+/**
+ * Az árnyékfutás jelvénye (refaktor-terv 3.0): a legutóbbi tervezésnél ugyanazt adta-e az átalakított és a
+ * befagyasztott (refaktor előtti) motor. Eltérésnél a részletek – csak mezőnevek és azonosítók – kinyithatók
+ * és kimásolhatók, hogy a hibát szintetikus héten reprodukálni lehessen.
+ */
+export function ShadowBadge() {
+  const state = useSyncExternalStore(shadowStore.subscribe, shadowStore.get)
+  const [open, setOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+  if (state.kind === 'idle') return null
+  if (state.kind !== 'mismatch') {
+    const [text, title, tone] =
+      state.kind === 'running'
+        ? ['számol…', 'A befagyasztott motor a legutóbbi tervet számolja.', '']
+        : state.kind === 'match'
+          ? ['egyezik', 'A legutóbbi tervezésnél az átalakított és a befagyasztott (refaktor előtti) motor ugyanazt adta.', ' ok']
+          : ['hiba', 'A befagyasztott motor a legutóbbi tervezésnél hibát dobott (vagy a szála nem indult el).', ' diff']
+    return (
+      <span className={`shadow-flag${tone}`} title={title} role="status">
+        Árnyékmotor: {text}
+      </span>
+    )
+  }
+  const { count, paths } = state.differences
+  const copy = async (): Promise<void> => {
+    await api.copyText([`Árnyékmotor: ${count} eltérés`, ...paths, ...(count > paths.length ? [`… és még ${count - paths.length}`] : [])].join('\n'))
+    setCopied(true)
+  }
+  return (
+    <>
+      <button type="button" className="shadow-flag diff" aria-expanded={open} onClick={() => setOpen((o) => !o)} title="A két motor eredménye eltér: részletek">
+        Árnyékmotor: {count} eltérés
+      </button>
+      {open && (
+        <div className="shadow-details" role="status">
+          <p>A legutóbbi tervezésnél az átalakított motor mást adott, mint a befagyasztott. A lista csak mezőneveket és azonosítókat tartalmaz.</p>
+          <ul>
+            {paths.map((p, i) => (
+              <li key={i}>
+                <code>{p}</code>
+              </li>
+            ))}
+          </ul>
+          {count > paths.length && <p>… és még {count - paths.length}</p>}
+          <button type="button" className="btn btn-small" onClick={() => void copy()}>
+            {copied ? 'Kimásolva' : 'Részletek másolása'}
+          </button>
+        </div>
+      )}
+    </>
   )
 }
 

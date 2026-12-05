@@ -161,6 +161,7 @@ h4 {
   font-size: 16px;
   padding: 0 8px;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
@@ -181,6 +182,48 @@ h4 {
   color: var(--warn);
   border-radius: 99px;
   padding: 1px 8px;
+}
+/* Árnyékfutás a befagyasztott motorral (refaktor-terv 3.0, csak a DEV-ben) */
+.shadow-flag {
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--muted);
+  border: none;
+  border-radius: 99px;
+  padding: 1px 8px;
+}
+.shadow-flag.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.shadow-flag.diff {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+button.shadow-flag {
+  cursor: pointer;
+}
+.shadow-details {
+  flex-basis: 100%;
+  font-size: 11px;
+  font-weight: 400;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.shadow-details p,
+.shadow-details ul {
+  margin: 0;
+}
+.shadow-details ul {
+  padding-left: 16px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+.shadow-details code {
+  word-break: break-all;
 }
 .nav-item {
   width: 100%;

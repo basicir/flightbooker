@@ -8,6 +8,7 @@ export default defineConfig({
       '@browser-demo': resolve('src/renderer/src/browserDemo/browserDemoApi.ts'),
       '@dev-tools/main': resolve('src/main/dev/devTools.ts'),
       '@dev-tools/ui': resolve('src/renderer/src/components/devTools.tsx'),
+      '@dev-tools/shadow': resolve('src/renderer/src/shadow/shadowEngine.ts'),
     },
   },
   test: {

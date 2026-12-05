@@ -22,6 +22,7 @@ export default defineConfig({
       '@core': resolve('src/core'),
       '@browser-demo': resolve('src/renderer/src/browserDemo/browserDemoApi.ts'),
       '@dev-tools/ui': resolve('src/renderer/src/components/devTools.tsx'),
+      '@dev-tools/shadow': resolve('src/renderer/src/shadow/shadowEngine.ts'),
     },
   },
   plugins: [react(), devCsp()],
