@@ -2345,6 +2345,188 @@
     "b42ece9b917bc820": "4f53cda18c2baa0c"
    }
   },
+  "tests/ui/helykeresesRaeres.test.tsx": {
+   "draft/weekPlan.adoptFlightLoggerBookings": {
+    "6e3582e223a33a42": "82912968682a5d8c",
+    "adebf0616ce968ae": "0525b2ce4f8c1aa9"
+   },
+   "draft/weekPlan.applyCompletedChanges": {
+    "5864682f1b6846c4": "0525b2ce4f8c1aa9",
+    "e0c55505b30d4cca": "82912968682a5d8c"
+   },
+   "draft/weekPlan.changesInput": {
+    "48cc0f432c8bf45d": "4f53cda18c2baa0c",
+    "fa4f6d0f59c94d11": "4f53cda18c2baa0c"
+   },
+   "draft/weekPlan.createWeekPlan": {
+    "ea88c4027e12315d": "82912968682a5d8c"
+   },
+   "draft/weekPlan.defaultFlightRequest": {
+    "02f41ae388932f30": "c38ee4ea47f485b7",
+    "02f72c6bbb29c48e": "cc3af96157ea2dfe",
+    "0bfafe150dd696d8": "a1ffc1177c258aed",
+    "1b5df64e3fa7d83d": "16062f5d643b3367",
+    "23378eb73aa9e66f": "4df4dc194b6c3ded",
+    "24c3d29918cb60a4": "05fd112f796f3add",
+    "27d81c43e53200ae": "155565e79aea06a7",
+    "27f3222b80905652": "e272c2c4bb7ce85e",
+    "2840a7acb59f6ad8": "438fed0024b7222a",
+    "2b56bc8fb2c83223": "3b6122ced694d2a5",
+    "3617093fa759e014": "8aebe34261d8bbf6",
+    "40831f40e59bf938": "02e1834ebe13fe13",
+    "4107f2f3f2a82805": "2c63b153dabdfb0e",
+    "41f145c4b6a890f5": "0b1137b660b26263",
+    "46b986bdae700874": "60b580f2098bc9ca",
+    "53ae6e7698dd7a5e": "5bf1230a87e83f3a",
+    "541cd245b8474e6e": "3b39b3083a5fae25",
+    "57042cdd969dd695": "55a716ba5edd4760",
+    "5fe51d968dc5c7e2": "17f9e85d0d662b5b",
+    "616f607e2faecc06": "ecbd1d93d7dc20a6",
+    "61cd0048f4900531": "c1442b4c0cc4664b",
+    "6c78106551105773": "d9998b84dbfb225e",
+    "766ca11cbd62f613": "822f224e722b94a4",
+    "871fd1ee89ebaeaf": "e8a55078aeea9736",
+    "91f6de7945e66217": "c0658b7ab372130f",
+    "9bb0f2e0f2fc7747": "98fbe66c68c4f625",
+    "9d160c9938e3c245": "60b811f689adda37",
+    "a02462849fdddbec": "9e3bfca5083585a4",
+    "a2a7865510702a1b": "1452c707f38c3ec0",
+    "a5084c2005ea0354": "626080b0ca11c9a3",
+    "ab7efec63494dad7": "1eae1793ca593569",
+    "b1a7339b15da8669": "2d418b40c053cc22",
+    "c548c547809072b6": "6ef23263bcc7c8eb",
+    "c6e318c1197f3c5d": "4a5000563d734417",
+    "c8838726b358f1f5": "c79d523887139a72",
+    "cd2f3c2ecf15f22d": "184381bccde79cb4",
+    "ce9bd3247722bd8f": "4bb559afa6bcc473",
+    "d1dd88ad2780c712": "c27b27be49f90690",
+    "d6aef50eecf26c45": "a403075986a8113a",
+    "d8e29d1f8bf8b588": "54f971cba300167c",
+    "ddc12d8f0768ae12": "604694b05fa7dabb",
+    "e0984070cee88867": "80afe861957c40bd",
+    "e4f7b059fd28b081": "98f2b6664375821f",
+    "edd159dae82d5e65": "0fe17e0609e10bd9",
+    "ffabc8f0b1e4c512": "dfc89393e80b3926"
+   },
+   "draft/weekPlan.defaultWeekStart": {
+    "4fb52d3f562d31ea": "faffe734ef290597"
+   },
+   "draft/weekPlan.exportedInput": {
+    "48cc0f432c8bf45d": "4f53cda18c2baa0c",
+    "fa4f6d0f59c94d11": "4f53cda18c2baa0c"
+   },
+   "draft/weekPlan.lockedCarriedIds": {
+    "29a3e8ff83f54cbd": "4f53cda18c2baa0c"
+   },
+   "draft/weekPlan.manualMoveCount": {
+    "fa4f6d0f59c94d11": "5feceb66ffc86f38"
+   },
+   "draft/weekPlan.mondayOf": {
+    "4fb52d3f562d31ea": "faffe734ef290597"
+   },
+   "draft/weekPlan.normalizeChanges": {
+    "3d0adc04cf438ec2": "fc7c6d259d430e48",
+    "c3a00042913a131f": "2fb92fd9e1c0d8bb"
+   },
+   "draft/weekPlan.normalizeTeams": {
+    "43596bf6bf016307": "fc7c6d259d430e48",
+    "a847b774ce54a143": "2fb92fd9e1c0d8bb"
+   },
+   "draft/weekPlan.recordedInput": {
+    "48cc0f432c8bf45d": "4f53cda18c2baa0c",
+    "fa4f6d0f59c94d11": "4f53cda18c2baa0c"
+   },
+   "draft/weekPlan.relativeWeekLabel": {
+    "143569fa7bb59649": "317f91dcdd5c5f7f"
+   },
+   "draft/weekPlan.requestTotals": {
+    "3986fd90ff65ad43": "d98db0f6c1ab0913",
+    "cf1cbb66a638b486": "cadb3bbdc14bdbc5"
+   },
+   "draft/weekPlan.setRequestTask": {
+    "0fabb4741dbbfbd0": "494d3fc379168fe9",
+    "10690289a3cdf086": "747f632b6c37cc1b",
+    "1e464d490c4b24cb": "e18abfc09bcbdd02",
+    "362e6400ef2ef49d": "106ac2badebe36a4",
+    "49621f24b6a0ca2a": "c5b0c0e5769312d7",
+    "4f85be1cd7e3a8da": "d0567e45c7717bcc",
+    "51f682666c2684fb": "365a1cec1212a32e",
+    "54ba432ff5c6767a": "44fe5b0de7ee2467",
+    "5c641e20fa3da9f8": "b8c7416be3516688",
+    "6c5c39b2b6df753c": "956a0a90d5109af0",
+    "6e77f03fe8c0ba86": "a45bede0b9defcf0",
+    "87b2f3af35545a38": "a105dfa10eef873e",
+    "9b48d4f738823bff": "63d7071c20ec37ac",
+    "9ba68a676a675261": "d70c78290ad2ac6c",
+    "a2e0e54e34c6f581": "7d03016ad3303fc8",
+    "af69842d5d8c7e9d": "71e35b145c276046",
+    "b53f51b477a21be1": "895c626964d933bb",
+    "d738c9ce9f282dc7": "cdb879c7d0022686",
+    "da28f8cb12959c17": "bcc07d884d57a761",
+    "e2bdc05436c62349": "fa74b442af41cc72",
+    "e45d7124bb2b6491": "07e39ccd0c867f7b",
+    "e9848ad21202c7a9": "26fccd01df9acb99",
+    "f1d23d9419968fcb": "026b37284371e15a",
+    "f612a76ee5a07a92": "eeea426d83ec4368",
+    "f7ba2f0b7bbfe310": "1aac5aa5b040462b",
+    "fb2b47ee05e3ec30": "22da30542a36c350",
+    "fcb2776dfa6cdfbd": "1adabed2fbe7317e"
+   },
+   "draft/weekPlan.syncBriefingTimes": {
+    "94109d1186f90e04": "4f53cda18c2baa0c",
+    "9e8bec9c13e2bfc7": "586e4c0a5a1a25e8"
+   },
+   "draft/weekPlan.teamsOf": {
+    "48cc0f432c8bf45d": "4f53cda18c2baa0c"
+   },
+   "engine/plan.plan": {
+    "a783a7784fef2162": "03efb38fadafdc83",
+    "fb367e97cbfa6848": "f967a8b0b8d2c56c"
+   },
+   "engine/trial.trialPlan": {
+    "4ccc79612026e053": "49d34f949a96f68c"
+   },
+   "engine/trial.withRequests": {
+    "0180aab43967fcf7": "d0e0049eac846267",
+    "12d5af06de60ae06": "ae066be23cb6750b",
+    "2a1da8181bd6a5eb": "5332342bbba7f9e1",
+    "39957e84dcd20757": "facdeb2e1cc51df2",
+    "3aa316e72ccd7747": "a5271c0360017898",
+    "3b1f0c4b72f58762": "78f8a075992a3eca",
+    "3d28dd37fdb2ff2d": "19433acf82c14c4e",
+    "42eed34280131174": "92c97f7210779a85",
+    "43df9b705b3c4c7d": "6e81f0c6f62b555d",
+    "58a37a7f06d1f6e8": "20b1738df0509f84",
+    "5cdf8ca4a7c7db1d": "153003f09fe86994",
+    "5d72543d73133702": "90e057e6dbf52a91",
+    "640ac9857c91e9e3": "8eecac34cd1dfd54",
+    "79b9f7a6639d48cf": "87184ba184c080cf",
+    "7b761d03aefddf3e": "c504bfe6db3462fc",
+    "7d7d9370d86061c7": "4f20b169731cedca",
+    "8598e88a00e175b3": "f06bb9d7a01e8fb2",
+    "8a16815d0e717270": "eda89abe790d30e5",
+    "8c72824666ba6855": "e31180df22b8c60d",
+    "8c98ad659cda1d76": "d2cf39c8dff4be46",
+    "8d6cbcdb0680c15f": "b6d9534f955627f7",
+    "8f0a0a3c645ea92f": "fa0a18c420dd1b6e",
+    "943833d1233e5ca4": "4cc82703d53a9daf",
+    "a535abab852cf42f": "4cde97bba0ef73c1",
+    "a554f391e8fe1e80": "cc839900f5d28ece",
+    "a75acde993c7a73c": "0ceea9f930f82c51",
+    "b36e6eb5fe503845": "8fb56b78d7acda14",
+    "b5cd3cba1706968f": "bbc6bff2735186ec",
+    "b819ea7558635681": "234c143a1fb2a519",
+    "d61817782380ad22": "bb03f181bffa2d53",
+    "daa302823ff74bfc": "3bb8d5a14b9a6b94",
+    "e04e97dcba78da62": "b457a559b0da0b95",
+    "ee099e5d60328632": "ce1b0d5c7988688f"
+   },
+   "flImport/importBookings.openImportEntries": {
+    "94e1c3ed8f0fb563": "4f53cda18c2baa0c",
+    "b42ece9b917bc820": "4f53cda18c2baa0c",
+    "e41ae1b0391ec695": "3a41cd3581c9b48e"
+   }
+  },
   "tests/ui/igenyek.test.tsx": {
    "draft/weekPlan.adoptFlightLoggerBookings": {
     "6b5fbe267512d80e": "75aaa06c2b5aca09",

@@ -434,7 +434,7 @@ export const HELP: readonly HelpChapter[] = [
           list(
             '**Mi számít helynek.** Csak tiszta hely: kizáró feltétel és jóváhagyást kérő figyelmeztetés nélkül, legalább 2 óra múlva, repülésnél nem repülhetetlen időben. A növendéki és az oktatói limitek a szokásos módon számítanak.',
             '**Nem szorít ki.** A plusz igény a beállított kitöltő elsőbbséggel (alapból 3) kerül be, így a kézzel felvett igényeidet nem mozdíthatja. Amit csak dilemmával vagy más igény kiszorításával lehetne felvenni, azt nem ajánlja.',
-            '**Sorrend.** Elöl, aki régebben repült, aztán a magasabb foglalási prioritású; a megadott ráérés nélküliek a végén, jelölve.',
+            '**Sorrend.** Elöl, aki régebben repült, aztán a magasabb foglalási prioritású; a megadott ráérés nélküliek a végén, jelölve (külön jelölve, ha a ráérése nem jött le a FlightLoggerből: ilyenkor frissítsd újra az adatokat).',
             '**Feladatok.** Elöl az automatikus következő feladat, utána néhány kézzel választható, végül a „feladat nélkül”. A növendék más igénye által tartott, a FlightLoggerben lefoglalt és a teljesített feladat nem szerepel.',
             '**Halasztott igény.** Akinek halasztott igénye van, annál új igény helyett a visszahozása szerepel; ilyenkor csak a halasztás szűnik meg.',
             '**Nyitott dilemmák.** Ha van eldöntetlen dilemma, a gomb előbb oda küld: hogy hol van még hely, a döntéseiden múlik.',

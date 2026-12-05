@@ -162,10 +162,13 @@ function OpeningsDialog(props: { readonly days?: number; readonly added: Added |
         return `Feladat nélkül (${where})`
     }
   }
+  /** A ráérése nem jött le a FlightLoggerből (HJ-078): nem „nincs megadva”, a teendő az újbóli frissítés (HJ-076). */
+  const availabilityFailed = (id: string): boolean => bundle?.snapshot.availabilityFailed?.includes(id) ?? false
   const studentLabel = (s: StudentOpeningsView): string => {
     const restore = s.options.some((o) => o.kind === 'restore')
     const count = restore ? 'halasztott igény' : `${s.options.length} lehetőség`
-    return `${nameOf(s.studentId)} – ${count}${s.missingAvailability ? ' · nincs megadott ráérés' : ''}`
+    const availability = s.missingAvailability ? (availabilityFailed(s.studentId) ? ' · a ráérése nem jött le' : ' · nincs megadott ráérés') : ''
+    return `${nameOf(s.studentId)} – ${count}${availability}`
   }
 
   const done = trial?.state === 'done' ? trial.trial : undefined
@@ -265,7 +268,13 @@ function OpeningsDialog(props: { readonly days?: number; readonly added: Added |
                   <Select ariaLabel="Feladat" value={option?.key ?? ''} onChange={setKey} options={student.options.map((o) => ({ value: o.key, label: optionLabel(o) }))} />
                 </Field>
               )}
-              {student?.missingAvailability && <p className="muted small">Nincs megadott ráérése a hétre: a motor szabadnak veszi, ezért a hely csak feltételes.</p>}
+              {student?.missingAvailability && (
+                <p className="muted small">
+                  {availabilityFailed(student.studentId)
+                    ? 'A ráérése nem jött le a FlightLoggerből: a motor szabadnak veszi, ezért a hely csak feltételes. Frissítsd újra az adatokat.'
+                    : 'Nincs megadott ráérése a hétre: a motor szabadnak veszi, ezért a hely csak feltételes.'}
+                </p>
+              )}
               {option && trialSummary(trial, option, (id) => requestName(id, option.request))}
             </>
           )}
