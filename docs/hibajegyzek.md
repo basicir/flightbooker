@@ -1163,7 +1163,7 @@ gyorsítótár nélkül végzetes hiba, vagy „ismeretlen haladás” jelzés, 
 feladatot (az igény feladat nélkül marad, és ezt jelzi). A két hiba egy javításban is kezelhető.
 **Döntés / állapot:** javítva (e7b0080, 2026-12-05; a felhasználó döntése: a 6.5 ezzel a kettővel kezdődik, a korábbi adat pótoljon, jelezve). Hibánál az előzmény-gyorsítótár legutóbbi sikeres letöltése számít (csak ha minden hozzárendelt növendéket lefed), a hibasor kiegészül: „– a tervezés a legutóbbi sikeres letöltés (ÉÉÉÉ-HH-NN óó:pp) adatával számol.”; ha nincs ilyen (vagy egy új növendék adata hiányzik belőle), a frissítés meghiúsul, mint a foglalásoknál (HJ-003), és a korábbi adat marad. A sikeres részek ilyenkor is a gyorsítótárba kerülnek; a pótolt adat nem kerül vissza frissként. Koncepció: ADT-04 pontosítva.
 
-### HJ-076 · S2 · adatfrissítés (ráérések hibája, main/data/refresh) · megerősítve
+### HJ-076 · S2 · adatfrissítés (ráérések hibája, main/data/refresh) · javítva
 **Mi a hiba:** ha egy személy ráérésének letöltése hibát ad, a motor őt a héten mindig szabadnak veszi. Az oktatónál ez
 nyom nélkül marad: a motor a „nem elérhető” időszakába is tervez, és „Ráérésen kívül” figyelmeztetést sem ad. A
 növendéknél a figyelmeztetés „Nincs megadva ráérés a hétre” – mintha a növendék nem adott volna meg semmit, pedig csak a
@@ -1179,7 +1179,7 @@ személy kulcsa kimarad a `availabilities`-ből, ami a „nincs megadva” esett
 **Javaslat:** a főfolyamatban: minden hibás ráérés kerüljön a hibalistába, a személy nevével; a pillanatkép jelölje a le
 nem jött ráéréseket, és a motor figyelmeztetése erre külön szöveget adjon („A ráérése nem jött le: a motor szabadnak
 veszi”), az oktatóra is. Az oktató saját ráérésének hibája lehetne végzetes is (a felhasználó dönt).
-**Döntés / állapot:** megerősítve; a javítás módjáról és sorrendjéről a felhasználó dönt.
+**Döntés / állapot:** javítva (d292732, 2026-12-05; a felhasználó döntése: a 6.5-ben a HJ-074/075 után). Minden hibás ráérés külön sort kap a személy nevével; a pillanatkép `availabilityFailed` mezője jelöli őket; a motor figyelmeztetése („A ráérése nem jött le a FlightLoggerből, ezért a motor szabadnak veszi: frissítsd újra az adatokat.”) a meg nem adottól külön, az oktatóra is (ha van igény). A motor továbbra is szabadnak veszi őket; az oktató saját ráérésének hibája nem végzetes (ez a javaslat nyitott változata, a felhasználó kérheti). Koncepció: SZB-03 pontosítva.
 
 ### HJ-077 · S4 · időjárás-pontosság (a mérés tárolója, main/skillStore) · megerősítve
 **Mi a hiba:** a modellpontosság mérése (ADT-07) hetek alatt gyűlik, és nem gyorsítótár. Ha a fájlja megvan, de épp nem
