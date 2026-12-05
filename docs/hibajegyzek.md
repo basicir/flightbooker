@@ -1044,7 +1044,7 @@ helyet halványan jelöli (`tentative`), a rögzítési lista nem.
 FlightLoggerbe” előtt kérdezzen rá („2 tétel helye még dilemmától függ – kihagyjam?”). Döntés kell.
 **Döntés / állapot:** javítva (fd3eeba, 2026-12-05). A felhasználó döntése (2026-12-05): kimaradnak az importból. `awaitingDecision` (core/flImport): a nem standby dilemmák igényei, az ideiglenes (`dilemmaId`) helyűek és a csapatuk; az `openImportEntries` kihagyja őket, a régi foglalásukat nem írja át és nem mondja le. A Rögzítési listán „dilemmára vár” tételek, Dilemmák gombbal. Koncepció: új FLI-19. Ellenőrizve a böngészős előnézetben.
 
-### HJ-071 · S2 · motor/standby és kézi döntés (pipeline `finalEvaluation`, context `reevaluate`) · megerősítve
+### HJ-071 · S2 · motor/standby és kézi döntés (pipeline `finalEvaluation`, context `reevaluate`) · javítva
 **Mi a hiba:** ha az oktató egy repülést maga tesz a helyére (dilemma-válasz, kézi mozgatás a tervezeten vagy „döntse el a
 rendszer”), és mellé standby elméletet kér, a repülés javaslatán „Kézi felülbírálás: ütközik a tervezett foglalással
 (növendék)” figyelmeztetés jelenik meg. Az ütközést a repülés saját standby elmélete okozza, amely szándékosan a repülés
@@ -1063,7 +1063,7 @@ szigorú újrafutást kér.
 **Érintett követelmény:** SZB-15, H06, 9.5
 **Javaslat:** a motorban: a végleges újraértékelés a repüléshez párosított standby elméleteket hagyja figyelmen kívül (a
 H06 felmentés tükre). A javítás az `engineLegacy`-be is kell (3.0).
-**Döntés / állapot:** megerősítve; a javítás sorrendje a felhasználó döntése (javasolt fázis: 3+).
+**Döntés / állapot:** javítva (6dd9993, 2026-12-05), a felhasználó kérésére a 4. fázis előtt. A `reevaluate` a repüléshez párosított standby elméleteket nem tekinti ütközésnek (`ignoreRefs`), az `engineLegacy`-ben is. Aranyminta: csak a review.test.ts H06 kézi mozgatásának javaslatáról tűnt el a hamis figyelmeztetés. A hét közbeni figyelést nem érintette: standby csak tervezett (nem FlightLogger-beli) repüléshez párosul.
 
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
