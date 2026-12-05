@@ -6,18 +6,14 @@ import { useEffect, useState } from 'react'
 import { api, isBrowserDemo } from '../bridge'
 import { StableApiKeyButton } from '@dev-tools/ui'
 import { useUpdateState } from '../update/UpdateGate'
-import {
-  AirportEditor,
-  ClassroomsEditor,
-  LimitsEditor,
-  MaintenanceEditor,
-  PlanningEditor,
-  ResourcesEditor,
-  StudentsEditor,
-  WeatherMinimaEditor,
-  WeightsEditor,
-  WorkTimeEditor,
-} from '../components/settingsEditors'
+import { MaintenanceEditor, ResourcesEditor } from '../components/settings/aircraft'
+import { AirportEditor } from '../components/settings/airport'
+import { ClassroomsEditor } from '../components/settings/classrooms'
+import { LimitsEditor } from '../components/settings/limits'
+import { PlanningEditor, WeightsEditor } from '../components/settings/planning'
+import { StudentsEditor } from '../components/settings/students'
+import { WeatherMinimaEditor } from '../components/settings/weather'
+import { WorkTimeEditor } from '../components/settings/workTime'
 import { Badge, Button, Card, ChoiceList, Dialog, ErrorList, Field, PageHeader, TextInput } from '../components/ui'
 import { FlBookingModeChoice, FlImportColors, FlImportGuide } from '../components/flImportGuide'
 import { UpdateSettings } from '../components/updateSettings'
