@@ -1,10 +1,8 @@
 import type { Settings } from '../config/schema'
 import { CRITERION_LABELS, type Criterion } from '../model/criteria'
 import type {
-  BookedInFlightLogger,
   BookingRequest,
   Decision,
-  DecisionIssue,
   Dilemma,
   DilemmaOption,
   HardCode,
@@ -13,18 +11,19 @@ import type {
   PlanWarning,
   Proposal,
   Slot,
-  UnplacedRequest,
 } from '../model/planning'
 import { bookingStudentIds } from '../model/bookingStudents'
 import { theoryHeadcount } from '../model/planning'
 import type { Snapshot } from '../model/snapshot'
 import { WEEKDAY_LABELS } from '../model/time'
 import { addDays, localParts, localToMs, MINUTE_MS, overlaps, toIso, toMs } from '../time/zoned'
-import { linkBookings, withoutSuperseded, type PlannedChange, type RecordedEntry } from './bookingLink'
-import { acceptedLimitsOf, HARD_CODE_LABELS, hoursText, PlanningContext, type Evaluation, type PlanOptions, type Times } from './context'
+import type { PlannedChange, RecordedEntry } from './bookingLink'
+import { acceptedLimitsOf, HARD_CODE_LABELS, hoursText, type Evaluation, type PlanOptions, type Times } from './context'
 import { advantage, criteriaFor, topFactors } from './scoring'
 import { requestPriorityOf } from '../config/operations'
-import { activeTeams, betterTeamCandidate, layoutTeam, resourceVariants, teamCandidates, teamUnits, type ActiveTeam, type TeamCandidate, type TeamLayout } from './teams'
+import { betterTeamCandidate, layoutTeam, resourceVariants, teamCandidates, teamUnits, type ActiveTeam, type TeamCandidate, type TeamLayout } from './teams'
+import { createPlanEnv } from './pipeline/env'
+import { createPlanState, type Placed } from './pipeline/state'
 
 /**
  * A foglalási motor (7. és 9. fejezet). Egyetlen determinisztikus, tiszta függvény:
@@ -66,15 +65,6 @@ export interface PlanInput {
   readonly options?: PlanOptions
 }
 
-interface Placed {
-  readonly evaluation: Evaluation
-  readonly decidedBy: Proposal['decidedBy']
-  readonly standby: boolean
-  dilemmaId?: string
-  readonly recorded?: boolean
-  readonly pairedRequestId?: string
-}
-
 const req = (id: string): string => `«req:${id}»`
 
 /** A jóváhagyást igénylő figyelmeztetések súlya (H22): a legenyhébbet ajánljuk. */
@@ -88,30 +78,8 @@ export function warningSeverity(e: Evaluation): number {
   return total
 }
 
-/**
- * A halasztott igények a döntések szerint. A rögzítettekre a döntés nem hat, kivéve ha a
- * FlightLogger-foglalásuk jelölést kapott a foglalási tervben (lemondás vagy áthelyezés, 9.7):
- * akkor a foglalás már nem az övék, a halasztás érvényes (és a közös briefing csapatból is
- * kimaradnak, KBR-05).
- */
-export function deferredRequestIds(input: Pick<PlanInput, 'decisions' | 'recorded' | 'changes'>): Set<string> {
-  const recorded = new Set((input.recorded ?? []).map((r) => r.requestId))
-  const released = new Set((input.changes ?? []).map((c) => c.requestId))
-  return new Set(input.decisions.filter((d) => d.kind === 'defer' && (!recorded.has(d.requestId) || released.has(d.requestId))).map((d) => d.requestId))
-}
-
-/**
- * Az érvényes FlightLogger-jelölések: a lemondás csak halasztott igénynél áll (ha a halasztást
- * visszavonták, a foglalás marad, ahol van); az áthelyezendő foglalás igényének halasztása
- * (például az újratervezés utáni dilemmában) lemondás.
- */
-export function effectiveChanges(input: Pick<PlanInput, 'changes' | 'decisions'>): PlannedChange[] {
-  const deferredIds = new Set(input.decisions.filter((d) => d.kind === 'defer').map((d) => d.requestId))
-  return (input.changes ?? []).flatMap((c): PlannedChange[] => {
-    if (c.kind === 'cancel') return deferredIds.has(c.requestId) ? [c] : []
-    return deferredIds.has(c.requestId) ? [{ kind: 'cancel', requestId: c.requestId, bookingId: c.bookingId }] : [c]
-  })
-}
+// A bemenetből számolt halasztások és FlightLogger-jelölések (a figyelés és a felület is használja).
+export { deferredRequestIds, effectiveChanges } from './pipeline/env'
 
 /**
  * A terv szerinti hely ugyanaz-e, mint a FlightLogger-foglalásé (9.7): azonos gép (terem), a kezdés,
@@ -158,37 +126,12 @@ export function plan(input: PlanInput): PlanResult {
 type PlanRun = { readonly kind: 'done'; readonly result: PlanResult } | { readonly kind: 'firm'; readonly indexes: readonly number[] }
 
 function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
-  // A FlightLogger-foglalások párosítása (9.6): a már lefoglalt igény nem kerül újra tervbe.
-  const deferredIds = deferredRequestIds(input)
-  const linked = linkBookings({ snapshot: input.snapshot, requests: input.requests, recorded: input.recorded ?? [], deferred: deferredIds, changes: effectiveChanges(input), exported: input.exported ?? [] })
-  const ctx = new PlanningContext(withoutSuperseded(input.snapshot, linked.superseded), input.settings, input.requests, input.options)
-  const requests = [...input.requests].sort((a, b) => a.id.localeCompare(b.id))
-  const byId = new Map(requests.map((r) => [r.id, r]))
-
-  // Közös briefing csapatok (KBR-01, KBR-05): a halasztott és az ezen a héten egyénileg tervezett
-  // tag kimarad; a FlightLoggerben lévő (vagy rögzített) tag a csapat kezdését adja.
-  const teamOff = new Set(input.decisions.filter((d) => d.kind === 'teamOff').map((d) => d.requestId))
-  const recordedPlaces = new Map<string, { slot: Slot; bookingId?: string }>()
-  for (const l of linked.links) recordedPlaces.set(l.requestId, { slot: l.slot, bookingId: l.bookingId })
-  for (const r of [...linked.pending, ...linked.missing]) recordedPlaces.set(r.requestId, { slot: r.slot })
-  const teamSetup = activeTeams({ requests, settings: input.settings, excluded: new Set([...deferredIds, ...teamOff]), recorded: recordedPlaces })
-  const teamsById = new Map(teamSetup.teams.map((t) => [t.id, t]))
-  const teamOf = new Map<string, string>()
-  const teamBookings = new Map<string, Set<string>>()
-  for (const t of teamSetup.teams) {
-    for (const m of t.members) teamOf.set(m.id, t.id)
-    for (const r of t.recorded) {
-      teamOf.set(r.request.id, t.id)
-      if (r.bookingId) teamBookings.set(t.id, new Set([...(teamBookings.get(t.id) ?? []), r.bookingId]))
-    }
-  }
-  ctx.setTeams(teamOf, teamBookings)
-  ctx.setSequences(input.sequences ?? [], linked.links)
-  const swapMinutes = input.settings.defaults.teamSwapMinutes
-  /** Az elhelyezett csapatok elrendezése (a rögzítési listához, KBR-09). */
-  const teamLayouts = new Map<string, TeamLayout>()
-  /** Csapatdöntések tagonként, a döntés sorszámával (KBR-07). */
-  const teamDecisions = new Map<string, Map<string, { index: number; decision: Extract<Decision, { kind: 'assign' }> }>>()
+  // A futás környezete (FlightLogger-párosítás, kontextus, igények, csapatok) és menet közbeni állapota (3.1).
+  const env = createPlanEnv(input, firm)
+  const { linked, ctx, requests, byId, teamSetup, teamsById, teamOf, swapMinutes } = env
+  const state = createPlanState()
+  const { placed, deferred, comments, avoided, noStandby, dilemmas, unplaced, issues, blockedFromLoop, recordedInFlightLogger, recordedIds, teamLayouts, teamDecisions } = state
+  const { acceptedLater, provisional, standbyDecisions, standbys, anchorCache, resourceCache } = state
 
   // A dilemma-küszöb repülésre értendő; a többi tevékenységé a súlyösszegével arányos (A4, Q10).
   const weightSum = (kind: BookingRequest['kind']): number => criteriaFor(kind, ctx.replanning).reduce((sum, c) => sum + input.settings.weights[c], 0)
@@ -197,17 +140,6 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
     const base = input.settings.planning.dilemmaThreshold
     return flightWeights > 0 ? (base * weightSum(kind)) / flightWeights : base
   }
-
-  const placed = new Map<string, Placed>()
-  const deferred = new Set<string>()
-  const comments = new Map<string, string>()
-  const avoided = new Map<string, Times[]>()
-  const noStandby = new Set<string>()
-  const dilemmas: Dilemma[] = []
-  const unplaced: UnplacedRequest[] = []
-  const issues: DecisionIssue[] = []
-  const blockedFromLoop = new Set<string>()
-  const recordedInFlightLogger: BookedInFlightLogger[] = []
 
   const clock = (ms: number): string => {
     const p = localParts(ms, ctx.tz)
@@ -321,7 +253,6 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // Amit az oktató már felvitt a FlightLoggerbe (rögzítettnek jelölte, vagy a növendék és a
   // feladat alapján felismerhető), azt a motor nem tervezi újra: a FlightLogger-foglalás foglalja
   // a helyét. A rögzített, de még le nem hozott (vagy hiányzó) igény helye le van zárva.
-  const recordedIds = new Set<string>()
   for (const l of linked.links) {
     if (!byId.has(l.requestId)) continue
     recordedIds.add(l.requestId)
@@ -342,11 +273,6 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // A vállalt figyelmeztetéses helyek a mohó kör után kerülnek a tervbe, hogy ne vegyék el
   // más igények tiszta helyét; addig az időpontjuk le van foglalva. A standby döntések a
   // párosított repülés végső helyéhez igazodnak, ezért a 4. lépésben kerülnek a tervbe.
-  const acceptedLater: Array<{ index: number; decision: Extract<Decision, { kind: 'assign' }>; request: BookingRequest }> = []
-  /** A döntések, amelyek az 1. lépésben ideiglenes saját motorpróbával álltak meg (HJ-008). */
-  /** Ideiglenes ellenőrzéssel megállt kézi döntések (HJ-008: saját motorpróba, HJ-055: gépóra-keret). */
-  const provisional = new Map<string, { readonly index: number; readonly accepted: boolean; readonly runUp: boolean; readonly budget: boolean }>()
-  const standbyDecisions: Array<{ index: number; decision: Extract<Decision, { kind: 'standby' }>; request: BookingRequest }> = []
   input.decisions.forEach((d, index) => {
     const request = byId.get(d.requestId)
     if (!request) {
@@ -594,9 +520,6 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   }
 
   // ---------- 3. Mohó elhelyezés dilemma-felismeréssel (7.1, 9.1) ----------
-  const anchorCache = new Map<string, number[]>()
-  const resourceCache = new Map<string, Array<{ resourceId?: string; classroomId?: string }>>()
-
   const evaluateAll = (request: BookingRequest): Evaluation[] => {
     let anchors = anchorCache.get(request.id)
     if (!anchors) anchorCache.set(request.id, (anchors = ctx.anchorsFor(request)))
@@ -803,7 +726,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
 
     let guard = requests.length * 4 + 10
     while (remaining.size > 0 && guard-- > 0) {
-      const state = new Map<string, { clean: Evaluation[]; warning: Evaluation[]; alternatives: number; best?: Evaluation }>()
+      const evaluated = new Map<string, { clean: Evaluation[]; warning: Evaluation[]; alternatives: number; best?: Evaluation }>()
       for (const id of [...remaining].sort()) {
         const request = byId.get(id)!
         const all = evaluateAll(request)
@@ -812,11 +735,11 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
         const alternatives = alternativesCount(clean)
         for (const e of all) ctx.setScarcity(e, scarcityOf(alternatives))
         const best = bestOf(request, clean)
-        state.set(id, { clean, warning, alternatives, ...(best ? { best } : {}) })
+        evaluated.set(id, { clean, warning, alternatives, ...(best ? { best } : {}) })
       }
 
       // Nincs tiszta hely: figyelmeztetéses hely vagy „nincs hely” dilemma
-      for (const [id, s] of state) {
+      for (const [id, s] of evaluated) {
         if (s.best) continue
         remaining.delete(id)
         noCleanSlot(id, s.warning)
@@ -824,7 +747,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
       if (remaining.size === 0) break
 
       // A legnehezebben elhelyezhető igény: fix időpont, majd kevés hely, majd magas pont
-      const candidates = [...remaining].map((id) => ({ id, s: state.get(id)! })).filter((x) => x.s.best)
+      const candidates = [...remaining].map((id) => ({ id, s: evaluated.get(id)! })).filter((x) => x.s.best)
       candidates.sort((x, y) => {
         const fx = byId.get(x.id)!.timing?.kind === 'fixed' ? 0 : 1
         const fy = byId.get(y.id)!.timing?.kind === 'fixed' ? 0 : 1
@@ -866,7 +789,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
         return ownSide(own) - ownSide(bestAlt)
       }
       const regretR = regret(S, chosen.s.clean)
-      const regretQ = regret(rival.at, state.get(rival.request.id)!.clean)
+      const regretQ = regret(rival.at, evaluated.get(rival.request.id)!.clean)
       if (regretQ < threshold || regretR < threshold) {
         const winner = regretR >= regretQ ? S : rival.at
         commit(winner, 'engine', false)
@@ -1008,7 +931,6 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // A standby elmélet a saját idejével a párosított repülés kezdetéhez kerül, és mellette az
   // elméletnek a saját helye is megmarad (Q4): jó időben ott tartják meg. Ütközésből csak a
   // párosított repülés (oktató, növendék) kap felmentést (H06).
-  const standbys: Array<{ evaluation: Evaluation; decidedBy: Proposal['decidedBy']; pairedRequestId: string; comment?: string }> = []
   const standbyTimes = (theory: BookingRequest, flight: Times, classroomId: string): Times => {
     const total = (theory.durations.briefing + theory.durations.main + theory.durations.debriefing) * MINUTE_MS
     return { startMs: flight.startMs, endMs: flight.startMs + total, flightStartMs: flight.startMs, flightEndMs: flight.startMs + total, resourceId: undefined, classroomId }
