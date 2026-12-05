@@ -1221,7 +1221,7 @@ listáját nézze), és a szöveg a `missingAvailabilityNote()`-ból jöjjön. A
 Viselkedés-változás (felület), külön commit.
 **Döntés / állapot:** megerősítve; a javítás sorrendjéről a felhasználó dönt.
 
-### HJ-079 · S3 · tervezet tárolása (gyors hétváltás, main/planStoreCore, state/useDataLoader) · megerősítve
+### HJ-079 · S3 · tervezet tárolása (gyors hétváltás, main/planStoreCore, state/useDataLoader) · javítva
 **Mi a hiba:** ha az oktató egy hét tervezetét módosítja, majd nagyon gyorsan másik hétre és vissza vált, a visszaváltáskor
 betöltött tervezet a módosítás előtti lehet. A felület ezt mutatja, és a következő mentés felülírja vele a lemezen az újabbat:
 a módosítás nyom nélkül elveszik.
@@ -1235,7 +1235,7 @@ alatt kell történnie (lassú lemez, felhőszinkronos mappa).
 **Érintett követelmény:** 4. fejezet (Tervezet – helyben tárolt), HJ-029
 **Javaslat:** a tárolóban (`planStoreCore`) hetenként egymás után futó mentés és betöltés (egy ígéretlánc a fájlútra), így
 minden hívót véd; a felületen a `loadWeek` a hét betöltése előtt várhatja meg a `flush`-t is. Viselkedés-változás, külön commit.
-**Döntés / állapot:** megerősítve; a javítás sorrendjéről a felhasználó dönt.
+**Döntés / állapot:** javítva (2628166, 2026-12-06; a felhasználó döntése: a 7.2-ben, a HJ-078 előtt). A tároló hetenként a hívás sorrendjében, egymás után futtatja a mentést és a betöltést; a felületen nem kellett változtatni, mert az IPC-kezelők az üzenetek sorrendjében, `await` nélkül hívják a tárolót. Egy művelet hibája csak a saját hívójához jut.
 
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
