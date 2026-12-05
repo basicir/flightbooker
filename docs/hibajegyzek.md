@@ -132,6 +132,8 @@ főfolyamat fázisában. A döntés a felhasználóé.
 | 053 | S4 | motor/modell | Két figyelmeztetés-fajtát semmi nem állít elő (halott érték) | kódolvasás | 3 |
 | 054 | S4 | nyomkövetés | 14 követelmény jelöletlen, 31-nek nincs megjelölt tesztje | szkript | 3+ |
 | 055 | S2 | motor/döntések és gépóra-keret | A csak a motor korábbi repülései után a keretbe férő hely visszajátszva megdől (2026-12-04) | teszt | 2 – **javítva** |
+| 056 | S3 | felület/Heti igények | A „Feladat: Helyi / Útvonal” címke ütközik a „feladat” (képzési feladat) fogalommal | bejárás | 5 |
+| 057 | S3 | felület/Heti igények | Az üres hét szövege „Kattints bal oldalt”, keskeny ablakban a lista fölül van | bejárás | 5 |
 
 ### HJ-003 · S1 · adatfrissítés (main/data/refresh) · javítva
 **Mi a hiba:** ha a frissítésben a foglalások lekérdezése hibát ad (429 a próbálkozások után, 5xx, GraphQL-hiba), a
@@ -846,6 +848,23 @@ egyedül a keretet túllépő döntés továbbra is megdől. A csapatdöntések 
 nem változott. Aranyminta: csak a `randomWorld(74)` két terve (f3 döntése megáll, ezért a mohó kör f3 mellett fut: f9
 péntek 9:45-re kerül, a „nincs hely” akadályszámai nőnek; f3 `longNoFly` és `instructorLoad` részpontja a végleges terv
 szerinti).
+
+### HJ-056 · S3 · felület/Heti igények (routeEditor) · megerősítve
+**Mi a hiba:** az igény szerkesztőjében a „Helyi / Útvonal” választó címkéje „Feladat:”, miközben ugyanebben a
+szerkesztőben a „feladat” a képzési feladatot jelenti (⟳ Automatikus: I./3. …, „Feladat szerint” briefing). Az oktató azt
+hiheti, hogy itt a feladatot választja.
+**Bizonyíték (bejárás, 2026-12-05):** Heti igények → egy növendék igényének lenyitása; `src/renderer/src/components/routeEditor.tsx:48`.
+**Érintett követelmény:** U-terminológia (igény, feladat), 9.2
+**Javaslat:** a címke legyen „Repülés típusa:” (vagy „Útvonal:”), a lehetőségek maradnak: „Helyi”, „Útvonal”.
+**Döntés / állapot:** megerősítve.
+
+### HJ-057 · S3 · felület/Heti igények (üres hét) · megerősítve
+**Mi a hiba:** az üres hét szövege „Kattints bal oldalt egy növendékre…”, de keskenyebb ablakban (kb. 1000 px alatt) a
+növendéklista a kártya fölé kerül, így „bal oldalt” nincs semmi.
+**Bizonyíték (bejárás, 2026-12-05):** Heti igények üres héten, 800 px széles ablakban (képernyőkép a bejáráskor).
+**Érintett követelmény:** 9.2
+**Javaslat:** helyfüggetlen szöveg: „Kattints egy növendékre a Növendékek listában, vagy vedd fel mindenkit egyszerre…”.
+**Döntés / állapot:** megerősítve.
 
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
