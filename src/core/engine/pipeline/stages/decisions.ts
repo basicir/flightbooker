@@ -107,3 +107,18 @@ export function applyDecisions(env: PlanEnv, state: PlanState): void {
     }
   })
 }
+
+/**
+ * 3b. A vállalt figyelmeztetéses döntések elhelyezése (LIM-02, 8.4): a mohó kör után kerülnek a tervbe, a saját
+ * motorpróbájukkal, kényszerített értékeléssel.
+ */
+export function placeAcceptedLater(env: PlanEnv, state: PlanState): void {
+  const { ctx } = env
+  const { comments, acceptedLater } = state
+  for (const { decision, request } of acceptedLater) {
+    ctx.release(request.id)
+    const e = ctx.evaluate(request, ctx.withRunUp(request, ctx.timesOfDecision(request, decision.slot)), 'forced')!
+    commit(env, state, e, decision.auto ? 'autoResolved' : 'instructor', false)
+    if (decision.comment) comments.set(request.id, decision.comment)
+  }
+}

@@ -16,9 +16,9 @@ import { hoursText, type Evaluation, type PlanOptions } from './context'
 import { topFactors } from './scoring'
 import { teamUnits } from './teams'
 import { createPlanEnv } from './pipeline/env'
-import { commit, createPlanState } from './pipeline/state'
+import { createPlanState } from './pipeline/state'
 import { placeRecorded } from './pipeline/stages/recorded'
-import { applyDecisions } from './pipeline/stages/decisions'
+import { applyDecisions, placeAcceptedLater } from './pipeline/stages/decisions'
 import { applyTeamDecisions } from './pipeline/stages/teamDecisions'
 import { resolveFixedConflicts } from './pipeline/stages/fixedTimes'
 import { placeByTiers } from './pipeline/stages/tiers'
@@ -102,7 +102,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   const { linked, ctx, requests, byId, teamSetup, teamsById, teamOf } = env
   const state = createPlanState()
   const { placed, deferred, comments, avoided, noStandby, dilemmas, unplaced } = state
-  const { issues, recordedInFlightLogger, recordedIds, teamLayouts, acceptedLater, provisional, standbyDecisions, standbys } = state
+  const { issues, recordedInFlightLogger, recordedIds, teamLayouts, provisional, standbyDecisions, standbys } = state
 
   // 0. A FlightLoggerben már meglévő igények (H02, 9.6)
   placeRecorded(env, state)
@@ -119,13 +119,8 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // 2b–3. Elsőbbségi rétegek (ELS-02): csapatok, mohó elhelyezés, helyi javítás, ismétlő kör
   placeByTiers(env, state)
 
-  // A vállalt figyelmeztetéses döntések elhelyezése (LIM-02, 8.4)
-  for (const { decision, request } of acceptedLater) {
-    ctx.release(request.id)
-    const e = ctx.evaluate(request, ctx.withRunUp(request, ctx.timesOfDecision(request, decision.slot)), 'forced')!
-    commit(env, state, e, decision.auto ? 'autoResolved' : 'instructor', false)
-    if (decision.comment) comments.set(request.id, decision.comment)
-  }
+  // 3b. A vállalt figyelmeztetéses döntések (LIM-02, 8.4)
+  placeAcceptedLater(env, state)
 
   // ---------- 4. Standby elmélet bizonytalan napra (SZB-15, súlyozási dok. E16) ----------
   // A standby elmélet a saját idejével a párosított repülés kezdetéhez kerül, és mellette az
