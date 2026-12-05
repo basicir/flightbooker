@@ -1120,6 +1120,83 @@ kivétel törlődjön. Viselkedés-változás (felület), külön commit; a fel�
 tesztek ideje rögzített.
 **Döntés / állapot:** megerősítve; a javítás sorrendjéről a felhasználó dönt.
 
+### HJ-074 · S2 · adatfrissítés (saját repülések hibája, main/data/refresh) · megerősítve
+**Mi a hiba:** ha a frissítésben a saját repülések letöltése hibát ad, a hibalistában megjelenik egy „Repülések: …” sor,
+de a motor úgy tervez, mintha az oktató az elmúlt egy évben nem repült volna. A 28 napos, éves és 12 hónapos limitek
+(LIM-01) csak a kézi korrekciókat és a jövőbeli foglalásokat látják, a múltbeli foglalások repült idejét a motor szándékosan
+nem számolja (azt a repülésekből veszi, HJ-040). A tervezet így limitet sértő repülést javasolhat figyelmeztetés nélkül.
+Az előzmény-gyorsítótárban közben ott van a legutóbbi sikeres letöltés: a frissítés csak a gyorsítótár mentésénél pótol
+vele („a hibás részt a korábbi érték pótolja”), a csomagnál nem. A hiányos csomag a heti gyorsítótárba is bekerül, és a
+következő indításkor ez jelenik meg először.
+**Mikor jön elő:** a „Saját repülések (limitek)” rész hibája (5xx a próbálkozások után, 429, GraphQL-hiba), miközben a
+gépek és a foglalások lejönnek; a limit közelében járó oktatónál számít.
+**Bizonyíték:** `tests/feltaras/fofolyamat-csendes.test.ts` – `it.fails('HJ-074: …')`: az első frissítés után a gyorsítótárban
+1 repülés van, a második (hibás) frissítés csomagjában 0. A frissítési háló „hibás rész a második frissítésnél” forgatókönyve
+ugyanezt rögzíti.
+**Gyökérok:** `src/main/data/refresh.ts:473–476` (hibánál `instructorFlights = []`), `:478–485` (a korábbi érték csak a
+gyorsítótárba kerül), `src/main/ipc.ts:209–212` (a részleges csomag is a heti gyorsítótárba megy),
+`src/core/engine/context/limits.ts:108–131` (a múlt repült ideje csak a repülésekből).
+**Érintett követelmény:** LIM-01, LIM-02, LIM-06, ADT-05
+**Javaslat:** a főfolyamatban (`refresh.ts`): hibánál a gyorsítótár repülései pótoljanak (a hibaszövegben a letöltés
+idejével: „a legutóbbi, … -i adattal számol”); gyorsítótár nélkül a rész hibája legyen végzetes, mint a foglalásoké
+(HJ-003), vagy kapjon a pillanatkép „hiányos repült idő” jelzést, amelyre a motor minden repülésnél figyelmeztet. A
+`tests/main/data/refresh.test.ts` „a többi rész hibája nem végzetes” elvárása ennek megfelelően változik.
+**Döntés / állapot:** megerősítve; a javítás módjáról és sorrendjéről a felhasználó dönt.
+
+### HJ-075 · S2 · adatfrissítés (haladás hibája, main/data/refresh) · megerősítve
+**Mi a hiba:** ha a növendékek haladásának letöltése hibát ad, a hibalistában megjelenik egy „Haladás: …” sor, de a
+csomagban a növendéknek egyetlen elkönyvelt feladata sincs. Az automatikus feladatválasztás (7.5, SZB-02) ezért minden
+automatikus igénynek a feladatsor elejét adja: a tervezet, a rögzítési lista és a FlightLogger-import is rossz feladattal
+megy, és a „Van még hely?” lista is az első feladatokat kínálja. A „régen repült növendék” figyelmeztetés is eltűnik (a
+növendék utolsó repülése ismeretlen), és a növendékek repült idejét a limitek csak a foglalásokból becsülik. Az
+előzmény-gyorsítótárban közben ott van a legutóbbi sikeres letöltés, de a csomag nem használja (mint a HJ-074-nél), és a
+hiányos csomag a heti gyorsítótárba is bekerül.
+**Mikor jön elő:** a „Növendékek haladása” rész hibája, legalább egy hozzárendelt növendékkel.
+**Bizonyíték:** `tests/feltaras/fofolyamat-csendes.test.ts` – `it.fails('HJ-075: …')`: a második (hibás) frissítés csomagjában
+0 elkönyvelés van, és a haladásban nincs utolsó feladat, pedig a gyorsítótárban ott vannak.
+**Gyökérok:** `src/main/data/refresh.ts:449–460` (hibánál `records = {}`, `lastFlightAt = {}`, `studentFlights` nincs),
+`:466–469` (a haladás az üres elkönyvelésekből), `src/renderer/src/planInput.ts:44–57` (`assignAutomaticLectures` ebből
+oszt feladatot), `src/core/engine/pipeline/stages/warnings.ts:16` (ismeretlen utolsó repülésnél nincs figyelmeztetés).
+**Érintett követelmény:** ADT-04, SZB-02, 7.5, TRV-19, LIM-03
+**Javaslat:** a főfolyamatban, a HJ-074-gyel azonos módon: hibánál a gyorsítótár elkönyvelései pótoljanak (jelezve);
+gyorsítótár nélkül végzetes hiba, vagy „ismeretlen haladás” jelzés, amelynél az automatikus feladatválasztás nem ad
+feladatot (az igény feladat nélkül marad, és ezt jelzi). A két hiba egy javításban is kezelhető.
+**Döntés / állapot:** megerősítve; a javítás módjáról és sorrendjéről a felhasználó dönt.
+
+### HJ-076 · S2 · adatfrissítés (ráérések hibája, main/data/refresh) · megerősítve
+**Mi a hiba:** ha egy személy ráérésének letöltése hibát ad, a motor őt a héten mindig szabadnak veszi. Az oktatónál ez
+nyom nélkül marad: a motor a „nem elérhető” időszakába is tervez, és „Ráérésen kívül” figyelmeztetést sem ad. A
+növendéknél a figyelmeztetés „Nincs megadva ráérés a hétre” – mintha a növendék nem adott volna meg semmit, pedig csak a
+letöltés hiúsult meg. A hibalistába csak az első hibás ráérés kerül, és a szövegből nem derül ki, kié.
+**Mikor jön elő:** a „Ráérések” részek bármelyikének hibája; ha több is hibás, csak egy látszik.
+**Bizonyíték:** `tests/feltaras/fofolyamat-csendes.test.ts` – `it.fails('HJ-076: …')`: az oktató és a növendék ráérése is
+hibás, a hibalistában egyetlen „Ráérések: A FlightLogger hibát adott …” sor van, név nélkül. A motor viselkedése
+levezetés: `src/core/engine/context/evaluate.ts:386` (hiányzó ráérés → nincs eltérés), `:252–255` (az oktatót is így
+nézi), `src/core/engine/pipeline/stages/warnings.ts:29–33` (csak a tervezett növendékekre, „nincs megadva” szöveggel).
+**Gyökérok:** `src/main/data/refresh.ts:430–435` (`availabilityError ??=`: csak az első hiba, a személy nélkül; a hibás
+személy kulcsa kimarad a `availabilities`-ből, ami a „nincs megadva” esettel azonos).
+**Érintett követelmény:** ADT-02, SZB-03
+**Javaslat:** a főfolyamatban: minden hibás ráérés kerüljön a hibalistába, a személy nevével; a pillanatkép jelölje a le
+nem jött ráéréseket, és a motor figyelmeztetése erre külön szöveget adjon („A ráérése nem jött le: a motor szabadnak
+veszi”), az oktatóra is. Az oktató saját ráérésének hibája lehetne végzetes is (a felhasználó dönt).
+**Döntés / állapot:** megerősítve; a javítás módjáról és sorrendjéről a felhasználó dönt.
+
+### HJ-077 · S4 · időjárás-pontosság (a mérés tárolója, main/skillStore) · megerősítve
+**Mi a hiba:** a modellpontosság mérése (ADT-07) hetek alatt gyűlik, és nem gyorsítótár. Ha a fájlja megvan, de épp nem
+olvasható (jogosultság, zárolás, átmeneti lemezhiba), a tároló ezt a hiányzó fájllal azonos módon kezeli: a következő
+frissítés üres mérésből indul, és a mentés felülírja a felgyűlt mérést. A tervezés időjárás-súlyai az induló értékekre
+állnak vissza, és erről sehol nincs jelzés. A tároló leírása szerint csak a sérült vagy ismeretlen formátumú fájlnál
+indul elölről a mérés; a beállítások, a tervek és a kulcs tárolója is csak a hiányzó fájlt (ENOENT) nyeli el.
+**Mikor jön elő:** ritkán: a mérés fájlja létezik, de az olvasása nem ENOENT hibával hiúsul meg, a mentése viszont sikerül.
+**Bizonyíték:** `tests/feltaras/fofolyamat-csendes.test.ts` – `it.fails('HJ-077: …')` (olvashatatlan fájl, utána a mentés
+üres méréssel írja felül); rootként és Windowson kimarad, mert ott a jogosultság nem tiltja az olvasást.
+**Gyökérok:** `src/main/skillStore.ts:64–68` (minden olvasási hiba → `undefined`), `src/main/data/modelSkill.ts:92`
+(`load().catch(() => undefined) ?? üres`, utána mentés).
+**Érintett követelmény:** ADT-07
+**Javaslat:** a tároló csak az ENOENT-et nyelje el (mint a `configStore`/`planStore`); a többi olvasási hiba kerüljön a
+mérés hibái közé („Időjárás – modellpontosság: …”), és ilyenkor a frissítés ne mentsen.
+**Döntés / állapot:** megerősítve; a javítás sorrendjéről a felhasználó dönt.
+
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
 A `bash .claude/skills/fb-szalak/kovetes.sh --csak-hianyos` szerint ezekre az MVP-követelményekre a kód (`src/`,
