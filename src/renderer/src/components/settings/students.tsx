@@ -23,7 +23,10 @@ export function StudentsEditor({ settings, onChange, bundle, detailed }: Props &
           .sort(([, a], [, b]) => a.name.localeCompare(b.name, 'hu'))
           .slice(0, 30)
       : []
-  const fleet = orderFleet(bundle?.snapshot.fleet ?? [], settings.aircraftOrder).filter((a) => !a.disabled && (settings.resources[a.id]?.kind ?? (a.aircraftClass === 'SIMULATOR' ? 'simulator' : 'aircraft')) === 'aircraft')
+  const active = orderFleet(bundle?.snapshot.fleet ?? [], settings.aircraftOrder).filter((a) => !a.disabled)
+  const kindOf = (a: (typeof active)[number]): string => settings.resources[a.id]?.kind ?? (a.aircraftClass === 'SIMULATOR' ? 'simulator' : 'aircraft')
+  const fleet = active.filter((a) => kindOf(a) === 'aircraft')
+  const simulators = active.filter((a) => kindOf(a) === 'simulator')
   const update = (userId: string, patch: Partial<Settings['students'][number]>): void =>
     onChange({ ...settings, students: settings.students.map((s) => (s.userId === userId ? stripUndefined({ ...s, ...patch }) : s)) })
   const add = (id: string): void => {
@@ -67,6 +70,7 @@ export function StudentsEditor({ settings, onChange, bundle, detailed }: Props &
             st={st}
             name={name(st.userId)}
             fleet={fleet}
+            simulators={simulators}
             detailed={!!detailed}
             update={update}
             onRemove={() => onChange({ ...settings, students: settings.students.filter((s) => s.userId !== st.userId) })}

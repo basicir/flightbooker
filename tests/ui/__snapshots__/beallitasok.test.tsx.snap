@@ -902,6 +902,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -1050,6 +1070,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -1200,6 +1240,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -1348,6 +1408,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -1496,6 +1576,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -1646,6 +1746,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -2262,6 +2382,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -2410,6 +2550,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -2560,6 +2720,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -2708,6 +2888,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -2856,6 +3056,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -3006,6 +3226,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -3226,6 +3466,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -3374,6 +3634,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -3524,6 +3804,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -3672,6 +3972,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -3820,6 +4140,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"
@@ -3970,6 +4310,26 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
                       "HA-DPC"
               span.field-hint
                 "Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
+            div.ref-picker
+              span.field-label
+                "Szimulátorok"
+              div.aircraft-groups
+                div.aircraft-group
+                  div.aircraft-group-head
+                    strong
+                      "SIM-1"
+                    div.segmented[aria-label=SIM-1: a típus összes lajstroma][role=group]
+                      button.active[aria-pressed=true][type=button]
+                        "egyik sem"
+                      button[aria-pressed=false][type=button]
+                        "mind engedélyezett"
+                      button[aria-pressed=false][type=button]
+                        "mind preferált"
+                  div.row.wrap
+                    button.aircraft-chip.none[aria-label=DEMO SIM: nincs][title=nincs – kattintásra: engedélyezett][type=button]
+                      "DEMO SIM"
+              span.field-hint
+                "Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
             label.field
               span.field-label
                 "Feladatsor / revízió"

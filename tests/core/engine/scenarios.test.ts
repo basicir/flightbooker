@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { Catalog } from '../../../src/core/engine/context/catalog'
 import { plan, type PlanInput } from '../../../src/core/engine/plan'
 import type { Decision, Proposal } from '../../../src/core/model/planning'
 import { localParts, toMs } from '../../../src/core/time/zoned'
@@ -180,6 +181,43 @@ describe('rossz idő (7.4, SZB-07, SZB-08)', () => {
     const result = run({ snapshot: baseSnapshot({ weather }), requests: [{ ...flight('s', 'n1'), kind: 'simulator', daylightOnly: false }] })
     expect([DAYS[0], DAYS[1]]).toContain(dayOf(result.proposals[0]!))
     expect(result.proposals[0]!.slot.resourceId).toBe('s1')
+  })
+})
+
+describe('engedélyezett és preferált szimulátor (NOV-03, NOV-04)', () => {
+  const sim2 = { id: 's2', callSign: 'SIM-Y', model: 'SIM', aircraftClass: 'SIMULATOR', disabled: false } as const
+  const snapshot = (): ReturnType<typeof baseSnapshot> => {
+    const s = baseSnapshot()
+    return { ...s, fleet: [...s.fleet, sim2] }
+  }
+  const withStudent = (patch: Partial<ReturnType<typeof baseSettings>['students'][number]>): ReturnType<typeof baseSettings> => {
+    const s = baseSettings()
+    return {
+      ...s,
+      resources: { ...s.resources, s2: { kind: 'simulator' } },
+      students: s.students.map((st) => (st.userId === 'n1' ? { ...st, ...patch } : st)),
+    }
+  }
+  const simOf = (settings: ReturnType<typeof baseSettings>): string | undefined =>
+    run({ snapshot: snapshot(), settings, requests: [{ ...flight('s', 'n1'), kind: 'simulator', daylightOnly: false }] }).proposals[0]?.slot.resourceId
+
+  it('a preferált szimulátort kapja, bármelyik legyen az', () => {
+    expect(simOf(withStudent({ preferredResources: [{ aircraftId: 's2' }] }))).toBe('s2')
+    expect(simOf(withStudent({ preferredResources: [{ aircraftId: 's1' }] }))).toBe('s1')
+  })
+
+  it('csak az engedélyezett szimulátort kaphatja', () => {
+    expect(simOf(withStudent({ allowedResources: [{ aircraftType: 'PIPER P28A' }, { aircraftId: 's2' }] }))).toBe('s2')
+  })
+
+  it('a preferált szimulátor nem hat a gépválasztásra, a preferált gép a szimulátorra', () => {
+    const catalog = new Catalog(snapshot(), withStudent({ preferredResources: [{ aircraftId: 's2' }] }))
+    expect(catalog.familiarity(catalog.student('n1'), 'p1')).toBe('noPreference')
+    expect(catalog.familiarity(catalog.student('n1'), 's2')).toBe('preferred')
+    expect(catalog.familiarity(catalog.student('n1'), 's1')).toBe('sameType')
+    const byAircraft = new Catalog(snapshot(), withStudent({ preferredResources: [{ aircraftId: 'p1' }] }))
+    expect(byAircraft.familiarity(byAircraft.student('n1'), 's1')).toBe('noPreference')
+    expect(byAircraft.familiarity(byAircraft.student('n1'), 'p1')).toBe('preferred')
   })
 })
 

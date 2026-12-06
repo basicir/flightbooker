@@ -288,6 +288,9 @@ export class Evaluator {
       subScores.aircraftReserve = reserve ?? 0.2
     } else {
       subScores.badWeatherFit = badWeatherFitScore(weatherRaw, leadDays)
+      // NOV-04: preferált szimulátor. Csak akkor számít, ha a növendéknek van preferált szimulátora.
+      const fam = request.kind === 'simulator' && t.resourceId ? this.#catalog.familiarity(student, t.resourceId) : 'noPreference'
+      if (fam !== 'noPreference') subScores.preferredAircraft = preferredAircraftScore(fam)
     }
     if (request.kind !== 'theory') {
       subScores.priority = priorityScore(student?.priority ?? this.#settings.defaults.studentPriority)

@@ -16,19 +16,20 @@ const CHOICE_LABELS: Record<AircraftChoice, string> = { none: 'nincs', allowed: 
 const NEXT_CHOICE: Record<AircraftChoice, AircraftChoice> = { none: 'allowed', allowed: 'preferred', preferred: 'none' }
 
 /**
- * Gépválasztó (NOV-03, NOV-04): egyetlen lista géptípusonként. Egy lajstromra kattintva
- * nincs → engedélyezett → preferált; a típus gombjai a típus összes lajstromát állítják.
+ * Gép- és szimulátorválasztó (NOV-03, NOV-04): egyetlen lista típusonként. Egy lajstromra
+ * kattintva nincs → engedélyezett → preferált; a típus gombjai a típus összes lajstromát állítják.
+ * A repülőgépek és a szimulátorok külön listában vannak; a másik lista jelölései változatlanok maradnak.
  */
-function AircraftChoicePicker(props: { fleet: readonly FleetEntry[]; student: StudentSettings; onChange: (s: StudentSettings) => void }) {
+function AircraftChoicePicker(props: { label: string; emptyText: string; hint: string; fleet: readonly FleetEntry[]; student: StudentSettings; onChange: (s: StudentSettings) => void }) {
   const { fleet, student } = props
   const set = (ids: readonly string[], choice: AircraftChoice): void => props.onChange(setAircraftChoice(student, fleet, ids, choice))
   // A beállított gépsorrendben: a típusok az első gépük helyén, a lajstromok a sorrendjükben.
   const groups = [...new Set(fleet.map((a) => a.model))].map((type) => ({ type, aircraft: fleet.filter((a) => a.model === type) }))
   return (
     <div className="ref-picker">
-      <span className="field-label">Gépek</span>
+      <span className="field-label">{props.label}</span>
       {fleet.length === 0 ? (
-        <span className="muted small">A gépek az adatok betöltése után jelennek meg.</span>
+        <span className="muted small">{props.emptyText}</span>
       ) : (
         <div className="aircraft-groups">
           {groups.map((g) => {
@@ -69,7 +70,7 @@ function AircraftChoicePicker(props: { fleet: readonly FleetEntry[]; student: St
           })}
         </div>
       )}
-      <span className="field-hint">Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró.</span>
+      <span className="field-hint">{props.hint}</span>
     </div>
   )
 }
@@ -80,6 +81,7 @@ export function StudentRow(props: {
   st: Settings['students'][number]
   name: string
   fleet: readonly FleetEntry[]
+  simulators: readonly FleetEntry[]
   detailed: boolean
   update: (userId: string, patch: Partial<Settings['students'][number]>) => void
   onRemove: () => void
@@ -91,6 +93,8 @@ export function StudentRow(props: {
     const next = cleanLimits({ ...limits, [key]: v })
     update(st.userId, { weatherLimits: Object.keys(next).length > 0 ? next : undefined })
   }
+  const setResources = (next: StudentSettings): void =>
+    update(st.userId, { allowedResources: [...next.allowedResources], preferredResources: next.preferredResources ? [...next.preferredResources] : undefined })
   return (
     <section className="student-card">
       <header className="row between">
@@ -100,10 +104,23 @@ export function StudentRow(props: {
         </Button>
       </header>
       <AircraftChoicePicker
+        label="Gépek"
+        emptyText="A gépek az adatok betöltése után jelennek meg."
+        hint="Kattintás egy lajstromra: nincs → engedélyezett (✓) → preferált (★). A preferált gép egyben engedélyezett is; a motor előnyben részesíti, de nem kizáró."
         fleet={props.fleet}
         student={st}
-        onChange={(next) => update(st.userId, { allowedResources: [...next.allowedResources], preferredResources: next.preferredResources ? [...next.preferredResources] : undefined })}
+        onChange={setResources}
       />
+      {props.simulators.length > 0 && (
+        <AircraftChoicePicker
+          label="Szimulátorok"
+          emptyText=""
+          hint="Mint a gépeknél: nincs → engedélyezett (✓) → preferált (★). Ha egy szimulátor sincs engedélyezve, a növendék bármelyiket kaphatja."
+          fleet={props.simulators}
+          student={st}
+          onChange={setResources}
+        />
+      )}
       {(props.bundle?.syllabi.length ?? 0) > 0 && <SyllabusPicker bundle={props.bundle} settings={settings} st={st} update={update} />}
       {props.detailed && (
         <div className="grid-4">

@@ -128,7 +128,7 @@ export function priorityScore(priority: number): number {
  */
 export const CRITERIA_BY_KIND: Readonly<Record<RequestKind, readonly Criterion[]>> = {
   flight: ['weatherFlight', 'longNoFly', 'scarcity', 'priority', 'aircraftReserve', 'preferredAircraft', 'avoidFirstFlight', 'dayOrder', 'instructorLoad', 'instructorContinuity'],
-  simulator: ['badWeatherFit', 'scarcity', 'priority', 'dayOrder', 'instructorLoad', 'instructorContinuity'],
+  simulator: ['badWeatherFit', 'scarcity', 'priority', 'preferredAircraft', 'dayOrder', 'instructorLoad', 'instructorContinuity'],
   theory: ['badWeatherFit', 'preferredClassroom', 'classroomSize', 'instructorLoad', 'instructorContinuity'],
 }
 

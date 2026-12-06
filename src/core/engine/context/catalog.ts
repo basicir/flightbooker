@@ -64,14 +64,35 @@ export class Catalog {
   }
 
   /**
+   * A növendék adott fajtájú erőforrásra szóló preferenciái. A hivatkozás fajtája egyedi gépnél a
+   * gépé, típusnál a típus flottabeli gépeié; ha a flottában nincs ilyen, nem dönthető el, és marad.
+   */
+  readonly #preferenceCache = new Map<string, EffectiveStudent['preferredResources']>()
+  #preferencesOfKind(student: EffectiveStudent, kind: ResourceKind): EffectiveStudent['preferredResources'] {
+    const key = `${kind}|${student.userId}`
+    let prefs = this.#preferenceCache.get(key)
+    if (!prefs) {
+      prefs = student.preferredResources.filter((ref) => {
+        const matching = this.#snapshot.fleet.filter((a) => matchesRef(ref, a))
+        return matching.length === 0 || matching.some((a) => this.resourceKind(a.id) === kind)
+      })
+      this.#preferenceCache.set(key, prefs)
+    }
+    return prefs
+  }
+
+  /**
    * NOV-04: preferált gép vagy típus. Ha a gép nem preferált, de egy preferált géppel azonos
-   * típusú, az „azonos típus” (közel olyan jó, mint a preferált).
+   * típusú, az „azonos típus” (közel olyan jó, mint a preferált). Csak az erőforrással azonos
+   * fajtájú (repülőgép vagy szimulátor) preferenciák számítanak: a preferált szimulátor nem hat a
+   * gépválasztásra, és fordítva.
    */
   familiarity(student: EffectiveStudent | undefined, resourceId: string): Familiarity {
-    const prefs = student?.preferredResources ?? []
-    if (prefs.length === 0) return 'noPreference'
+    if (!student || student.preferredResources.length === 0) return 'noPreference'
     const aircraft = this.#snapshot.fleet.find((a) => a.id === resourceId)
     if (!aircraft) return 'other'
+    const prefs = this.#preferencesOfKind(student, this.resourceKind(resourceId))
+    if (prefs.length === 0) return 'noPreference'
     if (prefs.some((ref) => matchesRef(ref, aircraft))) return 'preferred'
     const preferredTypes = new Set(
       prefs.map((ref) => ('aircraftType' in ref ? ref.aircraftType : this.#snapshot.fleet.find((a) => a.id === ref.aircraftId)?.model)).filter((m): m is string => m !== undefined),
