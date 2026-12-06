@@ -433,7 +433,7 @@ function extraTheorySiblings(request: BookingRequest, known: string, from: Slot,
 }
 
 /**
- * A nyitott dilemmára váró igények (HJ-070; a felhasználó döntése, 2026-12-05): amíg a dilemma el nem dől, a helyük
+ * A nyitott dilemmára váró igények (FLI-19, HJ-070; a felhasználó döntése, 2026-12-05): amíg a dilemma el nem dől, a helyük
  * változhat, ezért nem kerülnek az importba. Ide tartozik a dilemma minden igénye (a verseny nyertese és vesztese is), az
  * ideiglenes (`dilemmaId`) helyű javaslat, és a közös briefing csapatnál az egész csapat, mert együtt mozog (KBR-08).
  */
@@ -462,7 +462,7 @@ export function awaitingDecision(result: Pick<PlanResult, 'proposals' | 'teams'>
  *   igénye szerinti új foglalást kapja. Ha a foglaláson olyan növendék is van, akinek nincs áthelyezendő
  *   igénye (például más oktatóé), a foglalás kézi teendő (`shared`).
  * Több növendékes extra elméletnél a növendékenkénti foglalásokat a pillanatképből keresi. A nyitott dilemmára váró
- * igény kimarad (`awaitingDecision`, HJ-070); a régi foglalását addig nem írja át és nem mondja le.
+ * igény kimarad (`awaitingDecision`, FLI-19, HJ-070); a régi foglalását addig nem írja át és nem mondja le.
  */
 export function openImportEntries(
   result: Pick<PlanResult, 'proposals' | 'teams'> & Partial<Pick<PlanResult, 'plannedCancels' | 'plannedMoves' | 'dilemmas'>>,

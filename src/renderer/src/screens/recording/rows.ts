@@ -164,7 +164,7 @@ export function waitingSplit(rows: readonly Row[], undecided: Iterable<string>) 
 
 /**
  * A nyitott dilemmák jelzése a rögzítési listán (HJ-067): a hét egy része még nincs a listán (például „nincs hely”), vagy
- * ideiglenes helyen vár a döntésre (a verseny nyertese és vesztese); ezeket az import kihagyja (HJ-070).
+ * ideiglenes helyen vár a döntésre (a verseny nyertese és vesztese); ezeket az import kihagyja (FLI-19, HJ-070).
  */
 export function dilemmaWaitText(off: number, on: number): string {
   if (on === 0) return `${off} igény még dilemmára vár, nincs a listán.`

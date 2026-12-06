@@ -235,7 +235,7 @@ describe('HJ-052: az Open-Meteo felé az engedélyezési lista bármilyen lekér
   })
 })
 
-describe('HJ-070: a nyitott dilemma igényei nem kerülnek az importba', () => {
+describe('HJ-070: a nyitott dilemma igényei nem kerülnek az importba (FLI-19)', () => {
   // A verseny ajánlott nyertese ideiglenesen (dilemmaId-vel) a helyén van, a vesztes a következő legjobb helyén; amíg a
   // dilemma nyitott, mindkettő helye változhat (a felhasználó döntése, 2026-12-05: az import kihagyja őket).
   const slot = (h: number) => ({
