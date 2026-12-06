@@ -413,6 +413,8 @@ A motor kizáró feltételekkel szűr, súlyozott pontokkal rangsorol, és csak 
 
 Az oktatónként várható kis elemszám (10–15 növendék, heti nagyjából 20 foglalás) miatt a pontos megoldó helyett elég lehet egy mohó elhelyezés helyi javítással. Ezt a tesztadatokon kell igazolni.
 
+A motor így készült el: mohó elhelyezés helyi javítással, rögzített sorrendű lépésekben. A sorrend: a FlightLoggerben már meglévő foglalások, az oktatói döntések, a fix időpontok, az elsőbbségi rétegek, a standby, végül a javaslatok és a figyelmeztetések. Minden lépés után ellenőrizhető, hogy minden igénynek pontosan egy helye van, és visszakövethető, melyik lépés hova tette és miért. A futásidőt mérőteszt figyeli.
+
 ### 7.2 Feltételszintek
 
 | Szint | Példák | Viselkedés |
@@ -773,6 +775,14 @@ A munka öt fázisra bomlik. A rövid felderítés a legnagyobb bizonytalanságo
 1. **Múltbeli hetek visszajátszása.** A motor valódi múltbeli adatokra tervez, a tervet az akkor ténylegesen készült beosztással vetjük össze.
 2. **Párhuzamos futtatás.** Az oktató továbbra is kézzel tervez, és összeveti a rendszer tervezetével.
 3. **Éles használat.** Az oktató a rendszerrel tervez, és kézzel rögzít. A folytatásról a 2. fejezet mérőszámai alapján döntünk.
+
+A fejlesztés közben automatikus biztonsági hálók őrzik a működést, mind szintetikus adattal:
+
+- **a motor:** minden tesztben rögzített bemenet–kimenet párok (aranyminta);
+- **a teljes felület:** szöveges pillanatképek;
+- **az adatfrissítés:** forgatókönyvek egy szintetikus FlightLogger- és Open-Meteo-szerverrel.
+
+A program átalakítása csak úgy mehet, hogy ezek nem változnak; a szándékos viselkedésváltozás minden eltérését külön indokolni kell. A hálók erejét szándékosan elrontott kóddal próbáljuk ki.
 
 ### 13.3 Kockázatok
 

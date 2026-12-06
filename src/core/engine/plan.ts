@@ -124,7 +124,7 @@ function planOnce(input: PlanInput, firm: ReadonlySet<number>): PlanRun {
   // Általános figyelmeztetések (NOV-08, ERF-05, A6, A10, ERF-04, KBR-05)
   const warnings = planWarnings(env, proposals)
 
-  // A futás végén minden igénynek pontosan egy helye van (3.4; csak a tesztekben és a DEV-ben ellenőrizve), és a
+  // A futás végén minden igénynek pontosan egy helye van (3.4; csak a tesztekben ellenőrizve), és a
   // figyelő megkapja a lépésnaplót (3.6).
   endStage('final', env, state)
 

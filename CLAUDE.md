@@ -41,8 +41,39 @@ Open-Meteo előrejelzéséből heti foglalási tervezetet készít egy oktatóna
 
 - `src/core/` – tiszta TypeScript (modell, beállítások, motor, limitek, időjárás). Nincs benne
   Electron, fájl- vagy hálózatkezelés; az ESLint ezt kikényszeríti.
+- `src/core/engine/` – a foglalási motor (refaktor-terv 3–4. fázis). A `plan.ts` csak a szakaszok sorrendje. A futás
+  csak olvasható környezete a `pipeline/env.ts`, a menet közbeni állapota a `pipeline/state.ts` (az igények helyét csak
+  ennek műveletei írják). A szakaszok a `pipeline/stages/` alatt vannak, a futás sorrendjében: rögzítettek, döntések,
+  csapatdöntések, fix időpontok, elsőbbségi rétegek (csapatok, mohó elhelyezés, helyi javítás), vállalt
+  figyelmeztetések, standby, javaslatok, figyelmeztetések. Az invariánsok (`pipeline/invariants.ts`) és a lépésnapló
+  (`pipeline/trace.ts`) csak a tesztek figyelőjével fut, és az eredményre nem hat. A tervezés kontextusa
+  (`PlanningContext`) a `context.ts` homlokzata; a részei a `context/` alatt vannak (naptár, katalógus, időjárás,
+  meglévő foglalások, limitek, gépóra-keret, foglaltság, kiértékelés, jelöltek, helykeresés). Szakaszonkénti tesztek:
+  `tests/core/engine/stages/`.
 - `src/main/` – Electron főfolyamat, hálózat (`net/`), titkok, beállítási fájl.
+- `src/main/data/refresh.ts` – a frissítés vezérlője (`refreshLive`) és homlokzata (refaktor-terv 6. fázis). A részei a
+  `data/refresh/` alatt vannak:
+  - `parts.ts`: párhuzamos részek, időablak, egyedítés;
+  - `catalog.ts`, `history.ts`, `directory.ts`: a gyorsítótárak;
+  - `start.ts`: a részek indítása;
+  - `week.ts`: a heti adat összerakása, a pótlás a legutóbbi letöltésből (HJ-074, HJ-075).
+
+  A frissítés IPC-logikája Electron nélkül, tesztelhetően a `data/refreshRunner.ts`-ben van: egyszerre egy frissítés fut,
+  az újabb leállítja a régit. Szándékosan elnyelt hiba csak a `src/main/ignoredErrors.ts` segéden át lehet, megnevezett
+  okkal; a `src/main` alatt a paraméter nélküli `.catch(() => …)` tilos (ESLint). A tervezetek tárolója
+  (`planStoreCore.ts`) hetenként egymás után futtatja a mentést és a betöltést (HJ-079).
 - `src/preload/`, `src/renderer/` – React felület (sandbox, context isolation, CSP `connect-src 'none'`).
+- `src/renderer/src/state.tsx` – az alkalmazás állapota (refaktor-terv 5. fázis): csak a `state/` alatti hookok hívása,
+  rögzített sorrendben (az effektek sorrendje E1–E21, refaktor-terv 5.1; a hookok sorrendjét ne cseréld fel). A hookok:
+  - beállítások: `useSettingsStore`;
+  - tervezet: `useWeekPlanStore`, `useWeekPlanSync`;
+  - adatbetöltés: `useDataLoader`;
+  - tervezés: `usePlannerWorker`, `usePlanning`;
+  - figyelések: `useRouteWeather`, `useWeekWatch`, `useBackgroundWatch`.
+
+  A megjelenítéshez használható óra a `state/clock.ts` `useNow`-ja (a `Date.now()` rendereléskor tilos, React
+  Compiler). A nagy képernyők részei a `screens/draft/` és a `screens/recording/` alatt, a beállítás-szerkesztők a
+  `components/settings/` alatt vannak.
 - `src/core/maintenanceSheet/` – a karbantartási táblázat fotójának értelmezése (ERF-04): saját
   elrendezés-elemzés, oszlopszerepek a „Következő − Aktuális = Hátralévő” összefüggésből, lajstrom-
   illesztés a flottához. `src/main/maintenanceSheet/` – képdekódolás (JPEG/PNG, EXIF) és helyi OCR
@@ -101,6 +132,10 @@ Terv és haladás: `docs/refaktor-terv.md`; feltárt hibák: `docs/hibajegyzek.m
   commitban minden pillanatkép-eltérés indokolt. Leírás: `tests/golden/README.md`.
 - Frissítési háló (`tests/main/data/refreshNet.test.ts`, 6.0): a `refreshLive` forgatókönyvei a szintetikus szerverrel,
   szöveges pillanatképpel. „Refaktor:” commitban ezek sem változhatnak (`npm run refresh:update` tilos).
+- A hálók próbája (szándékos hibák egyenként, utána visszaállít): `npm run golden:proba` (a motor; 9/10) és
+  `npm run refresh:proba` (a frissítés; 28/28). Ha a háló által védett kódot alakítod át, vagy egy fázis végén, a háló
+  nem kaphat el kevesebbet. Futásidő: `npm run perf:check` (legfeljebb +20%; terhelt gépen a HEAD-del felváltva mérd).
+- A feltárás bizonyító tesztjei a `tests/feltaras/` alatt vannak (`it.fails`, javításkor `it`).
 - A motort (`src/core/engine/`, `draft/`, `limits/`) csak a biztonsági háló (0. fázis) elkészülte után szabad
   átalakítani.
 - A feltárás közben talált hibát nem javítjuk menet közben: HJ-bejegyzés és `it.fails` bizonyító teszt, a javítás
