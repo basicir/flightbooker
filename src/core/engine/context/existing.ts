@@ -32,6 +32,8 @@ export class ExistingBookings {
   readonly #ownUsageRefs = new Set<string>()
   /** Növendékenként a jövőbeli repülések kezdete (sürgősség). */
   readonly #futureFlightsByStudent = new Map<string, number[]>()
+  /** Növendékenként és naponként a repülés- és szimulátorfoglalások (növendék napi elosztása). */
+  readonly #lessonsByStudentDay = new Map<string, Array<{ readonly ref: string }>>()
   /** Az oktató saját repülései naponként (időbeli sorrend). */
   readonly #ownFlightsByDay = new Map<LocalDate, Array<{ studentId: string | undefined; start: number }>>()
 
@@ -67,6 +69,14 @@ export class ExistingBookings {
   /** A növendék jövőbeli repüléseinek kezdete (sürgősség). */
   futureFlightsOf(studentId: string): readonly number[] {
     return this.#futureFlightsByStudent.get(studentId) ?? []
+  }
+
+  /**
+   * Van-e a növendéknek a napon repülés- vagy szimulátorfoglalása (bármelyik oktatóval; növendék napi elosztása).
+   * `ignored`: a foglalás nem számít (például az igény saját, áthelyezett foglalása).
+   */
+  hasLessonOn(studentId: string, date: LocalDate, ignored: (ref: string) => boolean): boolean {
+    return (this.#lessonsByStudentDay.get(`${studentId}|${date}`) ?? []).some((l) => !ignored(l.ref))
   }
 
   /** Az oktató saját repülései a napon (időbeli sorrend). */
@@ -126,6 +136,7 @@ export class ExistingBookings {
           for (const id of flyingParticipantIds(b)) push(this.#futureFlightsByStudent, id, studentFlightSegment(b, id)?.start ?? fs)
         }
       }
+      if (b.resourceId) for (const id of bookingStudentIds(b) ?? []) push(this.#lessonsByStudentDay, `${id}|${date}`, { ref: b.id })
       if (b.instructorId === this.#snapshot.instructorId) {
         const students = bookingStudentIds(b) ?? []
         if (students.length === 0) push(this.#ownFlightsByDay, date, { studentId: flyingParticipantIds(b)[0], start: fs })

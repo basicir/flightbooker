@@ -15,6 +15,7 @@ export const CRITERIA = [
   'dayOrder',
   'instructorLoad',
   'instructorContinuity',
+  'studentDaySpread',
   'preferredClassroom',
   'classroomSize',
 ] as const
@@ -36,6 +37,7 @@ export const CRITERION_LABELS: Readonly<Record<Criterion, string>> = {
   dayOrder: 'Időbeli sorrend',
   instructorLoad: 'Oktató napi terhelése',
   instructorContinuity: 'Folyamatos oktatói program',
+  studentDaySpread: 'Növendék napi elosztása',
   preferredClassroom: 'Preferált terem',
   classroomSize: 'Megfelelő teremméret',
 }
@@ -54,6 +56,7 @@ export const CRITERION_HINTS: Readonly<Record<Criterion, string>> = {
   dayOrder: 'Mennyire követi a növendékek preferált sorrendjét.',
   instructorLoad: 'Mennyire egyenletes a heti beosztás.',
   instructorContinuity: 'Ne maradjon nagy üresjárat az oktató napján: a foglalás a nap többi foglalásához közel kerüljön (fél óráig nincs levonás, 3 óra szünetnél már nem ér pontot).',
+  studentDaySpread: 'Lehetőleg ne legyen egy növendéknek egy napon két órája (repülés vagy szimulátor); ha máshol nincs hely, megengedett.',
   preferredClassroom: 'A preferált terem jut-e az elméletnek.',
   classroomSize: 'A legkisebb terem, amelybe a résztvevők még beférnek; a nagyobb termek szabadon maradnak.',
 }

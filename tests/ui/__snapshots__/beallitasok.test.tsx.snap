@@ -2087,7 +2087,7 @@ exports[`felület: beállítások > minden fül, módosítás mentése, kézi fe
       div.stack
         p.muted
           "A súly csak a rangsorra hat, a kizáró feltételekre soha. 0% = nem számít, 100% = a legerősebb, de nem kizáró hatás."
-        table.table.compact{156 sor, #6fe0a2fd}"
+        table.table.compact{167 sor, #86a09a2e}"
 `;
 
 exports[`felület: beállítások > minden fül, módosítás mentése, kézi felvitel > Beállítások: Termek 1`] = `

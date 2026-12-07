@@ -79,7 +79,7 @@ exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a dönt
             h2
               "Melyik kapja a helyet?"
           p.dilemma-summary
-            "Demó Csilla – I./5. Demó iskolakör és Demó Anna – I./3. Demó egyenes repülés ugyanarra a helyre pályázik: péntek 11.20. 12:55–15:30 (repülés 14:00). Ajánlás: Demó Csilla – I./5. Demó iskolakör (előny 1.9 pont)."
+            "Demó Csilla – I./5. Demó iskolakör és Demó Anna – I./3. Demó egyenes repülés ugyanarra a helyre pályázik: péntek 11.20. 12:55–15:30 (repülés 14:00). Ajánlás: Demó Csilla – I./5. Demó iskolakör (előny 1.7 pont)."
           div.options
             button.option.recommended[type=button]
               span.option-head
@@ -91,13 +91,13 @@ exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a dönt
                   "ajánlott · Enter"
               span.option-args
                 span.pro
-                  "Szűkösség: jobb (+5,4 pont)"
+                  "Szűkösség: jobb (+4,7 pont)"
                 span.pro
-                  "Régen repült növendék: jobb (+4,7 pont)"
+                  "Régen repült növendék: jobb (+4,1 pont)"
                 span.con
-                  "Kevesebb motorpróba: rosszabb (−7,7 pont)"
+                  "Kevesebb motorpróba: rosszabb (−6,8 pont)"
                 span.con
-                  "Oktató napi terhelése: rosszabb (−0,5 pont)"
+                  "Oktató napi terhelése: rosszabb (−0,4 pont)"
               span.small.muted
                 "Demó Anna – I./3. Demó egyenes repülés a következő legjobb helyre kerül."
             button.option[type=button]
@@ -108,13 +108,13 @@ exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a dönt
                   "Demó Anna – I./3. Demó egyenes repülés kapja: péntek 11.20. 13:15–15:30 (repülés 14:00)"
               span.option-args
                 span.pro
-                  "Kevesebb motorpróba: jobb (+7,7 pont)"
+                  "Kevesebb motorpróba: jobb (+6,8 pont)"
                 span.pro
-                  "Oktató napi terhelése: jobb (+0,5 pont)"
+                  "Oktató napi terhelése: jobb (+0,4 pont)"
                 span.con
-                  "Szűkösség: rosszabb (−5,4 pont)"
+                  "Szűkösség: rosszabb (−4,7 pont)"
                 span.con
-                  "Régen repült növendék: rosszabb (−4,7 pont)"
+                  "Régen repült növendék: rosszabb (−4,1 pont)"
               span.small.muted
                 "Demó Csilla – I./5. Demó iskolakör a következő legjobb helyre kerül."
           div.picker-wrap
@@ -245,7 +245,7 @@ exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a dönt
                   button.sg-cell.st-blocked[aria-label=hétfő 11.16. 13:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 13:30 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
                   button.sg-cell.st-blocked[aria-label=hétfő 11.16. 14:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 14:00 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
                   button.sg-cell.st-blocked[aria-label=hétfő 11.16. 14:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 14:30 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
-                  button.sg-cell.st-free[aria-label=hétfő 11.16. 15:00, HA-DPA: szabad, pont 53][role=gridcell][title=hétfő 11.16. 15:00 · HA-DPA – szabad, pont 53][type=button]
+                  button.sg-cell.st-free[aria-label=hétfő 11.16. 15:00, HA-DPA: szabad, pont 59][role=gridcell][title=hétfő 11.16. 15:00 · HA-DPA – szabad, pont 59][type=button]
                   button.sg-cell.st-blocked[aria-label=hétfő 11.16. 15:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 15:30 · HA-DCA – felülbírálással nappali feladat sötétben][type=button]
                   button.sg-cell.st-blocked[aria-label=hétfő 11.16. 16:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 16:00 · HA-DCA – felülbírálással nappali feladat sötétben][type=button]
                   button.sg-cell.st-blocked.dusk[aria-label=hétfő 11.16. 16:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 16:30 · HA-DCA – felülbírálással nappali feladat sötétben][type=button]
@@ -382,16 +382,16 @@ exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a dönt
                   button.sg-cell.st-soft[aria-label=péntek 11.20. 08:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 08:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
                   button.sg-cell.st-soft[aria-label=péntek 11.20. 08:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 08:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
                   button.sg-cell.st-warning[aria-label=péntek 11.20. 09:00, HA-DPA: figyelmeztetéssel][role=gridcell][title=péntek 11.20. 09:00 · HA-DPA – figyelmeztetéssel Kettős foglalás: gép][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 09:30, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 09:30 · HA-DCB – szabad, pont 51][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 10:00, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 10:00 · HA-DCB – szabad, pont 51][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 10:30, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 10:30 · HA-DCB – szabad, pont 51][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 11:00, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 11:00 · HA-DCB – szabad, pont 51][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 11:30, HA-DCB: szabad, pont 52][role=gridcell][title=péntek 11.20. 11:30 · HA-DCB – szabad, pont 52][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 12:00, HA-DCB: szabad, pont 53][role=gridcell][title=péntek 11.20. 12:00 · HA-DCB – szabad, pont 53][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 12:30, HA-DCB: szabad, pont 54][role=gridcell][title=péntek 11.20. 12:30 · HA-DCB – szabad, pont 54][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 13:00, HA-DCB: szabad, pont 55][role=gridcell][title=péntek 11.20. 13:00 · HA-DCB – szabad, pont 55][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 13:30, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 13:30 · HA-DCB – szabad, pont 57][type=button]
-                  button.sg-cell.st-free.selected[aria-label=péntek 11.20. 14:00, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 14:00 · HA-DCB – szabad, pont 57][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 09:30, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 09:30 · HA-DCB – szabad, pont 57][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 10:00, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 10:00 · HA-DCB – szabad, pont 57][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 10:30, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 10:30 · HA-DCB – szabad, pont 57][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 11:00, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 11:00 · HA-DCB – szabad, pont 57][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 11:30, HA-DCB: szabad, pont 58][role=gridcell][title=péntek 11.20. 11:30 · HA-DCB – szabad, pont 58][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 12:00, HA-DCB: szabad, pont 59][role=gridcell][title=péntek 11.20. 12:00 · HA-DCB – szabad, pont 59][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 12:30, HA-DCB: szabad, pont 60][role=gridcell][title=péntek 11.20. 12:30 · HA-DCB – szabad, pont 60][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 13:00, HA-DCB: szabad, pont 61][role=gridcell][title=péntek 11.20. 13:00 · HA-DCB – szabad, pont 61][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 13:30, HA-DCB: szabad, pont 62][role=gridcell][title=péntek 11.20. 13:30 · HA-DCB – szabad, pont 62][type=button]
+                  button.sg-cell.st-free.selected[aria-label=péntek 11.20. 14:00, HA-DCB: szabad, pont 62][role=gridcell][title=péntek 11.20. 14:00 · HA-DCB – szabad, pont 62][type=button]
                   button.sg-cell.st-blocked[aria-label=péntek 11.20. 14:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 14:30 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
                   button.sg-cell.st-blocked[aria-label=péntek 11.20. 15:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 15:00 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
                   button.sg-cell.st-blocked[aria-label=péntek 11.20. 15:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 15:30 · HA-DCB – felülbírálással nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
@@ -513,7 +513,7 @@ exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a dönt
                   "–"
                   "15:30"
                   "(briefinggel, debriefinggel) · pont:"
-                  "57"
+                  "62"
                 div.row.wrap
                   label.row.small
                     "Repülés kezdete"
@@ -709,7 +709,7 @@ exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a dönt
             h2
               "Melyik kapja a helyet?"
           p.dilemma-summary
-            "Demó Csilla – I./5. Demó iskolakör és Demó Anna – I./3. Demó egyenes repülés ugyanarra a helyre pályázik: péntek 11.20. 12:55–15:30 (repülés 14:00). Ajánlás: Demó Csilla – I./5. Demó iskolakör (előny 1.9 pont)."
+            "Demó Csilla – I./5. Demó iskolakör és Demó Anna – I./3. Demó egyenes repülés ugyanarra a helyre pályázik: péntek 11.20. 12:55–15:30 (repülés 14:00). Ajánlás: Demó Csilla – I./5. Demó iskolakör (előny 1.7 pont)."
           div.options
             button.option.recommended[type=button]
               span.option-head
@@ -721,13 +721,13 @@ exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a dönt
                   "ajánlott · Enter"
               span.option-args
                 span.pro
-                  "Szűkösség: jobb (+5,4 pont)"
+                  "Szűkösség: jobb (+4,7 pont)"
                 span.pro
-                  "Régen repült növendék: jobb (+4,7 pont)"
+                  "Régen repült növendék: jobb (+4,1 pont)"
                 span.con
-                  "Kevesebb motorpróba: rosszabb (−7,7 pont)"
+                  "Kevesebb motorpróba: rosszabb (−6,8 pont)"
                 span.con
-                  "Oktató napi terhelése: rosszabb (−0,5 pont)"
+                  "Oktató napi terhelése: rosszabb (−0,4 pont)"
               span.small.muted
                 "Demó Anna – I./3. Demó egyenes repülés a következő legjobb helyre kerül."
             button.option[type=button]
@@ -738,13 +738,13 @@ exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a dönt
                   "Demó Anna – I./3. Demó egyenes repülés kapja: péntek 11.20. 13:15–15:30 (repülés 14:00)"
               span.option-args
                 span.pro
-                  "Kevesebb motorpróba: jobb (+7,7 pont)"
+                  "Kevesebb motorpróba: jobb (+6,8 pont)"
                 span.pro
-                  "Oktató napi terhelése: jobb (+0,5 pont)"
+                  "Oktató napi terhelése: jobb (+0,4 pont)"
                 span.con
-                  "Szűkösség: rosszabb (−5,4 pont)"
+                  "Szűkösség: rosszabb (−4,7 pont)"
                 span.con
-                  "Régen repült növendék: rosszabb (−4,7 pont)"
+                  "Régen repült növendék: rosszabb (−4,1 pont)"
               span.small.muted
                 "Demó Csilla – I./5. Demó iskolakör a következő legjobb helyre kerül."
           div.picker-wrap
@@ -875,7 +875,7 @@ exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a dönt
                   button.sg-cell.st-blocked[aria-label=hétfő 11.16. 13:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 13:30 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
                   button.sg-cell.st-blocked[aria-label=hétfő 11.16. 14:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 14:00 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
                   button.sg-cell.st-blocked[aria-label=hétfő 11.16. 14:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 14:30 · HA-DCA – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
-                  button.sg-cell.st-free[aria-label=hétfő 11.16. 15:00, HA-DPA: szabad, pont 53][role=gridcell][title=hétfő 11.16. 15:00 · HA-DPA – szabad, pont 53][type=button]
+                  button.sg-cell.st-free[aria-label=hétfő 11.16. 15:00, HA-DPA: szabad, pont 59][role=gridcell][title=hétfő 11.16. 15:00 · HA-DPA – szabad, pont 59][type=button]
                   button.sg-cell.st-blocked[aria-label=hétfő 11.16. 15:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 15:30 · HA-DCA – felülbírálással nappali feladat sötétben][type=button]
                   button.sg-cell.st-blocked[aria-label=hétfő 11.16. 16:00, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 16:00 · HA-DCA – felülbírálással nappali feladat sötétben][type=button]
                   button.sg-cell.st-blocked.dusk[aria-label=hétfő 11.16. 16:30, HA-DCA: felülbírálással][role=gridcell][title=hétfő 11.16. 16:30 · HA-DCA – felülbírálással nappali feladat sötétben][type=button]
@@ -1012,16 +1012,16 @@ exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a dönt
                   button.sg-cell.st-soft[aria-label=péntek 11.20. 08:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 08:00 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
                   button.sg-cell.st-soft[aria-label=péntek 11.20. 08:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 08:30 · HA-DCB – felülbírálással az operációs időn vagy a munkaidő-ablakon kívül][type=button]
                   button.sg-cell.st-warning[aria-label=péntek 11.20. 09:00, HA-DPA: figyelmeztetéssel][role=gridcell][title=péntek 11.20. 09:00 · HA-DPA – figyelmeztetéssel Kettős foglalás: gép][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 09:30, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 09:30 · HA-DCB – szabad, pont 51][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 10:00, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 10:00 · HA-DCB – szabad, pont 51][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 10:30, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 10:30 · HA-DCB – szabad, pont 51][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 11:00, HA-DCB: szabad, pont 51][role=gridcell][title=péntek 11.20. 11:00 · HA-DCB – szabad, pont 51][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 11:30, HA-DCB: szabad, pont 52][role=gridcell][title=péntek 11.20. 11:30 · HA-DCB – szabad, pont 52][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 12:00, HA-DCB: szabad, pont 53][role=gridcell][title=péntek 11.20. 12:00 · HA-DCB – szabad, pont 53][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 12:30, HA-DCB: szabad, pont 54][role=gridcell][title=péntek 11.20. 12:30 · HA-DCB – szabad, pont 54][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 13:00, HA-DCB: szabad, pont 55][role=gridcell][title=péntek 11.20. 13:00 · HA-DCB – szabad, pont 55][type=button]
-                  button.sg-cell.st-free[aria-label=péntek 11.20. 13:30, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 13:30 · HA-DCB – szabad, pont 57][type=button]
-                  button.sg-cell.st-free.selected[aria-label=péntek 11.20. 14:00, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 14:00 · HA-DCB – szabad, pont 57][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 09:30, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 09:30 · HA-DCB – szabad, pont 57][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 10:00, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 10:00 · HA-DCB – szabad, pont 57][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 10:30, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 10:30 · HA-DCB – szabad, pont 57][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 11:00, HA-DCB: szabad, pont 57][role=gridcell][title=péntek 11.20. 11:00 · HA-DCB – szabad, pont 57][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 11:30, HA-DCB: szabad, pont 58][role=gridcell][title=péntek 11.20. 11:30 · HA-DCB – szabad, pont 58][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 12:00, HA-DCB: szabad, pont 59][role=gridcell][title=péntek 11.20. 12:00 · HA-DCB – szabad, pont 59][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 12:30, HA-DCB: szabad, pont 60][role=gridcell][title=péntek 11.20. 12:30 · HA-DCB – szabad, pont 60][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 13:00, HA-DCB: szabad, pont 61][role=gridcell][title=péntek 11.20. 13:00 · HA-DCB – szabad, pont 61][type=button]
+                  button.sg-cell.st-free[aria-label=péntek 11.20. 13:30, HA-DCB: szabad, pont 62][role=gridcell][title=péntek 11.20. 13:30 · HA-DCB – szabad, pont 62][type=button]
+                  button.sg-cell.st-free.selected[aria-label=péntek 11.20. 14:00, HA-DCB: szabad, pont 62][role=gridcell][title=péntek 11.20. 14:00 · HA-DCB – szabad, pont 62][type=button]
                   button.sg-cell.st-blocked[aria-label=péntek 11.20. 14:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 14:30 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
                   button.sg-cell.st-blocked[aria-label=péntek 11.20. 15:00, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 15:00 · HA-DCB – felülbírálással ütközik a tervezett foglalással (oktató)][type=button]
                   button.sg-cell.st-blocked[aria-label=péntek 11.20. 15:30, HA-DCB: felülbírálással][role=gridcell][title=péntek 11.20. 15:30 · HA-DCB – felülbírálással nappali feladat sötétben ütközik a tervezett foglalással (oktató)][type=button]
@@ -1143,7 +1143,7 @@ exports[`felület: dilemma döntése > a nem ajánlott lehetőség, majd a dönt
                   "–"
                   "15:30"
                   "(briefinggel, debriefinggel) · pont:"
-                  "57"
+                  "62"
                 div.row.wrap
                   label.row.small
                     "Repülés kezdete"

@@ -32,6 +32,7 @@ const dateOf = (r: PlanResult, id: string): string | undefined => {
 }
 /** Rossz idő csak a megadott napon: a szimulátornak ez a legjobb nap (rossz idő illesztése). */
 const badOnly = (day: string): Partial<PlanInput> => ({ snapshot: baseSnapshot({ weather: weekWeather((d) => d === day) }) })
+const badOnlyDays = (days: readonly string[]): Partial<PlanInput> => ({ snapshot: baseSnapshot({ weather: weekWeather((d) => days.includes(d)) }) })
 
 describe('közös briefing csapatok a feladatsorrendben (KBR-07, ELS-05)', () => {
   it('HJ-080: a csapatok a feladatsor szerint kerülnek sorra, a későbbi óra csapata nem veszi el a korábbi helyét', () => {
@@ -71,6 +72,23 @@ describe('közös briefing csapatok a feladatsorrendben (KBR-07, ELS-05)', () =>
     expect([dateOf(r, 'a1'), dateOf(r, 'a2'), dateOf(r, 'a3')]).toEqual([DAYS[0], DAYS[1], undefined])
     const dilemma = r.dilemmas.find((d) => d.requestIds.includes('a3'))
     expect(dilemma?.summary).toContain('feladatsorrend')
+  })
+
+  it.fails('a hiba-hét mintája (a keresésig): öt csapatóra négy használható napon, napi elosztással legfeljebb egy dupla nap', () => {
+    // Naponta két csapat fér a munkaidőbe (7–19); kedden nincs munkaidő; szerdán és pénteken rossz az idő.
+    const day = { start: '07:00', end: '19:00' }
+    const week: Settings = { ...settings, instructor: { ...settings.instructor, workWindows: { mon: day, tue: null, wed: day, thu: day, fri: day, sat: null, sun: null } } }
+    const requests = [1, 2, 3, 4, 5].flatMap((k) => [sim(`a${k}`, 'n1', `L${k}`, `T${k}`), sim(`b${k}`, 'n2', `L${k}`, `T${k}`)])
+    const sequences = [['a1', 'a2', 'a3', 'a4', 'a5'], ['b1', 'b2', 'b3', 'b4', 'b5']]
+    const weather = badOnlyDays([DAYS[2]!, DAYS[4]!])
+    const doubles = (weight: number): number => {
+      const r = plan({ settings: { ...week, weights: { ...week.weights, studentDaySpread: weight } }, requests, decisions: [], sequences, ...weather } as PlanInput)
+      const days = [1, 2, 3, 4, 5].map((k) => dateOf(r, `a${k}`))
+      expect(days.every((d) => d !== undefined)).toBe(true)
+      return days.length - new Set(days).size
+    }
+    expect(doubles(0)).toBeGreaterThan(1)
+    expect(doubles(70)).toBe(1)
   })
 
   it('a hiba nem a hely hiánya: sorrend nélkül mindhárom csapat elfér a héten', () => {

@@ -127,8 +127,8 @@ export function priorityScore(priority: number): number {
  * között szabály dönt, nem súly (2.3).
  */
 export const CRITERIA_BY_KIND: Readonly<Record<RequestKind, readonly Criterion[]>> = {
-  flight: ['weatherFlight', 'longNoFly', 'scarcity', 'priority', 'aircraftReserve', 'preferredAircraft', 'avoidFirstFlight', 'dayOrder', 'instructorLoad', 'instructorContinuity'],
-  simulator: ['badWeatherFit', 'scarcity', 'priority', 'preferredAircraft', 'dayOrder', 'instructorLoad', 'instructorContinuity'],
+  flight: ['weatherFlight', 'longNoFly', 'scarcity', 'priority', 'aircraftReserve', 'preferredAircraft', 'avoidFirstFlight', 'dayOrder', 'instructorLoad', 'instructorContinuity', 'studentDaySpread'],
+  simulator: ['badWeatherFit', 'scarcity', 'priority', 'preferredAircraft', 'dayOrder', 'instructorLoad', 'instructorContinuity', 'studentDaySpread'],
   theory: ['badWeatherFit', 'preferredClassroom', 'classroomSize', 'instructorLoad', 'instructorContinuity'],
 }
 

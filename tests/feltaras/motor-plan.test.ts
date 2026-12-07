@@ -85,10 +85,12 @@ describe('vállalt figyelmeztetés: visszajátszás és limitek (LIM-02, 7.2, 9.
     const warn = r.dilemmas.find((d) => d.id === 'warn:f3')
     return { settings, r, warn, acceptOption: warn?.options.find((o) => o.id === 'warn:f3:accept') }
   }
-  const strict = scenario(baseSettings())
+  // A növendék napi elosztása (súly) itt nem számít: a próba a ráérés napjára (hétfő) halmozott feladatokról szól.
+  const base: Settings = { ...baseSettings(), weights: { ...baseSettings().weights, studentDaySpread: 0 } }
+  const strict = scenario(base)
   // 3-as napi feladatlimittel a hétfői harmadik feladat nem lép túl limitet: a visszajátszás hibája (HJ-008)
   // a limitektől függetlenül vizsgálható.
-  const roomy = scenario(withRule(baseSettings(), 'novendek-feladat-nap', { limit: 3 }))
+  const roomy = scenario(withRule(base, 'novendek-feladat-nap', { limit: 3 }))
   const dayOfOption = (o: typeof strict.acceptOption): string => (o?.decision.kind === 'assign' ? dateOf(o.decision.slot.start) : '')
 
   it('előfeltétel: f3-nak csak figyelmeztetéses helye van, és a vállalás az ajánlás', () => {

@@ -271,6 +271,8 @@ export class Evaluator {
     subScores.instructorLoad = instructorLoadScore(dayHours)
     // A standby elmélet nem az oktató saját ideje (a repülés helyett tartja), nem nyit szünetet.
     if (mode !== 'standby') subScores.instructorContinuity = continuityScore(this.#occupancy.instructorGapMinutes(date, t.startMs, t.endMs, request.id))
+    // Növendék napi elosztása (docs/csapat-elosztas-terv.md): 1, ha a növendéknek aznap nincs másik órája, különben 0.
+    if ((request.kind === 'flight' || request.kind === 'simulator') && studentId) subScores.studentDaySpread = this.#hasOtherLessonOn(studentId, date, request.id, ignored) ? 0 : 1
     if (request.kind === 'flight') {
       subScores.weatherFlight = weatherFlightScore(weatherRaw, leadDays)
       const fam = t.resourceId ? this.#catalog.familiarity(student, t.resourceId) : 'noPreference'
@@ -365,6 +367,15 @@ export class Evaluator {
     const last = this.#snapshot.lastFlightAt[studentId]
     if (last === null || last === undefined) return Number.POSITIVE_INFINITY
     return daysBetween(localParts(toMs(last), this.#calendar.tz).date, this.#calendar.today)
+  }
+
+  /** Van-e a növendéknek a napon másik repülése vagy szimulátora: a tervben (standby nélkül) vagy a FlightLoggerben. */
+  #hasOtherLessonOn(studentId: string, date: LocalDate, requestId: string, ignored: (ref: string) => boolean): boolean {
+    for (const p of this.#occupancy.placements) {
+      if (p.standby || p.request.kind === 'theory' || p.request.id === requestId || !p.request.studentIds.includes(studentId)) continue
+      if (localParts(p.times.startMs, this.#calendar.tz).date === date) return true
+    }
+    return this.#existing.hasLessonOn(studentId, date, ignored)
   }
 
   #dayOrderOffset(student: EffectiveStudent | undefined, date: LocalDate, flightStartMs: number, requestId: string): number | undefined {

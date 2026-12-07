@@ -442,6 +442,8 @@ A súlyok a fő beállításokban állíthatók. A 0% azt jelenti, hogy a felté
 | Kevesebb motorpróba | A foglalás olyan gépre kerül-e, amely aznap már repül; a napi első repülés motorpróbája sok idő (SZB-05, SZB-18) | 40% |
 | Időbeli sorrend | Mennyire követi a növendékek preferált sorrendjét | 30% |
 | Oktató napi terhelése | Mennyire egyenletes a heti beosztás | 30% |
+| Folyamatos oktatói program | Ne maradjon nagy üresjárat az oktató napján: fél óráig nincs levonás, 3 óra szünetnél már nem ér pontot | 30% |
+| Növendék napi elosztása | Lehetőleg ne legyen egy növendéknek egy napon két órája (repülés vagy szimulátor, a tervben vagy a FlightLoggerben); ha máshol nincs hely, megengedett | 70% |
 | Preferált terem | A preferált terem jut-e az elméletnek | 20% |
 | Megfelelő teremméret | A legkisebb terem-e, amelybe a résztvevők még beférnek (SZB-08) | 40% |
 

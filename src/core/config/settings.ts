@@ -29,6 +29,7 @@ export const MIGRATIONS: Readonly<Record<number, (raw: RawSettings) => RawSettin
   6: migrateV6toV7,
   7: migrateV7toV8,
   8: migrateV8toV9,
+  9: migrateV9toV10,
 }
 
 /**
@@ -133,6 +134,16 @@ function migrateV7toV8(raw: RawSettings): RawSettings {
 function migrateV8toV9(raw: RawSettings): RawSettings {
   const { dataSource: _removed, ...rest } = raw
   return rest
+}
+
+/**
+ * 9 → 10: új súlyozott feltétel, a „Növendék napi elosztása” (egy növendéknek lehetőleg ne legyen két órája egy napon;
+ * docs/csapat-elosztas-terv.md), az ajánlott súllyal. A meglévő súlyok változatlanok.
+ */
+function migrateV9toV10(raw: RawSettings): RawSettings {
+  const weights = raw['weights']
+  if (typeof weights !== 'object' || weights === null || Array.isArray(weights)) return raw
+  return { ...raw, weights: { studentDaySpread: DEFAULT_WEIGHTS.studentDaySpread, ...(weights as Record<string, unknown>) } }
 }
 
 export function formatIssues(issues: readonly z.core.$ZodIssue[]): string[] {

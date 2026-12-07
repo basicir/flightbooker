@@ -21,6 +21,7 @@ export const DEFAULT_WEIGHTS: Settings['weights'] = {
   dayOrder: 30,
   instructorLoad: 30,
   instructorContinuity: 30,
+  studentDaySpread: 70,
   preferredClassroom: 20,
   classroomSize: 40,
 }

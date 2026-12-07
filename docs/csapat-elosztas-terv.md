@@ -55,6 +55,15 @@ nyer, amelyiknél az összes utód elfér; az utódok helye ekkor ez a próbahel
 - Legfeljebb 10 próba csapatonként (a futásidő miatt).
 - Ha egyik próba sem teljes, a legtöbb utódot elhelyező próba marad, a kimaradók a mostani csapat-dilemmát kapják.
 
+### B2. Keresés a sorba kötött csapatórákra (a felhasználó döntése, 2026-12-07)
+
+A B. előrenézés csak azt biztosítja, hogy a sor minden órája beférjen, azt nem, hogy a legkevesebb dupla nappal (a próbahéten:
+hétfő, hétfő, szerda, péntek, péntek). Ezért a sorba kötött csapatórák (a csapat és az utódai) helyét korlátos keresés
+választja: először úgy, hogy a sor minden órája más napra kerüljön; ha így nem fér be, legfeljebb egy, aztán két … dupla
+nappal. Egy szinten a csapat jelöltjei közül napokként a legjobb (dupla napnál a napon belüli legjobb) jön szóba, rangsor
+szerint; a keresés lépésszáma felülről korlátos (a futásidő miatt). Ha a korláton belül nincs megoldás, a B. szerinti
+előrenézés marad.
+
 ### C. Dilemma-szöveg – `teamDilemma`
 
 Ha a tag sorban korábbi vagy későbbi órája már a tervben van, és a csapatnak nincs tiszta helye, az indoklás nevezze meg:
@@ -64,11 +73,18 @@ akadályának mintájára.)
 ### D. Új súly: Növendék napi elosztása
 
 - Azonosító `studentDaySpread`, felirat „Növendék napi elosztása”, magyarázat: „Lehetőleg ne legyen egy növendéknek egy
-  napon két órája (repülés vagy szimulátor).” Alapérték: 50%.
+  napon két órája (repülés vagy szimulátor); ha máshol nincs hely, megengedett.” Alapérték: **70%**.
 - Repülésnél és szimulátornál számít. A részpont **0**, ha a növendéknek a jelölt naptári napján már van másik repülése vagy
-  szimulátora (a tervben, vagy FlightLogger-foglalásként); különben **nincs részpont** (nem számít bele az átlagba).
-  Így a dupla nap nélküli helyek pontja változatlan, és a csapat nélküli hetek terve sem mozdul. Az elmélet nem számít
-  és nem is számol (a felhasználó nem kérte; a repülés melletti elmélet bevett).
+  szimulátora (a tervben, vagy FlightLogger-foglalásként), különben **1**. Az elmélet nem számít és nem is számol (a
+  felhasználó nem kérte; a repülés melletti elmélet bevett).
+- **Módosítás a megvalósítás közben (2026-12-07, a felhasználó döntése):** az eredeti terv szerint a dupla nap nélküli
+  helynek nem lett volna részpontja (így a pontjuk nem változott volna), 50%-os alapsúllyal. A próbán ez a rossz idő
+  illesztését (70%, rossz és jó idejű nap között 0,8 részpont-különbség) 100%-on sem győzte le, ezért minden hely kap
+  részpontot, és az alapsúly 70% (erősebb a rossz idő illesztésénél). Ára: minden repülés- és szimulátorjavaslat pontja
+  kissé elmozdul.
+- Ismert mellékhatás: a mohó elhelyezés a korábban sorra kerülő órákat széthúzza, és zsúfolt héten ez elveheti a későbbi
+  órák helyét (a véletlen próbaheteken ~2000 tervből 10-ben 1–2 órával több került „csak figyelmeztetéssel fér be”
+  dilemmába, a napi feladatlimit miatt).
 - Csapatnál a tagok átlagpontja érvényesül (`evaluateLayout`), így a szerdai második csapat mindkét tagnál levonást kap.
 - Beállításfájl-migráció: hiányzó kulcsnál az alapérték (mint az `instructorContinuity`-nél, `config/settings.ts`).
 - Felület: a Súlyok fülön új sor (a `CRITERION_LABELS` és `CRITERION_HINTS` alapján), a „Miért ide?” tényezői között

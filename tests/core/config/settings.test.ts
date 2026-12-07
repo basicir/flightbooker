@@ -58,7 +58,8 @@ describe('alapértékek (7.3, 8.2, 10. fejezet)', () => {
     expect(DEFAULT_WEIGHTS.avoidFirstFlight).toBe(40)
     expect(DEFAULT_WEIGHTS.classroomSize).toBe(40)
     expect(DEFAULT_WEIGHTS.instructorContinuity).toBe(30)
-    expect(Object.keys(DEFAULT_WEIGHTS)).toHaveLength(14)
+    expect(DEFAULT_WEIGHTS.studentDaySpread).toBe(70)
+    expect(Object.keys(DEFAULT_WEIGHTS)).toHaveLength(15)
   })
 
   it('a 8.2 ajánlott limit-szabályait adja', () => {
@@ -93,7 +94,7 @@ describe('kiírás és beolvasás (ALP-05)', () => {
     expect(parsed.ok).toBe(true)
     if (parsed.ok) expect(serializeSettings(parsed.settings)).toBe(text)
     expect(text.endsWith('\n')).toBe(true)
-    expect(text).toContain('\n  "formatVersion": 9,')
+    expect(text).toContain('\n  "formatVersion": 10,')
   })
 
   it('érvénytelen beállítást nem ír ki', () => {
@@ -166,7 +167,7 @@ describe('verziókezelés', () => {
 
   it('hiányzó verziót és újabb verziót elutasít', () => {
     expect(errorsOf(withChanges((s) => delete s['formatVersion']))[0]).toMatch(/formatVersion/)
-    expect(errorsOf(withChanges((s) => (s['formatVersion'] = 10)))[0]).toMatch(/újabb verziójával/)
+    expect(errorsOf(withChanges((s) => (s['formatVersion'] = 11)))[0]).toMatch(/újabb verziójával/)
   })
 
   it('az 1. formátumot a 2.-ra alakítja: géptípus a kategória helyett, több preferált gép, nincs globális repülési idő és CAPE', () => {
@@ -218,6 +219,17 @@ describe('verziókezelés', () => {
     expect(result.migratedFrom).toBe(3)
     expect(result.settings.weights.classroomSize).toBe(40)
     expect(result.settings.weights.avoidFirstFlight).toBe(25)
+  })
+
+  it('a 9. formátumot a 10.-re alakítja: a „Növendék napi elosztása” az ajánlott 70%-kal, a többi súly marad', () => {
+    const v10 = structuredClone(createDefaultSettings()) as unknown as Record<string, unknown>
+    const { studentDaySpread: _s, ...oldWeights }: Record<string, number> = { ...(v10['weights'] as Record<string, number>), badWeatherFit: 55 }
+    const result = parseSettings({ ...v10, formatVersion: 9, weights: oldWeights })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.migratedFrom).toBe(9)
+    expect(result.settings.weights.studentDaySpread).toBe(70)
+    expect(result.settings.weights.badWeatherFit).toBe(55)
   })
 
   it('az 5. formátumot a 6.-ra alakítja: a „Folyamatos oktatói program” az ajánlott 30%-kal, a többi súly marad', () => {
