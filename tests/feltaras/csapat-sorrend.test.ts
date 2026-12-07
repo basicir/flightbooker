@@ -34,13 +34,22 @@ const dateOf = (r: PlanResult, id: string): string | undefined => {
 const badOnly = (day: string): Partial<PlanInput> => ({ snapshot: baseSnapshot({ weather: weekWeather((d) => d === day) }) })
 
 describe('közös briefing csapatok a feladatsorrendben (KBR-07, ELS-05)', () => {
-  it.fails('HJ-080: a csapatok elhelyezési sorrendje nem követi a feladatsort, a későbbi óra csapata elveszi a korábbi helyét', () => {
-    // A csapatok azonosító szerint kerülnek sorra: a 2. óra csapata („T-a”) előbb, mint az 1. óráé („T-b”).
+  it('HJ-080: a csapatok a feladatsor szerint kerülnek sorra, a későbbi óra csapata nem veszi el a korábbi helyét', () => {
+    // Azonosító szerint a 2. óra csapata („T-a”) jönne előbb, mint az 1. óráé („T-b”).
     const requests = [sim('a1', 'n1', 'L1', 'T-b'), sim('b1', 'n2', 'L1', 'T-b'), sim('a2', 'n1', 'L2', 'T-a'), sim('b2', 'n2', 'L2', 'T-a')]
     const r = plan({ settings, requests, decisions: [], sequences: [['a1', 'a2'], ['b1', 'b2']], ...badOnly(DAYS[0]!) } as PlanInput)
-    // A 2. óra csapata hétfőre (a legjobb napra) kerül, az 1. óráé így már sehova sem fér.
+    // A javítás előtt a 2. óra csapata hétfőre (a legjobb napra) került, az 1. óráé így sehová.
     for (const id of ['a1', 'b1', 'a2', 'b2']) expect(dateOf(r, id), id).toBeDefined()
+    expect(dateOf(r, 'a1')).toBe(DAYS[0])
     expect(dateOf(r, 'a1')! < dateOf(r, 'a2')!).toBe(true)
+  })
+
+  it('HJ-080: ellentétes sorrend két csapat között (kör) nem akasztja meg a tervezést', () => {
+    // n1-nél a1 < a2, n2-nél b2 < b1, de a1 és b1 egy csapatban, a2 és b2 a másikban: mindkét csapat „előbb” a másiknál.
+    const requests = [sim('a1', 'n1', 'L1', 'T-x'), sim('b1', 'n2', 'L2', 'T-x'), sim('a2', 'n1', 'L2', 'T-y'), sim('b2', 'n2', 'L1', 'T-y')]
+    const r = plan({ settings, requests, decisions: [], sequences: [['a1', 'a2'], ['b2', 'b1']], ...badOnly(DAYS[0]!) } as PlanInput)
+    // Csak az egyik csapat fér be (a másiknak a sorrend miatt nincs helye), de a terv elkészül.
+    expect(r.proposals.filter((p) => !p.standby).length).toBeGreaterThanOrEqual(2)
   })
 
   it.fails('HJ-081: a sorban első csapat a hét legjobb helyére kerül, és a későbbi óráknak nem marad hely utána', () => {

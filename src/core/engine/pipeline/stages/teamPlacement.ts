@@ -1,5 +1,5 @@
 import type { BookingRequest, Decision, DilemmaOption } from '../../../model/planning'
-import { acceptedLimitsOf } from '../../context'
+import { acceptedLimitsOf, type PlanningContext } from '../../context'
 import { betterTeamCandidate, teamCandidates, type ActiveTeam, type TeamCandidate } from '../../teams'
 import type { PlanEnv } from '../env'
 import { callSign, fixedSpan, label, option, placeTeam, req, unplaceTeam, warningSeverity } from '../helpers'
@@ -20,7 +20,10 @@ export function placeTeamsOf(env: PlanEnv, state: PlanState, tier: number, first
       ctx.occupancy.reserve({ request: r, times: { startMs: s, endMs: e, flightStartMs: s, flightEndMs: e, resourceId: undefined, classroomId: undefined }, standby: false })
     }
   }
-  const teamOrder = teamSetup.teams.filter((t) => teamTier(t) === tier).sort((a, b) => b.members.length - a.members.length || a.id.localeCompare(b.id))
+  const teamOrder = orderTeamsBySequence(
+    ctx,
+    teamSetup.teams.filter((t) => teamTier(t) === tier).sort((a, b) => b.members.length - a.members.length || a.id.localeCompare(b.id)),
+  )
   for (const team of teamOrder) {
     if (team.members.length > 0 && team.members.every((m) => placed.has(m.id))) continue
     const candidates = teamCandidates(ctx, team, swapMinutes)
@@ -44,6 +47,28 @@ export function placeTeamsOf(env: PlanEnv, state: PlanState, tier: number, first
     teamDilemma(env, state, team, [...candidates.filter((c) => !c.clean), ...together])
   }
   if (first) for (const r of fixedReserved) ctx.occupancy.release(r.id)
+}
+
+/** Az `a` csapat előbb van-e a `b`-nél: egy tagja ugyanannak a növendéknek a feladatsorában korábbi (ELS-05). */
+function precedes(ctx: PlanningContext, a: ActiveTeam, b: ActiveTeam): boolean {
+  return a.members.some((x) => {
+    const sx = ctx.occupancy.sequenceOf(x.id)
+    return sx !== undefined && b.members.some((y) => ctx.occupancy.sequenceOf(y.id)?.members === sx.members && ctx.occupancy.sequenceOf(y.id)!.index > sx.index)
+  })
+}
+
+/**
+ * A csapatok elhelyezési sorrendje a feladatsor szerint (HJ-080, ELS-05): a sorban korábbi óra csapata előbb kerül
+ * sorra. Stabil: egyébként (és körnél, ellentétes sorrendű tagoknál) a bemenő sorrend dönt.
+ */
+export function orderTeamsBySequence(ctx: PlanningContext, teams: readonly ActiveTeam[]): ActiveTeam[] {
+  const remaining = [...teams]
+  const result: ActiveTeam[] = []
+  while (remaining.length > 0) {
+    const free = remaining.findIndex((t) => !remaining.some((o) => o !== t && precedes(ctx, o, t)))
+    result.push(...remaining.splice(free >= 0 ? free : 0, 1))
+  }
+  return result
 }
 
 /**

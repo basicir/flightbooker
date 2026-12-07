@@ -1237,7 +1237,7 @@ alatt kell történnie (lassú lemez, felhőszinkronos mappa).
 minden hívót véd; a felületen a `loadWeek` a hét betöltése előtt várhatja meg a `flush`-t is. Viselkedés-változás, külön commit.
 **Döntés / állapot:** javítva (2628166, 2026-12-06; a felhasználó döntése: a 7.2-ben, a HJ-078 előtt). A tároló hetenként a hívás sorrendjében, egymás után futtatja a mentést és a betöltést; a felületen nem kellett változtatni, mert az IPC-kezelők az üzenetek sorrendjében, `await` nélkül hívják a tárolót. Egy művelet hibája csak a saját hívójához jut.
 
-### HJ-080 · S2 · motor/csapatok (feladatsorrend, pipeline/stages/teamPlacement) · megerősítve
+### HJ-080 · S2 · motor/csapatok (feladatsorrend, pipeline/stages/teamPlacement) · javítva
 **Mi a hiba:** ha két növendék egymás utáni automatikus feladatú órái közös briefinges csapatokban vannak, a motor a
 csapatokat az azonosítójuk szerint helyezi el, nem a feladatsor szerint. A sorban későbbi óra csapata így előbb kerülhet sorra,
 és elviheti a hét legjobb helyét (például a hétfőt); a korábbi óra csapatának utána csak előtte lehetne helye, ezért dilemmába
@@ -1252,8 +1252,10 @@ rendez; a sorrend kényszere (`order`, `context/evaluate.ts`) csak a már elhely
 **Javaslat:** a motorban (`placeTeamsOf`) a csapatok sorrendje kövesse a tagok feladatsorát: az a csapat jöjjön előbb,
 amelynek a tagja egy másik csapat tagjánál korábbi a sorban (topologikus sorrend, egyenlőségnél a mostani rendezés).
 Viselkedés-változás, külön commit, aranyminta-eltérések indoklásával.
-**Döntés / állapot:** megerősítve (2026-12-07, a felhasználó valódi hetéből: két növendék IV/1.S–5.S szimulátoros
-csapatórái hétfőn–kedden nem kaptak helyet, az 5. csapat kimaradt).
+**Döntés / állapot:** javítva (2026-12-07; a felhasználó valódi hetéből: két növendék IV/1.S–5.S szimulátoros
+csapatórái hétfőn–kedden nem kaptak helyet, az 5. csapat kimaradt). A `placeTeamsOf` a csapatokat az
+`orderTeamsBySequence` szerint veszi sorra: a sorban korábbi óra csapata előbb; egyébként és körnél a régi sorrend.
+Terv: `docs/csapat-elosztas-terv.md`.
 
 ### HJ-081 · S2 · motor/csapatok (előrelátás nélküli elhelyezés, pipeline/stages/teamPlacement) · megerősítve
 **Mi a hiba:** a sorban első óra csapata a hét legjobb pontú helyére kerül, akkor is, ha az a hét vége felé van; a sorban
