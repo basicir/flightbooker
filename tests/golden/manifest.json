@@ -463,6 +463,11 @@
     "fd6f774ebf636ef7": "0c0dcdc62b35136e"
    }
   },
+  "tests/core/engine/explore.test.ts": {
+   "engine/plan.plan": {
+    "3ffb692e416c50db": "19b759af8447fdc7"
+   }
+  },
   "tests/core/engine/exportedMatch.test.ts": {
    "engine/plan.plan": {
     "a0e8a775a1b7055e": "194c7ca9f7419b36",

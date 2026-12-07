@@ -4,7 +4,7 @@ import type { Snapshot } from '../model/snapshot'
 import type { LocalDate } from '../model/time'
 import { civilTwilight } from '../time/solar'
 import { localParts, localToMs } from '../time/zoned'
-import { acceptedLimitsOf, PlanningContext, severityOf, type Evaluation } from './context'
+import { acceptedLimitsOf, PlanningContext, severityOf, type Evaluation, type Times } from './context'
 import { warningSeverity } from './plan'
 
 /**
@@ -12,6 +12,10 @@ import { warningSeverity } from './plan'
  * kiértékeli a kiszámolt terv mellett, hogy az oktató egy heti térképen lássa, hol szabad,
  * hol csak figyelmeztetéssel vagy felülbírálással fér be – és miért. Tiszta függvény: a
  * terv nem változik, csak a döntés (assign) rögzíti a választott helyet.
+ *
+ * Közös briefing csapat tagjánál (a javaslatnak csapata van) a térkép az egész csapatot nézi (KBR-08): minden tag
+ * ugyanannyival tolódik, a vizsgált tag és a vele egy gépen lévő társai a választott gépre kerülnek, a többiek a saját
+ * gépükön maradnak (mint a tervezet húzásánál). A hely állapota a tagok közül a legrosszabb, a pontja az átlaguk.
  */
 
 export interface ExploreInput {
@@ -98,8 +102,13 @@ export function createSlotExplorer(input: ExploreInput, requestId: string): Slot
   const ctx = new PlanningContext(input.snapshot, input.settings, input.requests, input.now ? { now: input.now } : {})
   ctx.setSequences(input.sequences ?? [], input.booked ?? [])
   const byId = new Map(input.requests.map((r) => [r.id, r]))
+  const own = input.proposals.find((p) => p.requestId === requestId && !p.standby)
+  const mates = own?.teamId !== undefined ? input.proposals.filter((p) => p.teamId === own.teamId && p.requestId !== requestId && !p.standby && byId.has(p.requestId)) : []
+  const mateIds = new Set(mates.map((p) => p.requestId))
+  // A csapattársak nem ütköznek egymással (közös briefing, KBR-01): a kontextus tudja, kik egy csapat.
+  if (mates.length > 0) ctx.setTeams(new Map([requestId, ...mateIds].map((id) => [id, own!.teamId!])))
   for (const p of input.proposals) {
-    if (p.requestId === requestId) continue
+    if (p.requestId === requestId || mateIds.has(p.requestId)) continue
     const other = byId.get(p.requestId)
     if (other) ctx.occupancy.place({ request: other, times: ctx.timesOfSlot(p.slot), standby: p.standby, ...(p.pairedRequestId ? { pairedRequestId: p.pairedRequestId } : {}) })
   }
@@ -126,8 +135,50 @@ export function createSlotExplorer(input: ExploreInput, requestId: string): Slot
   }
 
   const evaluateAt = (anchorMs: number, placeId: string): SlotCandidate => {
+    if (own && mates.length > 0) return teamAt(anchorMs, placeId)
     const times = ctx.timesAt(request, anchorMs, isTheory ? undefined : placeId, isTheory ? placeId : undefined)
     return candidateOf(ctx.evaluate(request, times, 'forced')!, placeId)
+  }
+
+  /** A csapat együtt a választott helyen: a vizsgált tag fő része `anchorMs`-kor kezdődik. */
+  const teamAt = (anchorMs: number, placeId: string): SlotCandidate => {
+    const ownTimes = ctx.timesOfSlot(own!.slot)
+    const delta = anchorMs - ownTimes.flightStartMs
+    const shift = (t: Times, resourceId: string | undefined): Times => ({
+      ...t,
+      startMs: t.startMs + delta,
+      endMs: t.endMs + delta,
+      flightStartMs: t.flightStartMs + delta,
+      flightEndMs: t.flightEndMs + delta,
+      resourceId,
+    })
+    const follows = (t: Times): boolean => t.resourceId !== undefined && t.resourceId === ownTimes.resourceId
+    const members = [
+      { request, times: shift(ownTimes, placeId) },
+      ...mates.map((m) => {
+        const t = ctx.timesOfSlot(m.slot)
+        return { request: byId.get(m.requestId)!, times: shift(t, follows(t) ? placeId : t.resourceId) }
+      }),
+    ]
+    for (const m of members) ctx.occupancy.place({ request: m.request, times: m.times, standby: false })
+    const evaluations = members.map((m) => ctx.reevaluate(m.request.id)!)
+    for (const m of members) ctx.occupancy.unplace(m.request.id)
+    const parts = evaluations.map((e) => candidateOf(e, placeId))
+    const first = parts[0]!
+    const union = <T>(pick: (c: SlotCandidate) => readonly T[]): T[] => [...new Set(parts.flatMap(pick))]
+    const hardCodes = union((c) => c.hardCodes)
+    const worst = parts.reduce((x, c) => (STATUS_RANK[c.status] > STATUS_RANK[x.status] ? c : x), first)
+    return {
+      ...first,
+      status: worst.status,
+      hardCodes,
+      severity: severityOf(hardCodes),
+      overrides: union((c) => c.overrides),
+      approvals: union((c) => c.approvals),
+      acceptedLimits: union((c) => c.acceptedLimits).sort(),
+      score: Math.round(evaluations.reduce((sum, e) => sum + e.weighted.score, 0) / evaluations.length),
+      warningLevel: Math.max(...parts.map((c) => c.warningLevel)),
+    }
   }
 
   return {

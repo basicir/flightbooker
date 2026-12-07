@@ -84,13 +84,15 @@ export function draftKit(ctx: DraftContext) {
   const groupOf = (id: string | undefined): Row['group'] | undefined => rows.find((r) => r.id === id)?.group
 
   /**
-   * A csapat mozgatása (KBR-08): minden tag ugyanannyival tolódik; a húzott tag gépe a célsor
-   * gépe, a többieké marad. A párok a motorban újraképződnek.
+   * A csapat mozgatása (KBR-08): minden tag ugyanannyival tolódik; a húzott tag és a vele egy gépen lévő társai a célsor
+   * gépére kerülnek, a többieké marad (mint az áthelyező térkép, `createSlotExplorer`). A párok a motorban újraképződnek.
    */
   function moveTeamTo(p: Proposal, deltaMin: number, rowId: string, group: Row['group']): void {
+    const moved = rowOfProposal(p)
     const slots = teamMembers(p.teamId!).map((m) => {
       const own = rowOfProposal(m)
-      return { requestId: m.requestId, slot: m.requestId === p.requestId ? shifted(m.slot, deltaMin, rowId, group) : shifted(m.slot, deltaMin, own ?? rowId, groupOf(own) ?? group) }
+      const follows = m.requestId === p.requestId || (own !== undefined && own === moved)
+      return { requestId: m.requestId, slot: follows ? shifted(m.slot, deltaMin, rowId, group) : shifted(m.slot, deltaMin, own ?? rowId, groupOf(own) ?? group) }
     })
     app.updatePlan((plan) => moveTeam(plan, p.teamId!, slots))
   }

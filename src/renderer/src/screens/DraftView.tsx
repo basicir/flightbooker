@@ -268,7 +268,11 @@ export function DraftView() {
       {moving && selectedProposal && selectedRequest && (
         <div ref={pickerRef} className="move-picker">
           <Card
-            title={`Áthelyezés bármelyik napra: ${requestLabel(bundle, selectedRequest)}`}
+            title={
+              selectedProposal.teamId !== undefined
+                ? `Áthelyezés bármelyik napra, együtt: ${kit.teamLabels.get(selectedProposal.teamId) ?? 'közös briefing csapat'}`
+                : `Áthelyezés bármelyik napra: ${requestLabel(bundle, selectedRequest)}`
+            }
             actions={
               <Button small variant="ghost" onClick={() => setMoving(false)}>
                 Bezárás
