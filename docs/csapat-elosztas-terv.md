@@ -64,6 +64,10 @@ nappal. Egy szinten a csapat jelöltjei közül napokként a legjobb (dupla napn
 szerint; a keresés lépésszáma felülről korlátos (a futásidő miatt). Ha a korláton belül nincs megoldás, a B. szerinti
 előrenézés marad.
 
+Megvalósítás (`placeChainSpread`, teamPlacement.ts): napon belül legfeljebb 3 jelölt (ha az előbbi a csapattársakkal együtt
+nem tiszta), lépéskorlát 60 jelöltlista; csak nem 0 súlynál fut. Dupla nap: a jelölt valamelyik tagjánál a napi elosztás
+részpontja 0 (a lánc korábbi órái és a hét többi órája is számít).
+
 ### C. Dilemma-szöveg – `teamDilemma`
 
 Ha a tag sorban korábbi vagy későbbi órája már a tervben van, és a csapatnak nincs tiszta helye, az indoklás nevezze meg:

@@ -1280,6 +1280,12 @@ terv: `docs/csapat-elosztas-terv.md`). Ha egy csapatnak vannak sorbeli utódai, 
 rangsor szerint próbálja, mindegyik után az utódokat is mohón; az első teljes próba nyer. A sikertelen próba végénél nem
 korábban végződő jelöltek kimaradnak, legfeljebb 10 próba; ha egyik sem teljes, a legtöbb utódot elhelyező próba helye
 marad. A csapat-dilemma szövege megnevezi a feladatsorrendet, ha a tag sorbeli szomszédja már a tervben van.
+Kiegészítés (2026-12-07, a felhasználó döntése): az előrenézés előtt a `placeChainSpread` keres a sorba kötött
+csapatórákra (a csapat és az utódai) úgy, hogy mind tisztán elférjenek a lehető legkevesebb dupla nappal (a növendék napi
+elosztása; dupla nap nélkül, aztán legfeljebb egy, kettő …). Szintenként napokra csoportosít (a napon belül a rangsor első
+tiszta helye, legfeljebb 3 próba), a lépésszám korlátos (60 jelöltlista). Csak nem 0 súlynál fut; ha a korláton belül nincs
+megoldás, a `placeLookingAhead` jön. A hiba-hét mintáján (öt óra, négy használható nap) hétfő, szerda, csütörtök, péntek,
+péntek lesz (súly nélkül hétfő, hétfő, szerda, péntek, péntek).
 
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 

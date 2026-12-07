@@ -74,7 +74,7 @@ describe('közös briefing csapatok a feladatsorrendben (KBR-07, ELS-05)', () =>
     expect(dilemma?.summary).toContain('feladatsorrend')
   })
 
-  it.fails('a hiba-hét mintája (a keresésig): öt csapatóra négy használható napon, napi elosztással legfeljebb egy dupla nap', () => {
+  it('a hiba-hét mintája: öt csapatóra négy használható napon, napi elosztással legfeljebb egy dupla nap', () => {
     // Naponta két csapat fér a munkaidőbe (7–19); kedden nincs munkaidő; szerdán és pénteken rossz az idő.
     const day = { start: '07:00', end: '19:00' }
     const week: Settings = { ...settings, instructor: { ...settings.instructor, workWindows: { mon: day, tue: null, wed: day, thu: day, fri: day, sat: null, sun: null } } }

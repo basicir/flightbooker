@@ -28,7 +28,7 @@ export function placeTeamsOf(env: PlanEnv, state: PlanState, tier: number, first
   for (const [i, team] of teamOrder.entries()) {
     if (isPlaced(team)) continue
     const successors = successorsOf(ctx, team, teamOrder.slice(i + 1).filter((t) => !isPlaced(t)))
-    if (successors.length > 0 && placeLookingAhead(env, state, team, successors)) continue
+    if (successors.length > 0 && (placeChainSpread(env, state, [team, ...successors]) || placeLookingAhead(env, state, team, successors))) continue
     const best = placeBest(env, team)
     if (best.chosen) {
       keepTeam(state, team, best.chosen.layout, best.chosen.evaluations, 'engine')
@@ -38,6 +38,65 @@ export function placeTeamsOf(env: PlanEnv, state: PlanState, tier: number, first
     teamDilemma(env, state, team, [...best.candidates.filter((c) => !c.clean), ...best.together])
   }
   if (first) for (const r of fixedReserved) ctx.occupancy.release(r.id)
+}
+
+/** A sorba kötött csapatórák keresésének lépéskorlátja (a jelöltlisták száma, a futásidő miatt; docs/csapat-elosztas-terv.md B2). */
+export const CHAIN_SEARCH_STEPS = 60
+/** Egy napon belül ennyi jelölt jön szóba, ha az előbbi a csapattársakkal együtt nem tiszta. */
+const CHAIN_TRIES_PER_DAY = 3
+
+/**
+ * Keresés a sorba kötött csapatórákra (docs/csapat-elosztas-terv.md B2, a növendék napi elosztása): a lánc (a csapat és a
+ * sorbeli utódai, a sor szerint) minden tagja tiszta helyet kap, a lehető legkevesebb dupla nappal (amikor a tagok
+ * növendékének aznap már van órája). Először dupla nap nélkül, aztán legfeljebb egy, kettő … dupla nappal. Egy szinten a
+ * jelöltek napokként csoportosítva jönnek szóba (a napon belül a rangsor első tiszta helye), a napok a legjobb jelöltjük
+ * sorrendjében. Csak akkor fut, ha a súly nem 0; a lépésszám korlátos. `false`: nincs megoldás a korláton belül, a
+ * kontextus a hívás előtti állapotú.
+ */
+function placeChainSpread(env: PlanEnv, state: PlanState, chain: readonly ActiveTeam[]): boolean {
+  if (env.input.settings.weights.studentDaySpread <= 0) return false
+  let steps = CHAIN_SEARCH_STEPS
+  const chosen: Chosen[] = []
+  const search = (level: number, doubles: number): boolean | undefined => {
+    if (level === chain.length) return true
+    if (steps-- <= 0) return undefined
+    const team = chain[level]!
+    const byDay = new Map<string, TeamCandidate[]>()
+    for (const c of sortedClean(teamCandidates(env.ctx, team, env.swapMinutes))) {
+      const day = c.evaluations[0]?.date ?? ''
+      const list = byDay.get(day)
+      if (list) list.push(c)
+      else byDay.set(day, [c])
+    }
+    for (const list of byDay.values()) {
+      const isDouble = list[0]!.evaluations.some((e) => e.subScores.studentDaySpread === 0)
+      if (isDouble && doubles <= 0) continue
+      for (const c of list.slice(0, CHAIN_TRIES_PER_DAY)) {
+        const v = placeTeam(env, team, c.layout)
+        if (v.hard || v.approval) {
+          unplaceTeam(env, team)
+          continue
+        }
+        chosen.push({ layout: c.layout, evaluations: v.evaluations })
+        const found = search(level + 1, isDouble ? doubles - 1 : doubles)
+        if (found) return true
+        chosen.pop()
+        unplaceTeam(env, team)
+        if (found === undefined) return undefined
+        break
+      }
+    }
+    return false
+  }
+  for (let allowed = 0; allowed < chain.length; allowed++) {
+    const found = search(0, allowed)
+    if (found) {
+      chain.forEach((team, i) => keepTeam(state, team, chosen[i]!.layout, chosen[i]!.evaluations, 'engine'))
+      return true
+    }
+    if (found === undefined) return false
+  }
+  return false
 }
 
 /** Az előrenézés próbáinak felső határa csapatonként (HJ-081; a futásidő miatt). */
