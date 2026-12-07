@@ -3,6 +3,7 @@ import type { PlanEnv } from '../env'
 import { priorityOf } from '../helpers'
 import type { PlanState } from '../state'
 import { placeGreedy } from './greedy'
+import { orderTies } from './lectureOrder'
 import { repairLocally, retryUnplaced } from './localRepair'
 import { placeTeamsOf } from './teamPlacement'
 
@@ -49,4 +50,7 @@ export function placeByTiers(env: PlanEnv, state: PlanState): void {
     // Ismétlő kör (A1)
     retryUnplaced(env, state, members)
   }
+
+  // Feladatsorrend döntetlennél: az egyenértékű helyeken a növendék órái a feladatsor szerint (2026-12-08)
+  orderTies(env, state)
 }

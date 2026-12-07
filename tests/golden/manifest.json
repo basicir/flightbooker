@@ -478,6 +478,15 @@
     "d118dbccd31a8e00": "634e66db28f5619a"
    }
   },
+  "tests/core/engine/lectureOrderTies.test.ts": {
+   "engine/plan.plan": {
+    "2bd369497d54c2d3": "d651771ac2d2e456",
+    "6ef5e1714d1424d0": "27509b54676fb53b",
+    "7305763bf5508e88": "d707f63f4b28ea50",
+    "b380981ced79f774": "582b1707ebe874fa",
+    "fac03d0bb233082a": "284a4ce82c02f3bd"
+   }
+  },
   "tests/core/engine/maintenance.test.ts": {
    "engine/plan.plan": {
     "04fa8557affb00aa": "02da4f1520babef1",

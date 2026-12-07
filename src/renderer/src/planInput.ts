@@ -6,7 +6,7 @@ import { bookingLessonOf } from '@core/model/bookingStudents'
 import type { DataBundle } from '@core/model/dataBundle'
 import type { BookingRequest, Decision, Slot } from '@core/model/planning'
 import type { AirportWeather } from '@core/model/route'
-import { assignAutomaticLectures, lectureSequences } from '@core/progress/autoAssign'
+import { assignAutomaticLectures, lectureOrder, lectureSequences } from '@core/progress/autoAssign'
 import { studentProgress } from './progress'
 
 /**
@@ -74,7 +74,12 @@ export function buildPlanInput(bundle: DataBundle, settings: Settings, parts: Pl
       ? { ...bundle.snapshot, ...(parts.previousPlan ? { previousPlan: parts.previousPlan } : {}), ...(hasRoute ? { routeWeather } : {}) }
       : bundle.snapshot
   // Feladatsorrend (ELS-05): a haladás szerint, a feladatkiosztással azonos módon.
-  const sequences = lectureSequences({ settings, requests: parts.requests, catalog: bundle.directory.lectures, progressFor: (id) => studentProgress(bundle, settings, id) })
+  const sequenceInput = { settings, requests: parts.requests, catalog: bundle.directory.lectures, progressFor: (id: string) => studentProgress(bundle, settings, id) }
+  const sequences = lectureSequences(sequenceInput)
+  // Döntetlennél a kézi feladatok sorrendje is számít; csak ha van ilyen igény (különben azonos a kötelező sorral).
+  const manual = new Set(parts.requests.filter((r) => r.taskSelectionMode !== 'automatic').map((r) => r.id))
+  const order = lectureOrder(sequenceInput)
+  const withOrder = order.some((list) => list.some((id) => manual.has(id)))
   return {
     snapshot,
     settings,
@@ -84,6 +89,7 @@ export function buildPlanInput(bundle: DataBundle, settings: Settings, parts: Pl
     ...(parts.changes.length > 0 ? { changes: parts.changes } : {}),
     ...(parts.exported && parts.exported.length > 0 ? { exported: parts.exported } : {}),
     ...(sequences.length > 0 ? { sequences } : {}),
+    ...(withOrder ? { lectureOrder: order } : {}),
     options: { now: nowIso },
   }
 }

@@ -44,7 +44,7 @@ Open-Meteo előrejelzéséből heti foglalási tervezetet készít egy oktatóna
 - `src/core/engine/` – a foglalási motor (refaktor-terv 3–4. fázis). A `plan.ts` csak a szakaszok sorrendje. A futás
   csak olvasható környezete a `pipeline/env.ts`, a menet közbeni állapota a `pipeline/state.ts` (az igények helyét csak
   ennek műveletei írják). A szakaszok a `pipeline/stages/` alatt vannak, a futás sorrendjében: rögzítettek, döntések,
-  csapatdöntések, fix időpontok, elsőbbségi rétegek (csapatok, mohó elhelyezés, helyi javítás), vállalt
+  csapatdöntések, fix időpontok, elsőbbségi rétegek (csapatok, mohó elhelyezés, helyi javítás, a végén a feladatsorrend döntetlennél), vállalt
   figyelmeztetések, standby, javaslatok, figyelmeztetések. Az invariánsok (`pipeline/invariants.ts`) és a lépésnapló
   (`pipeline/trace.ts`) csak a tesztek figyelőjével fut, és az eredményre nem hat. A tervezés kontextusa
   (`PlanningContext`) a `context.ts` homlokzata; a részei a `context/` alatt vannak (naptár, katalógus, időjárás,

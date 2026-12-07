@@ -52,6 +52,11 @@ export interface PlanInput {
    * (`lectureSequences`). A motor időben is ezt a sorrendet tartja.
    */
   readonly sequences?: ReadonlyArray<readonly string[]>
+  /**
+   * Feladatsorrend döntetlen-feloldáshoz (`lectureOrder`, a kézi feladatokkal együtt): ha egy növendék két egyenértékű
+   * órája a feladatsorral ellentétes sorrendben kerül a hétre, és a csere semmit nem ront, a motor felcseréli őket.
+   */
+  readonly lectureOrder?: ReadonlyArray<readonly string[]>
   /** A FlightLogger-importba kiküldött új foglalások helye (FLI-08, `markExported`). */
   readonly exported?: ReadonlyArray<{ readonly requestId: string; readonly slot: Slot }>
   readonly options?: PlanOptions

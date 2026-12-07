@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createDefaultSettings } from '../../../src/core/config/defaults'
 import { setRequestTask } from '../../../src/core/draft/weekPlan'
 import type { BookingRequest, ExistingBooking } from '../../../src/core/model/planning'
-import { assignAutomaticLectures, bookedLectureIds, lectureSequences } from '../../../src/core/progress/autoAssign'
+import { assignAutomaticLectures, bookedLectureIds, lectureOrder, lectureSequences } from '../../../src/core/progress/autoAssign'
 import { computeProgress, type LectureInfo, type TrainingRecord } from '../../../src/core/progress/lectures'
 
 // Szintetikus program (CLAUDE.md 4. pont).
@@ -187,5 +187,13 @@ describe('feladatsorrend és elsőbbség (ELS-05)', () => {
   it('ismeretlen haladásnál az elsőbbség, majd a lista sorrendje dönt', () => {
     const requests = [req('x', 'automatic', { lectureId: 'a5', priority: 2 }), req('y', 'automatic', { lectureId: 'a4' }), req('z', 'automatic', { lectureId: 'a6', priority: 2 })]
     expect(lectureSequences({ settings, requests, catalog: CATALOG, progressFor: () => undefined })).toEqual([['y', 'x', 'z']])
+  })
+
+  it('döntetlen-feloldáshoz a kézi feladatok is a haladás szerinti helyükön állnak; a kötelező sorban nincsenek benne', () => {
+    // Legutóbb a III./16. (a3): az a6 és a7 előre következik, a legutóbbinál nem későbbi a2 szándékos ismétlés (elöl).
+    const requests = [req('k7', 'manual', { lectureId: 'a7' }), req('k6', 'manual', { lectureId: 'a6' }), req('k2', 'manual', { lectureId: 'a2' })]
+    const input = { settings, requests, catalog: CATALOG, progressFor: (id: string) => (id === 'n1' ? PROGRESS : undefined) }
+    expect(lectureOrder(input)).toEqual([['k2', 'k6', 'k7']])
+    expect(lectureSequences(input)).toEqual([])
   })
 })

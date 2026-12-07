@@ -481,7 +481,7 @@ Az automatikus mód szabályai:
 - Sikertelen teljesítésnél (`failedPerformance`) ugyanazt a feladatot ismétli.
 - A már lefoglalt jövőbeni feladatokat átugorja.
 - Ha egy héten több feladat követi egymást, a későbbi a korábbi sikerétől függ. A tervezet ezt feltételezésként jelzi.
-- Több automatikus igénynél a fontosabb igény kapja a korábbi feladatot, azonos elsőbbségen belül a lista sorrendje dönt. A motor időben is sorban tartja őket: a későbbi feladat nem kerülhet a korábbi elé (ELS-05). A FlightLoggerben lefoglalt feladat a helyén számít, a kézzel választott feladatra a sorrend nem vonatkozik.
+- Több automatikus igénynél a fontosabb igény kapja a korábbi feladatot, azonos elsőbbségen belül a lista sorrendje dönt. A motor időben is sorban tartja őket: a későbbi feladat nem kerülhet a korábbi elé (ELS-05). A FlightLoggerben lefoglalt feladat a helyén számít. A kézzel választott feladatra a sorrend nem kötelező: ha a hét helyei fordított sorrendben jobbak (más hosszú szabad hely, időjárás, gép), úgy marad. Ahol viszont a növendék két órájának helye egyenértékű (azonos hosszú órák, a csere után is tiszták, a pontjuk összege nem csökken), a motor a feladatsor szerint rendezi őket; közös briefing csapatnál az egész csapatot cseréli (a felhasználó döntése: 2026-12-08).
 
 **Élő adat (2026. november 10.).** Az iskolai kulccsal a programszerkezet (`programs`, `userPrograms`) üres, ezért a következő feladat nem olvasható ki a programból. A feladat és a tervezett percei csak az elvégzett `Training` felől látszanak: a briefing 45, a debriefing 30, a repülés 30–180 perc. Az automatikus mód forrását a K36 dönti el.
 

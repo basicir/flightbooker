@@ -95,6 +95,15 @@ akadályának mintájára.)
   is megjelenik.
 - Koncepció 7.3 táblázata: új sor.
 
+### E. Feladatsorrend döntetlennél (a felhasználó döntése, 2026-12-08)
+
+A kézzel választott feladatok sorrendje nem kötelező (az ezt bevezető HJ-082-t a felhasználó kérésére visszavontuk): ha a
+hét helyei fordított sorrendben jobbak, menjen fordítva. Ahol azonban mindegy, a feladatsor döntsön. Megvalósítás: az
+elsőbbségi rétegek után az `orderTies` (`pipeline/stages/lectureOrder.ts`) a növendék feladatsorával (`lectureOrder`, a
+kézi feladatokkal együtt) ellentétes párokat felcseréli, ha mindkettő a motor elhelyezése, azonos elsőbbségű és azonos
+hosszú; csapatnál a teljes csapat cserél (a két csapat növendékei azonosak, és mindegyiknél fordított a sorrend). A csere
+után mindegyik tiszta kell legyen, és a pontjuk összege nem csökkenhet.
+
 ## Átadás, ellenőrzés
 
 Három külön „Viselkedés:” commit (A+C: HJ-080; B: HJ-081; D: új súly), mindegyiknél:
