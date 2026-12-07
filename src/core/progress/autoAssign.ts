@@ -143,21 +143,21 @@ export interface SequenceInput {
 }
 
 /**
- * Feladatsorrend a héten (ELS-05): növendékenként az automatikus feladatú igények abban a
+ * Feladatsorrend a héten (ELS-05): növendékenként a feladatos igények (automatikus és kézi) abban a
  * sorrendben, ahogy a feladatuk a növendék haladásában következik – a legutóbb repült feladat
  * után a programban előre, a végén elölről, sikertelen feladatnál az ismétléssel kezdve (mint a
  * `nextLecture`). A FlightLoggerben már lefoglalt igény a foglalása feladatával áll a sorban. A
  * motor ezt időben is betartja: a sorban későbbi igény nem kezdődhet a korábbi vége előtt.
  *
- * Csak a legalább kéttagú sorok kerülnek bele. A kézzel választott feladatú igény nem része a
- * sornak (azt az oktató tudatosan választotta). Ismeretlen haladásnál, vagy ha egy feladat nincs a
+ * Csak a legalább kéttagú sorok kerülnek bele. A kézzel választott feladat is a programbeli helyén áll
+ * a sorban (HJ-082); ha a legutóbbi feladatnál nem későbbi (szándékos ismétlés), a sor elejére kerül. Ismeretlen haladásnál, vagy ha egy feladat nincs a
  * programban, az elsőbbség, azon belül a lista sorrendje dönt.
  */
 export function lectureSequences(input: SequenceInput): string[][] {
   const byStudent = new Map<string, Array<{ readonly r: BookingRequest; readonly i: number }>>()
   input.requests.forEach((r, i) => {
     const studentId = r.studentIds[0]
-    if (r.kind === 'theory' || r.taskSelectionMode !== 'automatic' || !r.lectureId || !studentId) return
+    if (r.kind === 'theory' || !r.lectureId || !studentId) return
     byStudent.set(studentId, [...(byStudent.get(studentId) ?? []), { r, i }])
   })
   const result: string[][] = []
@@ -169,16 +169,18 @@ export function lectureSequences(input: SequenceInput): string[][] {
     const last = progress?.lastLectureId
     const lastIndex = last !== undefined ? (position.get(last) ?? -1) : -1
     const repeat = progress !== undefined && repeatsLastLecture(progress)
-    const rank = (lectureId: string): number | undefined => {
-      const k = position.get(lectureId)
+    const rank = (r: BookingRequest): number | undefined => {
+      const k = position.get(r.lectureId!)
       if (k === undefined) return undefined
-      if (repeat && lectureId === last) return -1
+      if (repeat && r.lectureId === last) return -1
+      // A legutóbbinál nem későbbi kézi feladat szándékos ismétlés: a sor elején, programsorrendben (HJ-082).
+      if (r.taskSelectionMode !== 'automatic' && k <= lastIndex) return k - program.length - 1
       return (k - lastIndex - 1 + program.length) % program.length
     }
-    const ranked = list.every(({ r }) => rank(r.lectureId!) !== undefined)
+    const ranked = list.every(({ r }) => rank(r) !== undefined)
     const sorted = [...list].sort(
       (a, b) =>
-        (ranked ? rank(a.r.lectureId!)! - rank(b.r.lectureId!)! : 0) ||
+        (ranked ? rank(a.r)! - rank(b.r)! : 0) ||
         requestPriorityOf(input.settings, a.r) - requestPriorityOf(input.settings, b.r) ||
         a.i - b.i,
     )

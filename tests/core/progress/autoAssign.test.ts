@@ -178,10 +178,25 @@ describe('feladatsorrend és elsőbbség (ELS-05)', () => {
     expect(sequencesOf(out, failed)).toEqual([['ism', 'fl']])
   })
 
-  it('a kézzel választott feladat nem része a sornak; egytagú sor nincs', () => {
-    const manual = setRequestTask(settings, req('k', 'automatic'), { mode: 'manual', lecture: CATALOG['a7']! })
-    const out = run([manual, req('a', 'automatic')])
-    expect(sequencesOf(out)).toEqual([])
+  const manual = (id: string, lectureId: string): BookingRequest => setRequestTask(settings, req(id, 'automatic'), { mode: 'manual', lecture: CATALOG[lectureId]! })
+
+  it('HJ-082: a kézzel választott feladat is a sor része, a programbeli helyén', () => {
+    const out = run([manual('k', 'a7'), req('a', 'automatic')])
+    expect(out.find((r) => r.id === 'a')!.lectureId).toBe('a6')
+    expect(sequencesOf(out)).toEqual([['a', 'k']])
+  })
+
+  it('HJ-082: csak kézi feladatok a programsorrendben, a lista sorrendjétől függetlenül', () => {
+    expect(sequencesOf(run([manual('k8', 'a8'), manual('k6', 'a6'), manual('k7', 'a7')]))).toEqual([['k6', 'k7', 'k8']])
+  })
+
+  it('HJ-082: a legutóbbi feladatnál nem későbbi kézi feladat (szándékos ismétlés) a sor elejére kerül', () => {
+    const out = run([req('a', 'automatic'), manual('m', 'a2')])
+    expect(sequencesOf(out)).toEqual([['m', 'a']])
+  })
+
+  it('egytagú sor nincs', () => {
+    expect(sequencesOf(run([manual('k', 'a7')]))).toEqual([])
   })
 
   it('ismeretlen haladásnál az elsőbbség, majd a lista sorrendje dönt', () => {
