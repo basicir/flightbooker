@@ -155,7 +155,7 @@ A gép első repülését minden elhelyezés után újra meg kell határozni. Ha
 
 ## 5. Követelmények
 
-A csapat 29 pontja és kilenc későbbi kérése 62 követelménnyé bomlott, az elemzés további 19-et javasol. A „Fázis” oszlop javaslat, a csapat átállíthatja. Az eredeti pontok megfeleltetése a 14. fejezetben van. A közös briefing csapatok 12 követelménye (KBR) később, 2026. november 16-án került be, az 5.8 részben. Az igény-elsőbbség 5 (ELS) és a plusz igények 8 követelménye (KIT) 2026. november 17-én, az 5.9 részben. A FlightLogger-import 13 követelménye (FLI) 2026. november 22-én, az 5.10 részben.
+A csapat 29 pontja és kilenc későbbi kérése 62 követelménnyé bomlott, az elemzés további 19-et javasol. A „Fázis” oszlop javaslat, a csapat átállíthatja. Az eredeti pontok megfeleltetése a 14. fejezetben van. A közös briefing csapatok 12 követelménye (KBR) később, 2026. november 16-án került be, az 5.8 részben. Az igény-elsőbbség 5 (ELS) és a plusz igények 8 követelménye (KIT) 2026. november 17-én, az 5.9 részben. A FlightLogger-import 19 követelménye (FLI) 2026. november 22-től, az 5.10 részben.
 
 ### 5.1 Alapelvek
 
