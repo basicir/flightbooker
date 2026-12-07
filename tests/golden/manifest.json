@@ -1714,10 +1714,11 @@
   },
   "tests/feltaras/csapat-sorrend.test.ts": {
    "engine/plan.plan": {
-    "9981493f9eda80d6": "d098b28663e1d036",
+    "0dbce80f0f588dc3": "206b58ad78419764",
+    "9981493f9eda80d6": "374b19817071d9a4",
     "defcab1f6960471f": "30e94637bcee541c",
     "ece83f2424641f6e": "76ee1084b387f114",
-    "f5abddc156374fd0": "9bd2562f6957c6c4"
+    "f5abddc156374fd0": "38346d227df8fd59"
    }
   },
   "tests/feltaras/felulet-allapot.test.ts": {

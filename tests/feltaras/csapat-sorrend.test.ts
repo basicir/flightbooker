@@ -52,11 +52,25 @@ describe('közös briefing csapatok a feladatsorrendben (KBR-07, ELS-05)', () =>
     expect(r.proposals.filter((p) => !p.standby).length).toBeGreaterThanOrEqual(2)
   })
 
-  it.fails('HJ-081: a sorban első csapat a hét legjobb helyére kerül, és a későbbi óráknak nem marad hely utána', () => {
-    // Péntek a legjobb nap (rossz idő), az 1. óra csapata oda kerül; a 2. és 3. óra csak utána jöhetne.
+  it('HJ-081: a sorban első csapat olyan helyre kerül, amely után a későbbi óráknak is marad hely', () => {
+    // Péntek a legjobb nap (rossz idő); a javítás előtt az 1. óra csapata oda került, a 2. és a 3. óra sehová.
     const requests = [1, 2, 3].flatMap((k) => [sim(`a${k}`, 'n1', `L${k}`, `T${k}`), sim(`b${k}`, 'n2', `L${k}`, `T${k}`)])
     const r = plan({ settings, requests, decisions: [], sequences: [['a1', 'a2', 'a3'], ['b1', 'b2', 'b3']], ...badOnly(DAYS[4]!) } as PlanInput)
     for (const id of ['a1', 'a2', 'a3', 'b1', 'b2', 'b3']) expect(dateOf(r, id), id).toBeDefined()
+    expect(dateOf(r, 'a1')! < dateOf(r, 'a2')! && dateOf(r, 'a2')! < dateOf(r, 'a3')!).toBe(true)
+    // A sor utolsó órája kapja a legjobb napot.
+    expect(dateOf(r, 'a3')).toBe(DAYS[4])
+  })
+
+  it('HJ-081: ha a hét túl szűk, a legtöbb óra elfér, a kimaradó dilemmája a feladatsorrendet nevezi meg', () => {
+    // Csak hétfőn és kedden van munkaidő: három egymás utáni csapatórából kettő fér be.
+    const workday = { start: '08:00', end: '16:00' }
+    const tight: Settings = { ...settings, instructor: { ...settings.instructor, workWindows: { mon: workday, tue: workday, wed: null, thu: null, fri: null, sat: null, sun: null } } }
+    const requests = [1, 2, 3].flatMap((k) => [sim(`a${k}`, 'n1', `L${k}`, `T${k}`), sim(`b${k}`, 'n2', `L${k}`, `T${k}`)])
+    const r = plan({ settings: tight, requests, decisions: [], sequences: [['a1', 'a2', 'a3'], ['b1', 'b2', 'b3']], ...badOnly(DAYS[1]!) } as PlanInput)
+    expect([dateOf(r, 'a1'), dateOf(r, 'a2'), dateOf(r, 'a3')]).toEqual([DAYS[0], DAYS[1], undefined])
+    const dilemma = r.dilemmas.find((d) => d.requestIds.includes('a3'))
+    expect(dilemma?.summary).toContain('feladatsorrend')
   })
 
   it('a hiba nem a hely hiánya: sorrend nélkül mindhárom csapat elfér a héten', () => {

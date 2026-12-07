@@ -1,6 +1,6 @@
 import type { BookingRequest, Decision, DilemmaOption } from '../../../model/planning'
-import { acceptedLimitsOf, type PlanningContext } from '../../context'
-import { betterTeamCandidate, teamCandidates, type ActiveTeam, type TeamCandidate } from '../../teams'
+import { acceptedLimitsOf, type Evaluation, type PlanningContext } from '../../context'
+import { betterTeamCandidate, teamCandidates, type ActiveTeam, type TeamCandidate, type TeamLayout } from '../../teams'
 import type { PlanEnv } from '../env'
 import { callSign, fixedSpan, label, option, placeTeam, req, unplaceTeam, warningSeverity } from '../helpers'
 import { keepTeam, markUnplaced, type PlanState } from '../state'
@@ -12,7 +12,7 @@ import { keepTeam, markUnplaced, type PlanState } from '../state'
  * a csapattársakkal együtt is tiszta; ha nincs, dilemma.
  */
 export function placeTeamsOf(env: PlanEnv, state: PlanState, tier: number, first: boolean, teamTier: (team: ActiveTeam) => number, fixedReserved: readonly BookingRequest[]): void {
-  const { ctx, teamSetup, swapMinutes } = env
+  const { ctx, teamSetup } = env
   const { placed, blockedFromLoop } = state
   if (first) {
     for (const r of fixedReserved) {
@@ -24,29 +24,98 @@ export function placeTeamsOf(env: PlanEnv, state: PlanState, tier: number, first
     ctx,
     teamSetup.teams.filter((t) => teamTier(t) === tier).sort((a, b) => b.members.length - a.members.length || a.id.localeCompare(b.id)),
   )
-  for (const team of teamOrder) {
-    if (team.members.length > 0 && team.members.every((m) => placed.has(m.id))) continue
-    const candidates = teamCandidates(ctx, team, swapMinutes)
-    const clean = candidates.filter((c) => c.clean).sort((a, b) => (betterTeamCandidate(a, b) ? -1 : betterTeamCandidate(b, a) ? 1 : 0))
-    let done = false
-    // Ami tagonként tiszta, de a csapattársakkal együtt figyelmeztetéses (például az oktató napi
-    // repült ideje), az a dilemmában vállalható helyként jön szóba.
-    const together: TeamCandidate[] = []
-    for (const c of clean.slice(0, 5)) {
-      const v = placeTeam(env, team, c.layout)
-      if (!v.hard && !v.approval) {
-        keepTeam(state, team, c.layout, v.evaluations, 'engine')
-        done = true
-        break
-      }
-      if (!v.hard) together.push({ ...c, evaluations: v.evaluations, clean: false })
-      unplaceTeam(env, team)
+  const isPlaced = (team: ActiveTeam): boolean => team.members.length > 0 && team.members.every((m) => placed.has(m.id))
+  for (const [i, team] of teamOrder.entries()) {
+    if (isPlaced(team)) continue
+    const successors = successorsOf(ctx, team, teamOrder.slice(i + 1).filter((t) => !isPlaced(t)))
+    if (successors.length > 0 && placeLookingAhead(env, state, team, successors)) continue
+    const best = placeBest(env, team)
+    if (best.chosen) {
+      keepTeam(state, team, best.chosen.layout, best.chosen.evaluations, 'engine')
+      continue
     }
-    if (done) continue
     for (const m of team.members) blockedFromLoop.add(m.id)
-    teamDilemma(env, state, team, [...candidates.filter((c) => !c.clean), ...together])
+    teamDilemma(env, state, team, [...best.candidates.filter((c) => !c.clean), ...best.together])
   }
   if (first) for (const r of fixedReserved) ctx.occupancy.release(r.id)
+}
+
+/** Az előrenézés próbáinak felső határa csapatonként (HJ-081; a futásidő miatt). */
+export const LOOKAHEAD_ATTEMPTS = 10
+
+interface Chosen {
+  readonly layout: TeamLayout
+  readonly evaluations: readonly Evaluation[]
+}
+
+/**
+ * A csapat legjobb helye (KBR-07): a legjobb 5 tiszta jelölt közül az első, amely a csapattársakkal együtt is tiszta.
+ * A választott hely a kontextusban elhelyezve marad (az állapotba a hívó teszi). `together`: ami tagonként tiszta, de
+ * együtt figyelmeztetéses (például az oktató napi repült ideje), az a dilemmában vállalható helyként jön szóba.
+ */
+function placeBest(env: PlanEnv, team: ActiveTeam): { chosen?: Chosen; candidates: TeamCandidate[]; together: TeamCandidate[] } {
+  const candidates = teamCandidates(env.ctx, team, env.swapMinutes)
+  const together: TeamCandidate[] = []
+  for (const c of sortedClean(candidates).slice(0, 5)) {
+    const v = placeTeam(env, team, c.layout)
+    if (!v.hard && !v.approval) return { chosen: { layout: c.layout, evaluations: v.evaluations }, candidates, together }
+    if (!v.hard) together.push({ ...c, evaluations: v.evaluations, clean: false })
+    unplaceTeam(env, team)
+  }
+  return { candidates, together }
+}
+
+const sortedClean = (candidates: readonly TeamCandidate[]): TeamCandidate[] =>
+  candidates.filter((c) => c.clean).sort((a, b) => (betterTeamCandidate(a, b) ? -1 : betterTeamCandidate(b, a) ? 1 : 0))
+
+/** A csapat sorbeli utódai a még hátralévő csapatok közül (közvetve is), a sorrendjükben. */
+function successorsOf(ctx: PlanningContext, team: ActiveTeam, rest: readonly ActiveTeam[]): ActiveTeam[] {
+  const reach: ActiveTeam[] = [team]
+  for (const t of rest) if (reach.some((r) => precedes(ctx, r, t))) reach.push(t)
+  return reach.slice(1)
+}
+
+/**
+ * Előrenézés (HJ-081, ELS-05): a csapat jelöltjei a rangsor szerint, mindegyiknél próbaként az utódok is a mohó módon.
+ * Az első jelölt, amely után minden utód elfér, nyer; az utódok a próbahelyükön maradnak. A sikertelen próba végénél nem
+ * korábban végződő jelöltek kimaradnak (utánuk még kevesebb hely marad az utódoknak). Ha egyik próba sem teljes, a
+ * legtöbb utódot elhelyező próba helye marad (csak a csapaté; az utódok a saját körükben jönnek). `false`: a csapatnak
+ * nincs tiszta helye, a hívó a szokásos módon folytatja.
+ */
+function placeLookingAhead(env: PlanEnv, state: PlanState, team: ActiveTeam, successors: readonly ActiveTeam[]): boolean {
+  const clean = sortedClean(teamCandidates(env.ctx, team, env.swapMinutes))
+  let failedEnd = Number.POSITIVE_INFINITY
+  let best: { candidate: TeamCandidate; count: number } | undefined
+  let attempts = 0
+  for (const c of clean) {
+    if (attempts >= LOOKAHEAD_ATTEMPTS) break
+    if (c.layout.endMs >= failedEnd) continue
+    attempts++
+    const v = placeTeam(env, team, c.layout)
+    if (v.hard || v.approval) {
+      unplaceTeam(env, team)
+      continue
+    }
+    const kept: Array<{ team: ActiveTeam; chosen: Chosen }> = []
+    for (const s of successors) {
+      const chosen = placeBest(env, s).chosen
+      if (!chosen) break
+      kept.push({ team: s, chosen })
+    }
+    if (kept.length === successors.length) {
+      keepTeam(state, team, c.layout, v.evaluations, 'engine')
+      for (const k of kept) keepTeam(state, k.team, k.chosen.layout, k.chosen.evaluations, 'engine')
+      return true
+    }
+    if (!best || kept.length > best.count) best = { candidate: c, count: kept.length }
+    for (const k of [...kept].reverse()) unplaceTeam(env, k.team)
+    unplaceTeam(env, team)
+    failedEnd = Math.min(failedEnd, c.layout.endMs)
+  }
+  if (!best) return false
+  const v = placeTeam(env, team, best.candidate.layout)
+  keepTeam(state, team, best.candidate.layout, v.evaluations, 'engine')
+  return true
 }
 
 /** Az `a` csapat előbb van-e a `b`-nél: egy tagja ugyanannak a növendéknek a feladatsorában korábbi (ELS-05). */
@@ -72,6 +141,32 @@ export function orderTeamsBySequence(ctx: PlanningContext, teams: readonly Activ
 }
 
 /**
+ * A feladatsorrend akadálya (HJ-081): a tagok sorbeli szomszédai közül a már elhelyezett (vagy lefoglalt) legkésőbbi
+ * korábbi és legkorábbi későbbi óra. `undefined`, ha egyik tagnak sincs ilyen.
+ */
+function orderBlocker(env: PlanEnv, team: ActiveTeam): string | undefined {
+  const { occupancy } = env.ctx
+  let before: number | undefined
+  let after: number | undefined
+  for (const m of team.members) {
+    const seq = occupancy.sequenceOf(m.id)
+    if (!seq) continue
+    seq.members.forEach((other, index) => {
+      if (index === seq.index) return
+      const t = occupancy.sequenceTimes(other)
+      if (!t) return
+      if (index < seq.index) before = Math.max(before ?? t.startMs, t.startMs)
+      else after = Math.min(after ?? t.startMs, t.startMs)
+    })
+  }
+  const parts = [
+    ...(before !== undefined ? [`a sorban korábbi óra (${label(env, before)}) után nincs közös hely`] : []),
+    ...(after !== undefined ? [`a sorban későbbi óra (${label(env, after)}) előtt nincs közös hely`] : []),
+  ]
+  return parts.length > 0 ? parts.join(', ') : undefined
+}
+
+/**
  * A csapat a héten nem fér be együtt tisztán (KBR-07): dilemma. Lehetőségek: a legenyhébb
  * figyelmeztetéses hely vállalása, a tagok egyéni tervezése ezen a héten, vagy halasztás.
  */
@@ -88,9 +183,12 @@ function teamDilemma(env: PlanEnv, state: PlanState, team: ActiveTeam, candidate
   const approvalKinds = new Set(['limitExceeded', 'doubleBooking', 'outsideAvailability'])
   const reasons = warn ? [...new Set(warn.evaluations.flatMap((e) => e.warnings.filter((w) => approvalKinds.has(w.kind)).map((w) => w.message)))] : []
   const where = warn ? `${label(env, warn.layout.startMs)}${warn.resources[0] ? `, ${callSign(env, warn.resources[0])}` : ''}` : ''
+  const order = orderBlocker(env, team)
   const why = warn
     ? `Együtt csak figyelmeztetéssel fér be (${where}): ${reasons.join('; ') || 'figyelmeztetés'}.`
-    : 'Egyik napon sem fér el együtt: a közös briefing, az egymás utáni repülések és a közös debriefing nem fér a munkaidőbe, vagy valamelyik tag minden időpontban akadályba ütközik.'
+    : order
+      ? `Egyik napon sem fér el együtt a feladatsorrend miatt: ${order}.`
+      : 'Egyik napon sem fér el együtt: a közös briefing, az egymás utáni repülések és a közös debriefing nem fér a munkaidőbe, vagy valamelyik tag minden időpontban akadályba ütközik.'
   for (const id of ids) markUnplaced(state, { requestId: id, reason: `A közös briefing csapat a héten nem fér be együtt. ${why}` }, dId)
   const each = (make: (id: string) => Decision): { decision: Decision; also: Decision[] } => ({ decision: make(ids[0]!), also: ids.slice(1).map(make) })
   const options: DilemmaOption[] = []

@@ -1257,7 +1257,7 @@ csapatórái hétfőn–kedden nem kaptak helyet, az 5. csapat kimaradt). A `pla
 `orderTeamsBySequence` szerint veszi sorra: a sorban korábbi óra csapata előbb; egyébként és körnél a régi sorrend.
 Terv: `docs/csapat-elosztas-terv.md`.
 
-### HJ-081 · S2 · motor/csapatok (előrelátás nélküli elhelyezés, pipeline/stages/teamPlacement) · megerősítve
+### HJ-081 · S2 · motor/csapatok (előrelátás nélküli elhelyezés, pipeline/stages/teamPlacement) · javítva
 **Mi a hiba:** a sorban első óra csapata a hét legjobb pontú helyére kerül, akkor is, ha az a hét vége felé van; a sorban
 következő óráknak (amelyek csak utána jöhetnek) így nem marad hely, és „nem fér be együtt” dilemmát kapnak, miközben a hét
 eleje üres marad. A rossz idő illesztése (szimulátornál a rossz idejű nap előnyös) és az oktató napi terhelése (az üres nap
@@ -1275,7 +1275,11 @@ után a sor hátralévő csapatainak még marad sorrendben hely (előrenézés a
 ha egy csapat a sorrend miatt nem fér be, a sorban előtte lévő csapatot korábbi helyre próbálja áttenni. A dilemma szövege
 nevezze meg a feladatsorrendet, ha az az akadály (mint a „nincs hely” dilemma `order` akadálya). Viselkedés-változás, külön
 commit.
-**Döntés / állapot:** megerősítve (2026-12-07); a javítás sorrendjéről a felhasználó dönt.
+**Döntés / állapot:** javítva (2026-12-07, a felhasználó döntése: a HJ-080 után, a növendék napi elosztásával együtt;
+terv: `docs/csapat-elosztas-terv.md`). Ha egy csapatnak vannak sorbeli utódai, a `placeLookingAhead` a jelöltjeit
+rangsor szerint próbálja, mindegyik után az utódokat is mohón; az első teljes próba nyer. A sikertelen próba végénél nem
+korábban végződő jelöltek kimaradnak, legfeljebb 10 próba; ha egyik sem teljes, a legtöbb utódot elhelyező próba helye
+marad. A csapat-dilemma szövege megnevezi a feladatsorrendet, ha a tag sorbeli szomszédja már a tervben van.
 
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
