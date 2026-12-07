@@ -1237,6 +1237,44 @@ alatt kell történnie (lassú lemez, felhőszinkronos mappa).
 minden hívót véd; a felületen a `loadWeek` a hét betöltése előtt várhatja meg a `flush`-t is. Viselkedés-változás, külön commit.
 **Döntés / állapot:** javítva (2628166, 2026-12-06; a felhasználó döntése: a 7.2-ben, a HJ-078 előtt). A tároló hetenként a hívás sorrendjében, egymás után futtatja a mentést és a betöltést; a felületen nem kellett változtatni, mert az IPC-kezelők az üzenetek sorrendjében, `await` nélkül hívják a tárolót. Egy művelet hibája csak a saját hívójához jut.
 
+### HJ-080 · S2 · motor/csapatok (feladatsorrend, pipeline/stages/teamPlacement) · megerősítve
+**Mi a hiba:** ha két növendék egymás utáni automatikus feladatú órái közös briefinges csapatokban vannak, a motor a
+csapatokat az azonosítójuk szerint helyezi el, nem a feladatsor szerint. A sorban későbbi óra csapata így előbb kerülhet sorra,
+és elviheti a hét legjobb helyét (például a hétfőt); a korábbi óra csapatának utána csak előtte lehetne helye, ezért dilemmába
+kerül, pedig a héten mindkettő elférne sorrendben.
+**Mikor jön elő:** legalább két csapat, amelyeknek a tagjai ugyanannak a feladatsornak (ELS-05) egymás utáni elemei, és a
+későbbi óra csapatának az azonosítója a rendezésben előrébb van. A csapat-azonosító véletlenszerű, így a hétről hétre más.
+**Bizonyíték:** `tests/feltaras/csapat-sorrend.test.ts` – `it.fails('HJ-080: …')`: hétfőn rossz idő (a szimulátornak ez a
+legjobb), a 2. óra csapata hétfőre kerül, az 1. óráé sehová. Gyökérok: `placeTeamsOf`
+(`src/core/engine/pipeline/stages/teamPlacement.ts`), a `teamOrder` a taglétszám, aztán `a.id.localeCompare(b.id)` szerint
+rendez; a sorrend kényszere (`order`, `context/evaluate.ts`) csak a már elhelyezett társfeladatot nézi.
+**Érintett követelmény:** ELS-05, KBR-07
+**Javaslat:** a motorban (`placeTeamsOf`) a csapatok sorrendje kövesse a tagok feladatsorát: az a csapat jöjjön előbb,
+amelynek a tagja egy másik csapat tagjánál korábbi a sorban (topologikus sorrend, egyenlőségnél a mostani rendezés).
+Viselkedés-változás, külön commit, aranyminta-eltérések indoklásával.
+**Döntés / állapot:** megerősítve (2026-12-07, a felhasználó valódi hetéből: két növendék IV/1.S–5.S szimulátoros
+csapatórái hétfőn–kedden nem kaptak helyet, az 5. csapat kimaradt).
+
+### HJ-081 · S2 · motor/csapatok (előrelátás nélküli elhelyezés, pipeline/stages/teamPlacement) · megerősítve
+**Mi a hiba:** a sorban első óra csapata a hét legjobb pontú helyére kerül, akkor is, ha az a hét vége felé van; a sorban
+következő óráknak (amelyek csak utána jöhetnek) így nem marad hely, és „nem fér be együtt” dilemmát kapnak, miközben a hét
+eleje üres marad. A rossz idő illesztése (szimulátornál a rossz idejű nap előnyös) és az oktató napi terhelése (az üres nap
+előnyös) ezt felerősíti: a korai, de már foglalt napok kevesebb pontot kapnak. A dilemma indoklása is félrevezető: „nem fér a
+munkaidőbe, vagy valamelyik tag minden időpontban akadályba ütközik” – a valódi akadályt, a feladatsorrendet nem nevezi meg.
+**Mikor jön elő:** egy növendék (vagy csapat) több egymás utáni automatikus feladatú órája ugyanazon a héten, kevés szabad hely
+(naponta legfeljebb egy csapat fér be), és a hét legjobb pontú helye nem a hét elején van.
+**Bizonyíték:** `tests/feltaras/csapat-sorrend.test.ts` – `it.fails('HJ-081: …')`: három csapat (1–3. óra), naponta egy fér,
+pénteken rossz idő; az 1. óra csapata péntek 8:00-ra kerül, a 2. és 3. dilemmába. Sorrend nélkül (ugyanaz a hét) mind a három
+elfér. A csapatoknak nincs helyi javítása és ismétlő köre (`tiers.ts`: a `repairLocally` és a `retryUnplaced` a csapattagokat
+kihagyja).
+**Érintett követelmény:** ELS-05, KBR-07, 7.1 (helyi javítás)
+**Javaslat:** a motorban, a HJ-080 után. Lehetőségek: (a) a sorban korábbi csapat jelöltjei közül csak az jöhet szóba, amely
+után a sor hátralévő csapatainak még marad sorrendben hely (előrenézés a sor hosszáig); vagy (b) helyi javítás a csapatokra:
+ha egy csapat a sorrend miatt nem fér be, a sorban előtte lévő csapatot korábbi helyre próbálja áttenni. A dilemma szövege
+nevezze meg a feladatsorrendet, ha az az akadály (mint a „nincs hely” dilemma `order` akadálya). Viselkedés-változás, külön
+commit.
+**Döntés / állapot:** megerősítve (2026-12-07); a javítás sorrendjéről a felhasználó dönt.
+
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
 A `bash .claude/skills/fb-szalak/kovetes.sh --csak-hianyos` szerint ezekre az MVP-követelményekre a kód (`src/`,

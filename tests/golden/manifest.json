@@ -1712,6 +1712,13 @@
     "c3362e666cd586b2": "a9c4db0e8689344f"
    }
   },
+  "tests/feltaras/csapat-sorrend.test.ts": {
+   "engine/plan.plan": {
+    "defcab1f6960471f": "30e94637bcee541c",
+    "ece83f2424641f6e": "b2c245040c84f44b",
+    "f5abddc156374fd0": "9bd2562f6957c6c4"
+   }
+  },
   "tests/feltaras/felulet-allapot.test.ts": {
    "draft/weekPlan.createWeekPlan": {
     "dba8cc23053b04f0": "2d8ececb43d00f5f"
