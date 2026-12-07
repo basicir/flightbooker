@@ -1287,22 +1287,6 @@ tiszta helye, legfeljebb 3 próba), a lépésszám korlátos (60 jelöltlista). 
 megoldás, a `placeLookingAhead` jön. A hiba-hét mintáján (öt óra, négy használható nap) hétfő, szerda, csütörtök, péntek,
 péntek lesz (súly nélkül hétfő, hétfő, szerda, péntek, péntek).
 
-### HJ-082 · S2 · feladatsorrend (kézi feladatok, progress/autoAssign `lectureSequences`) · javítva
-**Mi a hiba:** a növendék kézzel választott feladatú órái (például a közös briefinges szimulátoros IV./1.S–5.S, ha a
-feladatot az oktató választotta) nem kerülnek a feladatsorba, ezért a motor időben tetszőleges sorrendbe teszi őket: a
-5. óra kerülhet az 1. elé. Vegyes esetben (1–3. kézi, 4–5. automatikus) csak a 4→5 kötött.
-**Mikor jön elő:** egy növendéknek a héten legalább két feladatos igénye van, és legalább az egyik kézi feladatú. A
-felhasználó jelezte (2026-12-07): két növendék öt közös szimulátoros órája nem sorrendben került a hétre, pedig mind
-120 perces.
-**Bizonyíték:** `tests/core/progress/autoAssign.test.ts` – „HJ-082: …” tesztek: a kézi feladat a sor része a programbeli
-helyén; csak kézi feladatok a programsorrendben; a legutóbbinál nem későbbi kézi feladat a sor elején.
-**Érintett követelmény:** ELS-05 (a koncepció eddig kifejezetten kivette a kézi feladatot: „a kézzel választott feladatra
-a sorrend nem vonatkozik”).
-**Javaslat:** a `lectureSequences` a kézi feladatú igényeket is sorba teszi.
-**Döntés / állapot:** javítva (2026-12-07, a felhasználó jelzése alapján). A kézi feladat a haladás szerinti helyén áll a
-sorban (mint az automatikus); ha a legutóbb repült feladatnál nem későbbi (szándékos ismétlés), a sor elejére kerül,
-programsorrendben. Koncepció ELS-05 és 7.5 frissítve.
-
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
 A `bash .claude/skills/fb-szalak/kovetes.sh --csak-hianyos` szerint ezekre az MVP-követelményekre a kód (`src/`,

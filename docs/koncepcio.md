@@ -312,7 +312,7 @@ Az oktató a heti idő kihasználtságát plusz igényekkel növelheti: a kész 
 | ELS-02 | A motor elsőbbségi sorrendben helyez el. Alacsonyabb elsőbbségű igény nem veheti el egy magasabb elsőbbségű helyét, és nem változtat a helyén. Kivétel az oktató döntése, a fix időpont és a FlightLoggerben lévő foglalás. | Csapat | MVP |
 | ELS-03 | Verseny-dilemma csak azonos elsőbbségű igények között keletkezik. Cserét a „nincs hely” dilemma csak azonos vagy alacsonyabb elsőbbségű igény helyére ajánl. | Új | MVP |
 | ELS-04 | A közös briefing csapat elsőbbsége a legfontosabb tagjáé. | Új | MVP |
-| ELS-05 | Az automatikus feladatkiosztás a növendék igényeinek elsőbbsége, azon belül a lista sorrendje szerint ad egymást követő feladatokat, és a motor időben is a feladatsor sorrendjében helyezi el a növendék feladatos igényeit (a kézzel választottakat is). | Új | MVP |
+| ELS-05 | Az automatikus feladatkiosztás a növendék igényeinek elsőbbsége, azon belül a lista sorrendje szerint ad egymást követő feladatokat, és a motor időben is ebben a sorrendben helyezi el őket. | Új | MVP |
 | KIT-01 | „Van még hely?” gomb a Heti igényeken és a Tervezeten: a motor a mostani terv mellett megkeresi, melyik növendék melyik feladata fér még be a héten tiszta, repülésnél repülhető idejű, legalább 2 óra múlva kezdődő helyre. Az oktatói és növendéki limitek a szokásos módon számítanak. | Csapat | MVP |
 | KIT-02 | A lista növendék, azon belül feladat szerint választható. Elöl az automatikus következő feladat, utána legfeljebb 5 kézzel választható, végül a „feladat nélkül”. A növendék más igénye által tartott, a FlightLoggerben lefoglalt és a teljesített feladat nem választható. Elöl, aki régebben repült, aztán a magasabb foglalási prioritású; a ráérés nélküliek a végén, jelölve. | Csapat | MVP |
 | KIT-03 | Akinek halasztott igénye van, annál új igény helyett a halasztott visszahozása szerepel; ilyenkor csak a halasztás szűnik meg. Zárolt (H07) vagy elutasított visszahozásnál a növendék kimarad. | Új | MVP |
@@ -481,7 +481,7 @@ Az automatikus mód szabályai:
 - Sikertelen teljesítésnél (`failedPerformance`) ugyanazt a feladatot ismétli.
 - A már lefoglalt jövőbeni feladatokat átugorja.
 - Ha egy héten több feladat követi egymást, a későbbi a korábbi sikerétől függ. A tervezet ezt feltételezésként jelzi.
-- Több automatikus igénynél a fontosabb igény kapja a korábbi feladatot, azonos elsőbbségen belül a lista sorrendje dönt. A motor időben is sorban tartja őket: a későbbi feladat nem kerülhet a korábbi elé (ELS-05). A FlightLoggerben lefoglalt feladat a helyén számít. A kézzel választott feladat is a programbeli helyén áll a sorban; ha a legutóbb repült feladatnál nem későbbi (szándékos ismétlés), a sor elejére kerül (HJ-082; a felhasználó döntése: 2026-12-07).
+- Több automatikus igénynél a fontosabb igény kapja a korábbi feladatot, azonos elsőbbségen belül a lista sorrendje dönt. A motor időben is sorban tartja őket: a későbbi feladat nem kerülhet a korábbi elé (ELS-05). A FlightLoggerben lefoglalt feladat a helyén számít, a kézzel választott feladatra a sorrend nem vonatkozik.
 
 **Élő adat (2026. november 10.).** Az iskolai kulccsal a programszerkezet (`programs`, `userPrograms`) üres, ezért a következő feladat nem olvasható ki a programból. A feladat és a tervezett percei csak az elvégzett `Training` felől látszanak: a briefing 45, a debriefing 30, a repülés 30–180 perc. Az automatikus mód forrását a K36 dönti el.
 

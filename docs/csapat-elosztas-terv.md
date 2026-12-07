@@ -21,8 +21,8 @@ Két feltárt motorhiba (HJ-080, HJ-081) és egy hiányzó szempont okozza:
    nincs hely, megengedi (nem kizáró, nem lesz belőle dilemma).
 4. Ha a feladatsorrend miatt marad ki csapat, a dilemma ezt nevezze meg.
 
-**Nem cél:** a napi feladatlimit átírása; a kézzel választott feladatok sorrendbe tétele (ELS-05 szerint akkor rájuk nem
-vonatkozott; később a HJ-082 bevezette); az egyéni (nem csapat) igények előrenézése (külön kérdés, ha előjön); a csapattagok két különböző
+**Nem cél:** a napi feladatlimit átírása; a kézzel választott feladatok sorrendbe tétele (ELS-05 szerint rájuk nem
+vonatkozik); az egyéni (nem csapat) igények előrenézése (külön kérdés, ha előjön); a csapattagok két különböző
 szimulátorra osztása.
 
 **Kudarc lenne:** ha a széthúzás miatt több óra maradna ki, mint most; ha a futásidő 20%-nál jobban nő; ha a csapat nélküli
