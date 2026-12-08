@@ -160,6 +160,14 @@ export function createSlotExplorer(input: ExploreInput, requestId: string): Slot
         return { request: byId.get(m.requestId)!, times: shift(t, follows(t) ? placeId : t.resourceId) }
       }),
     ]
+    return membersAt(members, placeId)
+  }
+
+  /**
+   * A csapat tagjai együtt a megadott időkkel: mindegyiket a helyére teszi, együtt újraértékeli (a limitben a társak is
+   * benne vannak), majd leveszi. Az első tag a jelölt alapja; az állapot a legrosszabb, a pont az átlag.
+   */
+  const membersAt = (members: ReadonlyArray<{ readonly request: BookingRequest; readonly times: Times }>, placeId: string): SlotCandidate => {
     for (const m of members) ctx.occupancy.place({ request: m.request, times: m.times, standby: false })
     const evaluations = members.map((m) => ctx.reevaluate(m.request.id)!)
     for (const m of members) ctx.occupancy.unplace(m.request.id)
