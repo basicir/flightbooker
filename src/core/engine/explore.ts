@@ -1,11 +1,12 @@
 import type { Settings } from '../config/schema'
-import type { BookingRequest, HardCode, PlanWarning, Proposal, Slot } from '../model/planning'
+import type { BookingRequest, Decision, HardCode, PlanWarning, Proposal, Slot } from '../model/planning'
 import type { Snapshot } from '../model/snapshot'
 import type { LocalDate } from '../model/time'
 import { civilTwilight } from '../time/solar'
 import { localParts, localToMs } from '../time/zoned'
 import { acceptedLimitsOf, PlanningContext, severityOf, type Evaluation, type Times } from './context'
 import { warningSeverity } from './plan'
+import { activeTeams, layoutTeam, teamStarts, type ActiveTeam } from './teams'
 
 /**
  * Időpont-felderítő a dilemmákhoz (9.2, TRV-16): egy igény minden lehetséges helyét
@@ -16,6 +17,10 @@ import { warningSeverity } from './plan'
  * Közös briefing csapat tagjánál (a javaslatnak csapata van) a térkép az egész csapatot nézi (KBR-08): minden tag
  * ugyanannyival tolódik, a vizsgált tag és a vele egy gépen lévő társai a választott gépre kerülnek, a többiek a saját
  * gépükön maradnak (mint a tervezet húzásánál). A hely állapota a tagok közül a legrosszabb, a pontja az átlaguk.
+ *
+ * Csapat-dilemmánál (`options.team`: a még helyet nem kapott csapat tagjai, KBR-07, HJ-083) a térkép a csapat közös
+ * kezdését mutatja: a csapat elrendezése a motoréval azonos (`layoutTeam`), a választott gép a „fő gép”, amelyre minden
+ * tag kerül, aki repülhet vele, a többiek az első engedélyezett gépükre. A döntés a csapatdöntés (`candidateDecisions`).
  */
 
 export interface ExploreInput {
@@ -29,7 +34,7 @@ export interface ExploreInput {
   /** Feladatsorrend (ELS-05), a terv bemenetéből: a térkép is ezt tartja. */
   readonly sequences?: ReadonlyArray<readonly string[]>
   /** A FlightLoggerben már lefoglalt igények helye (a sorrendhez). */
-  readonly booked?: ReadonlyArray<{ readonly requestId: string; readonly slot: Slot }>
+  readonly booked?: ReadonlyArray<{ readonly requestId: string; readonly slot: Slot; readonly bookingId?: string }>
 }
 
 /** `free`: tiszta hely; `warning`: jóváhagyással (limit, kettős foglalás, ráérés); `blocked`: csak felülbírálással. */
@@ -56,6 +61,9 @@ export interface SlotCandidate {
   readonly score: number
   /** A jóváhagyást kérő figyelmeztetések súlya, a motorral azonos mérce szerint (`warningSeverity`, H22, HJ-060). */
   readonly warningLevel: number
+  /** Csapat-dilemmánál (HJ-083): a csapat azonosítója és a tagok helye (a `slot.start` a közös kezdés). */
+  readonly teamId?: string
+  readonly team?: ReadonlyArray<{ readonly requestId: string; readonly slot: Slot }>
 }
 
 export interface SlotGrid {
@@ -96,15 +104,27 @@ export function compareCandidates(a: SlotCandidate, b: SlotCandidate): number {
   )
 }
 
-export function createSlotExplorer(input: ExploreInput, requestId: string): SlotExplorer | undefined {
+/** A térkép jelöltjének döntése: egy igény elhelyezése, csapat-dilemmánál a csapat minden tagjáé (KBR-07, HJ-083). */
+export function candidateDecisions(c: SlotCandidate, requestId: string): Decision[] {
+  const accept = { acceptWarnings: c.status !== 'free', ...(c.status !== 'free' ? { acceptedLimits: c.acceptedLimits } : {}) }
+  if (c.team && c.teamId !== undefined) return c.team.map((m) => ({ kind: 'assign', requestId: m.requestId, slot: m.slot, ...accept, team: c.teamId }))
+  return [{ kind: 'assign', requestId, slot: c.slot, ...accept }]
+}
+
+export function createSlotExplorer(input: ExploreInput, requestId: string, options: { readonly team?: readonly string[] } = {}): SlotExplorer | undefined {
   const request = input.requests.find((r) => r.id === requestId)
   if (!request) return undefined
   const ctx = new PlanningContext(input.snapshot, input.settings, input.requests, input.now ? { now: input.now } : {})
   ctx.setSequences(input.sequences ?? [], input.booked ?? [])
   const byId = new Map(input.requests.map((r) => [r.id, r]))
-  const own = input.proposals.find((p) => p.requestId === requestId && !p.standby)
+  const swapMinutes = input.settings.defaults.teamSwapMinutes
+  // Csapat-dilemma (HJ-083): a csapat a motor szabálya szerint, a FlightLoggerben már lévő tagjaival együtt.
+  const dilemmaTeam = options.team ? teamOfDilemma(input, request, options.team) : undefined
+  if (options.team && !dilemmaTeam) return undefined
+  if (dilemmaTeam) ctx.setTeams(dilemmaTeam.teamOf, dilemmaTeam.bookings)
+  const own = dilemmaTeam ? undefined : input.proposals.find((p) => p.requestId === requestId && !p.standby)
   const mates = own?.teamId !== undefined ? input.proposals.filter((p) => p.teamId === own.teamId && p.requestId !== requestId && !p.standby && byId.has(p.requestId)) : []
-  const mateIds = new Set(mates.map((p) => p.requestId))
+  const mateIds = new Set([...mates.map((p) => p.requestId), ...(dilemmaTeam?.team.members.map((m) => m.id) ?? [])])
   // A csapattársak nem ütköznek egymással (közös briefing, KBR-01): a kontextus tudja, kik egy csapat.
   if (mates.length > 0) ctx.setTeams(new Map([requestId, ...mateIds].map((id) => [id, own!.teamId!])))
   for (const p of input.proposals) {
@@ -113,7 +133,14 @@ export function createSlotExplorer(input: ExploreInput, requestId: string): Slot
     if (other) ctx.occupancy.place({ request: other, times: ctx.timesOfSlot(p.slot), standby: p.standby, ...(p.pairedRequestId ? { pairedRequestId: p.pairedRequestId } : {}) })
   }
   const isTheory = request.kind === 'theory'
-  const places = ctx.catalog.resourcesFor(request).map((r) => r.resourceId ?? r.classroomId!)
+  // Csapat-dilemmánál a tagok gépei: amelyre a legtöbb tag repülhet, előbb (mint a motor `resourceVariants`-ánál).
+  const allowed = dilemmaTeam?.team.members.map((m) => ctx.catalog.resourcesFor(m).map((r) => r.resourceId).filter((id): id is string => id !== undefined)) ?? []
+  const teamPlaces = (): string[] => {
+    const counts = new Map<string, number>()
+    for (const list of allowed) for (const id of list) counts.set(id, (counts.get(id) ?? 0) + 1)
+    return [...counts.keys()].sort((a, b) => counts.get(b)! - counts.get(a)! || a.localeCompare(b))
+  }
+  const places = dilemmaTeam ? teamPlaces() : ctx.catalog.resourcesFor(request).map((r) => r.resourceId ?? r.classroomId!)
 
   const candidateOf = (e: Evaluation, placeId: string): SlotCandidate => {
     const local = localParts(e.times.flightStartMs, ctx.tz)
@@ -135,6 +162,7 @@ export function createSlotExplorer(input: ExploreInput, requestId: string): Slot
   }
 
   const evaluateAt = (anchorMs: number, placeId: string): SlotCandidate => {
+    if (dilemmaTeam) return dilemmaAt(anchorMs, placeId)
     if (own && mates.length > 0) return teamAt(anchorMs, placeId)
     const times = ctx.timesAt(request, anchorMs, isTheory ? undefined : placeId, isTheory ? placeId : undefined)
     return candidateOf(ctx.evaluate(request, times, 'forced')!, placeId)
@@ -161,6 +189,16 @@ export function createSlotExplorer(input: ExploreInput, requestId: string): Slot
       }),
     ]
     return membersAt(members, placeId)
+  }
+
+  /** Csapat-dilemma: a csapat közös kezdése `startMs`, a fő gép `placeId` (HJ-083). */
+  const dilemmaAt = (startMs: number, placeId: string): SlotCandidate => {
+    const { team } = dilemmaTeam!
+    const layout = layoutTeam(ctx, team, startMs, allowed.map((list) => (list.includes(placeId) ? placeId : list[0])), swapMinutes)
+    const order = [request, ...team.members.filter((m) => m.id !== request.id)]
+    const c = membersAt(order.map((m) => ({ request: m, times: layout.times.get(m.id)! })), placeId)
+    const local = localParts(layout.startMs, ctx.tz)
+    return { ...c, date: local.date, minutes: local.minutes, teamId: team.id, team: team.members.map((m) => ({ requestId: m.id, slot: ctx.slotOf(layout.times.get(m.id)!, m) })) }
   }
 
   /**
@@ -213,9 +251,9 @@ export function createSlotExplorer(input: ExploreInput, requestId: string): Slot
       // A legjobb helyek közé a motor saját jelöltjei is bekerülnek (szürkülethez, résekhez
       // igazított kezdések), amelyek a félórás rácson nincsenek rajta.
       const pool = [...candidates]
-      const base = ctx.calendar.anchorsFor(request)
+      const base = dilemmaTeam ? teamStarts(ctx, dilemmaTeam.team, swapMinutes) : ctx.calendar.anchorsFor(request)
       for (const placeId of places) {
-        const extra = isTheory ? base : [...base, ...ctx.slots.gapAnchorsFor(request, placeId)]
+        const extra = isTheory || dilemmaTeam ? base : [...base, ...ctx.slots.gapAnchorsFor(request, placeId)]
         for (const anchor of extra) {
           if (seen.has(`${anchor}|${placeId}`)) continue
           seen.add(`${anchor}|${placeId}`)
@@ -243,4 +281,22 @@ export function createSlotExplorer(input: ExploreInput, requestId: string): Slot
       return { days, fromMinutes, toMinutes, stepMinutes, candidates, best, twilight }
     },
   }
+}
+
+/**
+ * A csapat-dilemma csapata (HJ-083): a megadott, még helyet nem kapott tagok és a csapat FlightLoggerben már lévő tagjai, a
+ * motor szabálya szerint (`activeTeams`). Ha a vizsgált igény nem a csapat elhelyezendő tagja, nincs csapat.
+ */
+function teamOfDilemma(input: ExploreInput, request: BookingRequest, ids: readonly string[]): { team: ActiveTeam; teamOf: Map<string, string>; bookings: Map<string, Set<string>> } | undefined {
+  const teamId = request.briefingTeamId
+  if (teamId === undefined) return undefined
+  const wanted = new Set(ids)
+  const sameTeam = new Set(input.requests.filter((r) => r.briefingTeamId === teamId).map((r) => r.id))
+  const recorded = new Map((input.booked ?? []).filter((b) => sameTeam.has(b.requestId)).map((b) => [b.requestId, { slot: b.slot, ...(b.bookingId ? { bookingId: b.bookingId } : {}) }]))
+  const requests = input.requests.filter((r) => sameTeam.has(r.id) && (wanted.has(r.id) || recorded.has(r.id)))
+  const team = activeTeams({ requests, settings: input.settings, excluded: new Set(), recorded }).teams.find((t) => t.id === teamId)
+  if (!team || !team.members.some((m) => m.id === request.id)) return undefined
+  const teamOf = new Map([...team.members.map((m) => m.id), ...team.recorded.map((r) => r.request.id)].map((id) => [id, teamId]))
+  const bookingIds = team.recorded.map((r) => r.bookingId).filter((id): id is string => id !== undefined)
+  return { team, teamOf, bookings: new Map(bookingIds.length > 0 ? [[teamId, new Set(bookingIds)]] : []) }
 }

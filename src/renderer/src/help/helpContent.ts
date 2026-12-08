@@ -459,7 +459,7 @@ export const HELP: readonly HelpChapter[] = [
           ),
           p('A **Kész** gomb bezárja az ablakot; a terv azonnal újraszámolódik.'),
           important(
-            'Ha a csapat egyben nem fér be a hétre, a program dilemmát mutat: figyelmeztetéssel együtt, ezen a héten egyénileg, vagy halasztás mindenkinek.',
+            'Ha a csapat egyben nem fér be a hétre, a program dilemmát mutat: figyelmeztetéssel együtt, ezen a héten egyénileg, vagy halasztás mindenkinek. A dilemma térképén a csapat közös kezdését kézzel is kiválaszthatod: a térkép az egész csapatot nézi, a választott gépre mindenki kerül, aki repülhet vele.',
           ),
         ],
       },

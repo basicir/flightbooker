@@ -465,7 +465,9 @@
   },
   "tests/core/engine/explore.test.ts": {
    "engine/plan.plan": {
-    "3ffb692e416c50db": "19b759af8447fdc7"
+    "02bb093ed0b52a55": "d945aa8c2bf3cae0",
+    "3ffb692e416c50db": "19b759af8447fdc7",
+    "85834fc97a6e6dff": "bd9cb31f9ac005cd"
    }
   },
   "tests/core/engine/exportedMatch.test.ts": {
@@ -2170,6 +2172,77 @@
     "95e20a15e7540c5a": "95051e0f67c832a3",
     "b42ece9b917bc820": "4f53cda18c2baa0c",
     "e186468ba7f254aa": "95051e0f67c832a3"
+   }
+  },
+  "tests/ui/dilemmaCsapat.test.tsx": {
+   "draft/weekPlan.adoptFlightLoggerBookings": {
+    "331a66b8208ed76e": "04cc93bdb278a6a7",
+    "3c8614dfbd1e74dd": "5406fbdaa46a3a2f",
+    "55b7a1de91c3f627": "ecb2d4a7f46b6cb2"
+   },
+   "draft/weekPlan.applyCompletedChanges": {
+    "4d15ee860db1d897": "5406fbdaa46a3a2f",
+    "74226f20c3d19f1a": "04cc93bdb278a6a7",
+    "a7a3aae9bb8b2fe7": "ecb2d4a7f46b6cb2"
+   },
+   "draft/weekPlan.changesInput": {
+    "84e9179f15e1b8a7": "4f53cda18c2baa0c",
+    "be939f1956464f89": "4f53cda18c2baa0c",
+    "fde85a4cbf46f127": "4f53cda18c2baa0c"
+   },
+   "draft/weekPlan.createWeekPlan": {
+    "cc05a32a19eb82a4": "2c8f7b7c8506e987"
+   },
+   "draft/weekPlan.defaultWeekStart": {
+    "4fb52d3f562d31ea": "faffe734ef290597"
+   },
+   "draft/weekPlan.exportedInput": {
+    "84e9179f15e1b8a7": "4f53cda18c2baa0c",
+    "be939f1956464f89": "4f53cda18c2baa0c",
+    "fde85a4cbf46f127": "4f53cda18c2baa0c"
+   },
+   "draft/weekPlan.lockedCarriedIds": {
+    "29a3e8ff83f54cbd": "4f53cda18c2baa0c"
+   },
+   "draft/weekPlan.manualMoveCount": {
+    "be939f1956464f89": "5feceb66ffc86f38",
+    "fde85a4cbf46f127": "5feceb66ffc86f38"
+   },
+   "draft/weekPlan.mondayOf": {
+    "4fb52d3f562d31ea": "faffe734ef290597"
+   },
+   "draft/weekPlan.normalizeChanges": {
+    "21aec584f447df2e": "0fc74712da990a62",
+    "be939f1956464f89": "04cc93bdb278a6a7",
+    "f347ded29138a0ff": "9703eec116533951"
+   },
+   "draft/weekPlan.normalizeTeams": {
+    "b1b0f5ffd3f54a84": "0fc74712da990a62",
+    "fda7eb27bd01e670": "9703eec116533951"
+   },
+   "draft/weekPlan.recordedInput": {
+    "84e9179f15e1b8a7": "4f53cda18c2baa0c",
+    "be939f1956464f89": "4f53cda18c2baa0c",
+    "fde85a4cbf46f127": "4f53cda18c2baa0c"
+   },
+   "draft/weekPlan.relativeWeekLabel": {
+    "143569fa7bb59649": "317f91dcdd5c5f7f"
+   },
+   "draft/weekPlan.syncBriefingTimes": {
+    "5d0abe2ca77356c5": "f48e129abd2554b2"
+   },
+   "draft/weekPlan.syncDeferred": {
+    "feb45bd13f496839": "04cc93bdb278a6a7"
+   },
+   "engine/plan.plan": {
+    "62c56f5750b41143": "09ada3f23d0a5dcd",
+    "b0607e407ccf5394": "6be8124067b0b4b6"
+   },
+   "flImport/importBookings.openImportEntries": {
+    "0807166b41354e18": "4f53cda18c2baa0c",
+    "32ad840b3934202d": "4f53cda18c2baa0c",
+    "548c1ea0c22857f5": "c232b0fac1e27a1e",
+    "ebf2feef0812a737": "4f53cda18c2baa0c"
    }
   },
   "tests/ui/dilemmaDontes.test.tsx": {

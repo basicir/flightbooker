@@ -1,5 +1,5 @@
 import { decisionKey, withoutDecisions } from '@core/draft/decisionList'
-import { AUTO_RESOLVABLE, compareCandidates, createSlotExplorer, HARD_CODE_LABELS, type SlotCandidate } from '@core/engine'
+import { AUTO_RESOLVABLE, candidateDecisions, compareCandidates, createSlotExplorer, HARD_CODE_LABELS, type SlotCandidate } from '@core/engine'
 import type { BookingRequest, Decision, Dilemma, DilemmaOption, DilemmaType, HardCode, Slot } from '@core/model/planning'
 import { localParts, localToMs, toMs } from '@core/time/zoned'
 import { useEffect, useMemo, useState } from 'react'
@@ -343,7 +343,7 @@ export function DilemmaWizard() {
   )
 }
 
-function DilemmaDetail(props: { dilemma: Dilemma; requests: readonly BookingRequest[]; comment: string; setComment: (v: string) => void; onDecide: (d: Decision) => void; onChoose: (o: DilemmaOption) => void }) {
+function DilemmaDetail(props: { dilemma: Dilemma; requests: readonly BookingRequest[]; comment: string; setComment: (v: string) => void; onDecide: (d: Decision, also?: readonly Decision[]) => void; onChoose: (o: DilemmaOption) => void }) {
   const app = useApp()
   const { bundle } = app
   const { dilemma, requests, onDecide } = props
@@ -352,10 +352,11 @@ function DilemmaDetail(props: { dilemma: Dilemma; requests: readonly BookingRequ
   // Az elmúlt időpontok nem akadályok, csak zaj.
   const blockers = (dilemma.blockers ?? []).filter((b) => b.code !== 'past')
   // Az időpont-térkép melyik igényre vonatkozik (versenynél kettő közül választható). A közös
-  // briefing csapatnál a lehetőségek az egész csapatra szólnak; egy tagra nincs térkép (KBR-07).
-  const pickable = dilemma.type === 'team' ? [] : dilemma.requestIds.map((id) => requests.find((r) => r.id === id)).filter((r): r is BookingRequest => r !== undefined)
+  // briefing csapatnál a térkép az egész csapat közös kezdését mutatja (KBR-07, HJ-083).
+  const isTeam = dilemma.type === 'team'
+  const pickable = isTeam ? [] : dilemma.requestIds.map((id) => requests.find((r) => r.id === id)).filter((r): r is BookingRequest => r !== undefined)
   const [pickFor, setPickFor] = useState(pickable[0]?.id)
-  const pickRequest = pickable.find((r) => r.id === pickFor) ?? pickable[0]
+  const pickRequest = isTeam ? requests.find((r) => r.id === dilemma.requestIds[0]) : (pickable.find((r) => r.id === pickFor) ?? pickable[0])
 
   return (
     <Card className="dilemma">
@@ -372,7 +373,7 @@ function DilemmaDetail(props: { dilemma: Dilemma; requests: readonly BookingRequ
       {showDetails && <p className="small muted">{text(dilemma.summary)}</p>}
       {dilemma.type === 'team' && (
         <p className="small muted">
-          A csapat tagjai: {dilemma.requestIds.map((id) => requestLabel(bundle, requests.find((r) => r.id === id))).join(', ')}. A csapatot a Heti igényeken módosíthatod (például két csapatra bontva, más napra).
+          A csapat tagjai: {dilemma.requestIds.map((id) => requestLabel(bundle, requests.find((r) => r.id === id))).join(', ')}. Közös kezdést a lenti térképen is választhatsz; a csapatot a Heti igényeken módosíthatod (például két csapatra bontva, más napra).
         </p>
       )}
 
@@ -430,7 +431,7 @@ function DilemmaDetail(props: { dilemma: Dilemma; requests: readonly BookingRequ
       {pickRequest && (
         <div className="picker-wrap">
           <div className="row between wrap">
-            <h3>Időpont választása a térképen</h3>
+            <h3>{isTeam ? 'A csapat közös kezdése a térképen' : 'Időpont választása a térképen'}</h3>
             {pickable.length > 1 && (
               <div className="row" role="tablist">
                 {pickable.map((r) => (
@@ -441,7 +442,7 @@ function DilemmaDetail(props: { dilemma: Dilemma; requests: readonly BookingRequ
               </div>
             )}
           </div>
-          <SlotPicker key={pickRequest.id} request={pickRequest} onDecide={onDecide} initial={offeredSlot(dilemma, pickRequest.id)} />
+          <SlotPicker key={pickRequest.id} request={pickRequest} onDecide={onDecide} initial={offeredSlot(dilemma, pickRequest.id)} {...(isTeam ? { team: dilemma.requestIds } : {})} />
         </div>
       )}
 
@@ -477,10 +478,13 @@ function offeredSlot(dilemma: Dilemma, requestId: string): Slot | undefined {
  * Heti időpont-térkép: sorok a napok, oszlopok a félórák (a fő rész kezdete), a cella
  * színe a legjobb gépen (vagy a kiválasztotton) elérhető állapot. A sötét sáv az esti
  * polgári szürkület utáni (éjszakai) idő, a halványabb a szürkület.
+ *
+ * Csapat-dilemmánál (`team`: a csapat tagjai, HJ-083) az oszlop a csapat közös kezdése, a gép a „fő gép”, és a
+ * választás a csapat minden tagjára döntést hoz (`candidateDecisions`).
  */
-export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decision) => void; initial?: Slot | undefined }) {
+export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decision, also?: readonly Decision[]) => void; initial?: Slot | undefined; team?: readonly string[] }) {
   const { result, bundle, settings, weekPlan, timezone, planNow, planInput, navigate } = useApp()
-  const { request } = props
+  const { request, team } = props
   const [placeFilter, setPlaceFilter] = useState<string>('')
   const [chosen, setPick] = useState<Pick | null>(null)
 
@@ -499,8 +503,9 @@ export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decis
         booked: result.recordedInFlightLogger,
       },
       request.id,
+      team ? { team } : {},
     )
-  }, [result, bundle, settings, weekPlan, request.id, planNow, planInput])
+  }, [result, bundle, settings, weekPlan, request.id, planNow, planInput, team])
   const grid = useMemo(() => explorer?.grid({ fromMinutes: 6 * 60, toMinutes: 23 * 60, stepMinutes: 30 }), [explorer])
 
   const cells = useMemo(() => {
@@ -519,9 +524,10 @@ export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decis
     const s = props.initial
     const placeId = s?.resourceId ?? s?.classroomId
     if (!s || !placeId) return null
-    const p = localParts(toMs(s.flightStart ?? s.start), timezone)
+    // Csapatnál a térkép oszlopa a közös kezdés (a csapatdöntés `slot.start`-ja).
+    const p = localParts(toMs(team ? s.start : (s.flightStart ?? s.start)), timezone)
     return { date: p.date, minutes: p.minutes, placeId }
-  }, [props.initial, timezone])
+  }, [props.initial, timezone, team])
   const first = grid?.best[0]
   const pick: Pick | null = chosen ?? offered ?? (first ? { date: first.date, minutes: first.minutes, placeId: first.placeId } : null)
 
@@ -541,7 +547,8 @@ export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decis
   const alternatives = pick ? explorer.places.map((id) => (id === pick.placeId ? selected! : explorer.at(pick.date, pick.minutes, id))) : []
   const columns = Array.from({ length: (grid.toMinutes - grid.fromMinutes) / grid.stepMinutes }, (_, i) => grid.fromMinutes + i * grid.stepMinutes)
   const place = (id: string): string => resourceLabel(bundle, id)
-  const mainLabel = request.kind === 'theory' ? 'óra' : request.kind === 'simulator' ? 'gépidő' : 'repülés'
+  const mainLabel = team ? 'kezdés' : request.kind === 'theory' ? 'óra' : request.kind === 'simulator' ? 'gépidő' : 'repülés'
+  const byId = new Map((planInput?.requests ?? weekPlan?.requests ?? []).map((r) => [r.id, r]))
 
   const lightOf = (date: string, minutes: number): '' | 'dark' | 'dusk' => {
     const t = localToMs(date, minutes, timezone)
@@ -552,8 +559,10 @@ export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decis
     return ''
   }
 
-  const book = (c: SlotCandidate): void =>
-    props.onDecide({ kind: 'assign', requestId: request.id, slot: c.slot, acceptWarnings: c.status !== 'free', ...(c.status !== 'free' ? { acceptedLimits: c.acceptedLimits } : {}) })
+  const book = (c: SlotCandidate): void => {
+    const [first, ...also] = candidateDecisions(c, request.id)
+    props.onDecide(first!, also)
+  }
   const selectCandidate = (c: SlotCandidate): void => setPick({ date: c.date, minutes: c.minutes, placeId: c.placeId })
 
   return (
@@ -639,17 +648,37 @@ export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decis
         <div className={`pick-detail st-${selected.status}`}>
           <div className="row between wrap">
             <strong>
-              {dayLabel(selected.date)} · {mainLabel} {timeOf(selected.slot.flightStart ?? selected.slot.start, timezone)}–
-              {timeOf(selected.slot.flightEnd ?? selected.slot.end, timezone)}
+              {selected.team ? (
+                <>
+                  {dayLabel(selected.date)} · csapat {timeOf(selected.slot.start, timezone)}–{timeOf(selected.slot.end, timezone)}
+                </>
+              ) : (
+                <>
+                  {dayLabel(selected.date)} · {mainLabel} {timeOf(selected.slot.flightStart ?? selected.slot.start, timezone)}–
+                  {timeOf(selected.slot.flightEnd ?? selected.slot.end, timezone)}
+                </>
+              )}
             </strong>
             <Badge tone={STATUS_TEXT[selected.status].tone}>{STATUS_TEXT[selected.status].label}</Badge>
           </div>
-          <div className="small muted">
-            Teljes foglalás {timeOf(selected.slot.start, timezone)}–{timeOf(selected.slot.end, timezone)} (briefinggel, debriefinggel) · pont: {selected.score}
-          </div>
+          {selected.team ? (
+            <ul className="small muted">
+              {selected.team.map((m) => (
+                <li key={m.requestId}>
+                  {requestLabel(bundle, byId.get(m.requestId))}: {timeOf(m.slot.flightStart ?? m.slot.start, timezone)}–{timeOf(m.slot.flightEnd ?? m.slot.end, timezone)}
+                  {m.slot.resourceId ? `, ${place(m.slot.resourceId)}` : ''}
+                </li>
+              ))}
+              <li>közös briefinggel és debriefinggel · pont: {selected.score}</li>
+            </ul>
+          ) : (
+            <div className="small muted">
+              Teljes foglalás {timeOf(selected.slot.start, timezone)}–{timeOf(selected.slot.end, timezone)} (briefinggel, debriefinggel) · pont: {selected.score}
+            </div>
+          )}
           <div className="row wrap">
             <label className="row small">
-              {request.kind === 'theory' ? 'Kezdés' : request.kind === 'simulator' ? 'Gépidő kezdete' : 'Repülés kezdete'}
+              {team ? 'Közös kezdés' : request.kind === 'theory' ? 'Kezdés' : request.kind === 'simulator' ? 'Gépidő kezdete' : 'Repülés kezdete'}
               <input
                 type="time"
                 className="input"

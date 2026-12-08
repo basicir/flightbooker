@@ -1287,6 +1287,21 @@ tiszta helye, legfeljebb 3 próba), a lépésszám korlátos (60 jelöltlista). 
 megoldás, a `placeLookingAhead` jön. A hiba-hét mintáján (öt óra, négy használható nap) hétfő, szerda, csütörtök, péntek,
 péntek lesz (súly nélkül hétfő, hétfő, szerda, péntek, péntek).
 
+### HJ-083 · S3 · felület/Dilemmák (csapat-dilemma, kézi időpont) · javítva
+**Mi a hiba:** a közös briefing csapat dilemmájánál (KBR-07) nincs időpont-térkép: az oktató csak a felkínált
+lehetőségek (figyelmeztetéssel együtt, ezen a héten egyénileg, halasztás) közül választhat, a csapat közös kezdését kézzel
+nem állíthatja be. A többi dilemmán van térkép; a csapatnál a felület szándékosan kihagyta, mert az egy tagra szóló térkép
+döntését a motor csapattagra nem alkalmazza.
+**Mikor jön elő:** minden csapat-dilemmánál (a felhasználó jelezte, 2026-12-08).
+**Bizonyíték:** `tests/core/engine/explore.test.ts` – „csapat-dilemma: időpont kézzel a térképen”: a térkép a tagot egyedül,
+a saját briefingjével értékelte; a felületen (`DilemmaWizard.tsx`, `pickable`) a csapatnál üres volt a térkép.
+**Érintett követelmény:** KBR-07
+**Döntés / állapot:** javítva (2026-12-08). A `createSlotExplorer` csapat-dilemma módja (`options.team`) a csapat közös
+kezdését értékeli a motor elrendezésével (`layoutTeam`), a tagokat együtt (a limitben a társak is); a választott gép a
+„fő gép”, amelyre minden tag kerül, aki repülhet vele. A választás a csapat minden tagjára csapatdöntést hoz
+(`candidateDecisions`), ezt a motor a meglévő csapatdöntésként alkalmazza. A felületen a csapat-dilemmán „A csapat
+közös kezdése a térképen”, a részletekben a tagok repülése és gépe. Koncepció KBR-07, súgó frissítve.
+
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
 A `bash .claude/skills/fb-szalak/kovetes.sh --csak-hianyos` szerint ezekre az MVP-követelményekre a kód (`src/`,
