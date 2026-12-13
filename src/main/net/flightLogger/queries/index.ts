@@ -4,6 +4,15 @@ import { ClassesQuery, ClassroomsQuery } from './classrooms'
 import { FlightsQuery, LogbookEntriesQuery, LogbookSummationQuery } from './flights'
 import { IntrospectionQuery } from './introspection'
 import { ProgramsQuery, TrainingLecturesQuery, TrainingsQuery, UserProgramsQuery } from './programs'
+import {
+  ProbeAircraftFlightsQuery,
+  ProbeBookingRegistrationsQuery,
+  ProbeOwnTrainingsQuery,
+  ProbeTrainingProgramQuery,
+  ProbeUserFlightsQuery,
+  ProbeUserProgramsQuery,
+  ProbeUserProgramTrainingsQuery,
+} from './progressProbe'
 import { SubjectCategoriesQuery, TheoryProgramsQuery } from './theory'
 import { UserAvailabilitiesQuery, UserLookupQuery, UsersByRoleQuery } from './users'
 import { ViewerQuery } from './viewer'
@@ -18,6 +27,13 @@ export {
   IntrospectionQuery,
   LogbookEntriesQuery,
   LogbookSummationQuery,
+  ProbeAircraftFlightsQuery,
+  ProbeBookingRegistrationsQuery,
+  ProbeOwnTrainingsQuery,
+  ProbeTrainingProgramQuery,
+  ProbeUserFlightsQuery,
+  ProbeUserProgramsQuery,
+  ProbeUserProgramTrainingsQuery,
   ProgramsQuery,
   SubjectCategoriesQuery,
   TheoryProgramsQuery,
@@ -50,5 +66,12 @@ export const ALL_QUERIES = [
   FlightsQuery,
   LogbookEntriesQuery,
   LogbookSummationQuery,
+  ProbeAircraftFlightsQuery,
+  ProbeBookingRegistrationsQuery,
+  ProbeOwnTrainingsQuery,
+  ProbeTrainingProgramQuery,
+  ProbeUserFlightsQuery,
+  ProbeUserProgramsQuery,
+  ProbeUserProgramTrainingsQuery,
   IntrospectionQuery,
 ] as const

@@ -9,17 +9,19 @@ import { UserAvailabilitiesQuery, UserLookupQuery, UsersByRoleQuery, ViewerQuery
 import { askHidden } from './discovery/prompt'
 import { availabilityReport, mondayOf } from './lekeres/availability'
 import { parseLekeresArgs, USAGE, type Who } from './lekeres/input'
+import { probeProgress, progressReport } from './lekeres/progress'
 
 /**
  * Hibakereső lekérdező eszköz: a felhasználó a saját gépén lekérhet egy-egy adatot a FlightLoggerből
- * (most: egy személy heti ráérése), és a kimenetet kitakarva adhatja tovább. Csak olvas: minden
- * kérés rögzített lekérdezés, az allowedFetch-en és a readOnlyGuardon megy át (ALP-02, ALP-03).
+ * (egy személy heti ráérése; egy növendék elkönyvelt feladatainak elérhetősége), és a kimenetet
+ * kitakarva adhatja tovább. Csak olvas: minden kérés rögzített lekérdezés, az allowedFetch-en és a readOnlyGuardon megy át (ALP-02, ALP-03).
  *
  * Az API-kulcs (ALP-06, a felhasználó döntése: 2026-11-30): a Foglalástervező titoktárolójából, a
  * macOS Kulcskarika engedélyével (ugyanúgy, mint a DEV kulcsátvétele, FRS-11), vagy rejtett
  * bevitellel. Csak a memóriában van; képernyőre, fájlba, naplóba nem kerül.
  *
  * Futtatás: npm run lekeres -- raeres --email valaki@iskola.hu [--het 2026-11-30]
+ *           npm run lekeres -- haladas --nev "Kovács"
  */
 
 const DEFAULT_TIMEZONE = 'Europe/Budapest'
@@ -124,6 +126,14 @@ async function main(): Promise<void> {
   const person = await resolvePerson(client, options.who, viewer.id)
   if (!person) {
     process.exitCode = 1
+    return
+  }
+
+  if (options.command === 'haladas') {
+    console.log('Végigpróbálom az utakat; a FlightLogger kéréskorlátja miatt ez néhány perc is lehet.')
+    const result = await probeProgress(client, { studentId: person.id, viewerId: viewer.id, nowMs: Date.now(), onStep: (label) => console.log(`  … ${label}`) })
+    console.log('')
+    for (const line of progressReport(result)) console.log(line)
     return
   }
 

@@ -8,7 +8,7 @@ export type Who =
   | { readonly kind: 'me' }
 
 export interface LekeresOptions {
-  readonly command: 'raeres'
+  readonly command: 'raeres' | 'haladas'
   readonly who: Who
   /** A hét bármelyik napja (ÉÉÉÉ-HH-NN); hiányzik: a mostani hét. */
   readonly week?: string
@@ -25,8 +25,10 @@ export const USAGE = [
   '  npm run lekeres -- raeres --id 123456 [--het 2026-11-30]',
   '  npm run lekeres -- raeres --nev "Kovács" [--het 2026-11-30]   (növendékek között keres)',
   '  npm run lekeres -- raeres --oktato [--het 2026-11-30]          (a kulcs tulajdonosa, vagyis te)',
+  '  npm run lekeres -- haladas --nev "Kovács"                      (melyik úton látszanak a más oktatóval repült feladatok;',
+  '                                                                 --email, --hivojel, --id is jó; csak darabszámot ír ki)',
   'További kapcsolók: --dev (a Foglalástervező DEV kulcsa), --kulcs-kezzel (a kulcsot beírod).',
-  'A --het a hét bármelyik napja lehet; nélküle a mostani hét.',
+  'A --het (csak a raeres parancsnál) a hét bármelyik napja lehet; nélküle a mostani hét.',
 ].join('\n')
 
 const VALUE_FLAGS: Readonly<Record<string, Who['kind'] | 'week'>> = { email: 'email', hivojel: 'callSign', id: 'id', nev: 'name', het: 'week' }
@@ -34,7 +36,7 @@ const VALUE_FLAGS: Readonly<Record<string, Who['kind'] | 'week'>> = { email: 'em
 export function parseLekeresArgs(argv: readonly string[]): LekeresOptions {
   const args = [...argv]
   const command = args[0] !== undefined && !args[0].startsWith('--') ? args.shift()! : 'raeres'
-  if (command !== 'raeres') throw new Error(`Ismeretlen parancs: ${command}. Jelenleg ez van: raeres.`)
+  if (command !== 'raeres' && command !== 'haladas') throw new Error(`Ismeretlen parancs: ${command}. Jelenleg ezek vannak: raeres, haladas.`)
   const whos: Who[] = []
   let week: string | undefined
   let dev = false
@@ -58,5 +60,9 @@ export function parseLekeresArgs(argv: readonly string[]): LekeresOptions {
     } else throw new Error(`Ismeretlen kapcsoló: --${name}`)
   }
   if (whos.length !== 1) throw new Error('Pontosan egy személyt adj meg: --email, --hivojel, --id, --nev vagy --oktato.')
+  if (command === 'haladas') {
+    if (week !== undefined) throw new Error('A haladas parancsnál nincs --het: a növendék összes feladatát nézi.')
+    if (whos[0]!.kind === 'me') throw new Error('A haladas parancs egy növendéket vár: --email, --hivojel, --id vagy --nev.')
+  }
   return { command, who: whos[0]!, ...(week ? { week } : {}), dev, manualKey }
 }

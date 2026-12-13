@@ -84,7 +84,8 @@ Open-Meteo előrejelzéséből heti foglalási tervezetet készít egy oktatóna
   épülő teszt kimarad, ha a mappa hiányzik. Szintetikus tesztkép: `tests/fixtures/maintenanceSheet/`.
 - `tools/felderites.ts` – parancssori felderítő eszköz (`npm run felderites`), a felhasználó futtatja.
 - `tools/lekeres.ts` – hibakereső lekérdező eszköz (`npm run lekeres -- raeres --email … [--het …]`): egy személy
-  heti ráérése a motor szabálya szerint összefoglalva. A felhasználó futtatja, és a kimenetet kitakarva adja át;
+  heti ráérése a motor szabálya szerint összefoglalva; `haladas --nev …`: próba, melyik API-úton látszanak a növendék más
+  oktatóval repült feladatai (K36; csak darabszámot ír ki). A felhasználó futtatja, és a kimenetet kitakarva adja át;
   Claude a FlightLogger API-t nem hívja helyette. Új adatfajta új alparancsként, rögzített lekérdezéssel jöhet.
 - `src/core/flImport/` és `tools/tampermonkey/flightlogger-import.user.js` – FlightLogger-import (koncepció
   5.10, `docs/flightlogger-import-terv.md`): a rögzítési lista tételei vágólapon a szkripthez, amely a
