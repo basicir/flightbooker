@@ -78,7 +78,7 @@ describe('törölhető gyorsítótár (indítás az utolsó adattal)', () => {
     const path = join(dir, 'elozmenyek.json')
     const store = createHistoryCacheStore(path, cipher)
     const at = '2026-11-11T10:00:00.000Z'
-    const cache = { flights: { fullAt: at, fetchedAt: at, items: [{ id: 'f1', offBlock: at, onBlock: at, flightType: null, ftSeconds: 0, aircraft: null }] } }
+    const cache = { trainings: { fullAt: at, fetchedAt: at, items: [], userIds: ['u1'], allInstructors: true }, flights: { fullAt: at, fetchedAt: at, items: [{ id: 'f1', offBlock: at, onBlock: at, flightType: null, ftSeconds: 0, aircraft: null }] } }
     await store.save(cache)
     expect(await store.load()).toEqual({ format: 2, ...cache })
     await writeFile(path, cipher.encrypt(JSON.stringify({ format: 2, flights: { fullAt: 'tegnap', fetchedAt: at, items: [] } })))

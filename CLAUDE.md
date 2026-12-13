@@ -55,6 +55,7 @@ Open-Meteo előrejelzéséből heti foglalási tervezetet készít egy oktatóna
   `data/refresh/` alatt vannak:
   - `parts.ts`: párhuzamos részek, időablak, egyedítés;
   - `catalog.ts`, `history.ts`, `directory.ts`: a gyorsítótárak;
+  - `progress.ts`: a növendékek elkönyvelt feladatai, a programjaik felől a más oktatóval repültek is (HJ-084);
   - `start.ts`: a részek indítása;
   - `week.ts`: a heti adat összerakása, a pótlás a legutóbbi letöltésből (HJ-074, HJ-075).
 
@@ -134,7 +135,7 @@ Terv és haladás: `docs/refaktor-terv.md`; feltárt hibák: `docs/hibajegyzek.m
 - Frissítési háló (`tests/main/data/refreshNet.test.ts`, 6.0): a `refreshLive` forgatókönyvei a szintetikus szerverrel,
   szöveges pillanatképpel. „Refaktor:” commitban ezek sem változhatnak (`npm run refresh:update` tilos).
 - A hálók próbája (szándékos hibák egyenként, utána visszaállít): `npm run golden:proba` (a motor; 9/10) és
-  `npm run refresh:proba` (a frissítés; 28/28). Ha a háló által védett kódot alakítod át, vagy egy fázis végén, a háló
+  `npm run refresh:proba` (a frissítés; 31/31). Ha a háló által védett kódot alakítod át, vagy egy fázis végén, a háló
   nem kaphat el kevesebbet. Futásidő: `npm run perf:check` (legfeljebb +20%; terhelt gépen a HEAD-del felváltva mérd).
 - A feltárás bizonyító tesztjei a `tests/feltaras/` alatt vannak (`it.fails`, javításkor `it`).
 - A motort (`src/core/engine/`, `draft/`, `limits/`) csak a biztonsági háló (0. fázis) elkészülte után szabad

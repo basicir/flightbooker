@@ -3,7 +3,7 @@ import type { FlownActivity, Snapshot } from '../../../core/model/snapshot'
 import { mergeCatalog, type LectureInfo, type StudentProgress, type TrainingRecord } from '../../../core/progress/lectures'
 import { briefingLookup, resolveProgress, syllabusLectures, type Syllabus } from '../../../core/progress/syllabus'
 import { DAY_MS, localParts } from '../../../core/time/zoned'
-import type { Booking, Flight, Training } from '../../net/flightLogger/types'
+import type { Booking, Flight, ProgressTraining } from '../../net/flightLogger/types'
 import { lastFlights, lecturesFromBookings, lecturesFromTrainings, studentFlightsFrom, trainingRecordsByStudent } from '../mapping'
 import type { RefreshContext } from './context'
 import type { Directory } from './directory'
@@ -62,7 +62,7 @@ export interface LastDownload<T> {
 }
 
 /** A haladás legutóbbi sikeres letöltése, ha minden hozzárendelt növendéket lefed (új növendéknek nincs benne semmi). */
-export function lastTrainingsFrom(cache: HistoryCache | undefined, assigned: readonly string[]): LastDownload<Training> | undefined {
+export function lastTrainingsFrom(cache: HistoryCache | undefined, assigned: readonly string[]): LastDownload<ProgressTraining> | undefined {
   const trainings = cache?.trainings
   return trainings && assigned.every((id) => trainings.userIds.includes(id)) ? trainings : undefined
 }
@@ -105,7 +105,7 @@ export function studentsFrom(
   catalogSources: LectureInfo[][],
   syllabi: readonly Syllabus[],
   progressOutcome: ProgressOutcome | undefined,
-  lastTrainings: LastDownload<Training> | undefined,
+  lastTrainings: LastDownload<ProgressTraining> | undefined,
 ): StudentData {
   const { settings, assigned, nowMs } = ctx
   let lastFlightAt: Record<string, string | null> = {}

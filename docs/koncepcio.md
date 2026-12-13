@@ -67,7 +67,7 @@ A [FlightLogger API](https://api.flightlogger.net/) GraphQL alapú, és [Bearer-
 | Foglalások | `bookings`: `from`, `to`, `overlap`, `statuses`, `subtypes`, `all` | Élesben ellenőrizve | Időszerkezete: `startsAt`, `flightStartsAt`, `flightEndsAt`, `endsAt`, továbbá `comment`. Állapota `OPEN`, `COMPLETED`, `PARTIALLY_COMPLETED` vagy `CANCELLED`. Élesben az `all: true` minden oktató foglalását adja (5 hétre 1357-et a 27 saját helyett), a gép-, oktató- és növendékmező mindig kitöltve. A létrehozás adatai (`audit`) üresek. |
 | Felhasználók | `users`: `roles` szűrő, `user` | Élesben ellenőrizve | A szerepkör csak szűrőként érhető el, például `STUDENT` vagy `FLIGHT_INSTRUCTOR`. Élesben 453 növendék és 49 repülésoktató látszik, névvel. |
 | Ráérés | `User.availabilities`: `startsAt`, `endsAt`, `unavailable` | Élesben ellenőrizve | Elérhető és nem elérhető időszakot is jelöl. Az iskolánál aktív, élesben mind a 9 vizsgált növendék kitöltötte. |
-| Program, haladás | `programs`, `userPrograms`, `trainings`, `ProgramPhase.lectures`, `Training.status`, `failedPerformance` | Részben látható | A `Lecture` megadja a briefing, a debriefing és a repülés tervezett percét. Élesben a `programs` és a `userPrograms` üres. A feladat és a percei csak az elvégzett `Training` felől érhetők el, programfázis nélkül (K36). |
+| Program, haladás | `programs`, `userPrograms`, `trainings`, `ProgramPhase.lectures`, `Training.status`, `failedPerformance` | Részben látható | A `Lecture` megadja a briefing, a debriefing és a repülés tervezett percét. Élesben a `programs` és a gyökér `userPrograms` üres, a `trainings` pedig csak a kulcs tulajdonosa által oktatott feladatokat adja. A növendék adatlapja felől (`user` → `userPrograms` → `trainings`) viszont minden elkönyvelt feladata látszik, a más oktatóval repült is (élő próba, 2026. december 13.). A még el nem végzett feladatok programszerkezete nem olvasható (K36). |
 | Növendék repült ideje | `flights`: `onBlock`, `offBlock`; `Training.totalSeconds` | Részben látható | Ebből számolható az utolsó repülés is. Élesben a `flights` az `all: true` mellett is csak a kulcs tulajdonosának repüléseit adja, 2026. április 1-jétől (K37). A növendékek repülései a `Training.flights` felől látszanak. |
 | Oktató logbookja | `myFlightLogger`: `logbookEntries`, `logbookSummations`, `includeInFtl` | Részben látható | Csak a kulcs tulajdonosáé, viszont minden FlightLogger-fiókját lefedi. Élesben iskolai kulccsal nem kérdezhető. Pótlás: a saját repülések block time-ja ebben a fiókban (8.3). |
 | Szolgálati idő | `dutyTimes`: `startsAt`, `endsAt`, `state` | Dokumentált | Az iskolánál nem aktív a [limit-modul](https://help.flightlogger.net/knowledge/getting-started-with-duty-time), ezért ez az adat nem használható. |
@@ -177,7 +177,7 @@ A csapat 29 pontja és kilenc későbbi kérése 62 követelménnyé bomlott, az
 | ADT-01 | Az összes gép és foglalásaik beolvasása az API-ból. | Csapat | MVP |
 | ADT-02 | Az oktató és a növendékek foglalásainak és ráéréseinek beolvasása. | Csapat | MVP |
 | ADT-03 | A termek és foglalásaik beolvasása. | Csapat | MVP |
-| ADT-04 | A növendékek haladásának és következő feladatának beolvasása. Ha a letöltés hibás, a legutóbbi sikeres letöltés adatával számol, és a figyelmeztetés megmondja, mikoriból; ha ilyen nincs (vagy új növendék adata hiányzik belőle), a frissítés meghiúsul, és a korábbi adat marad (HJ-075, 2026-12-05). | Csapat | MVP |
+| ADT-04 | A növendékek haladásának és következő feladatának beolvasása, a más oktatóval repült feladatokkal együtt (a növendék programjai felől; HJ-084, 2026-12-13). Ha a letöltés hibás, a legutóbbi sikeres letöltés adatával számol, és a figyelmeztetés megmondja, mikoriból; ha ilyen nincs (vagy új növendék adata hiányzik belőle), a frissítés meghiúsul, és a korábbi adat marad (HJ-075, 2026-12-05). | Csapat | MVP |
 | ADT-05 | Az oktató logbookjának beolvasása a limitekhez. Ha a letöltés hibás, a legutóbbi sikeres letöltés adatával számol, és a figyelmeztetés megmondja, mikoriból; ha ilyen nincs, a frissítés meghiúsul, és a korábbi adat marad (HJ-074, 2026-12-05). | Csapat | MVP |
 | ADT-06 | Figyelmeztet, ha változik az elérhető gépek vagy termek listája. | Csapat | MVP |
 | ADT-07 | Az időjárás beolvasása az Open-Meteóból, a repülőtérre, útvonalas feladatnál az érintett repülőterekre is (SZB-19). | Csapat | MVP |
@@ -485,6 +485,8 @@ Az automatikus mód szabályai:
 
 **Élő adat (2026. november 10.).** Az iskolai kulccsal a programszerkezet (`programs`, `userPrograms`) üres, ezért a következő feladat nem olvasható ki a programból. A feladat és a tervezett percei csak az elvégzett `Training` felől látszanak: a briefing 45, a debriefing 30, a repülés 30–180 perc. Az automatikus mód forrását a K36 dönti el.
 
+**Élő adat (2026. december 13.).** A növendék összes elkönyvelt feladata a programjai felől olvasható, bármelyik oktatóval repülte. A haladás, az utolsó repülés és a növendéki limitek múltbeli repült ideje ebből jön (HJ-084).
+
 ### 7.6 Gépóra-gazdálkodás
 
 A gép akkor választható, ha a tartalék a beállított minimum (alapból 2 óra) felett marad. Több alkalmas gép közül a nagyobb tartalékú kap több pontot. A minimum negatív is lehet. Ez tervezési túlfoglalást jelent, a karbantartási határ a tényleges repülésre továbbra is érvényes. A tartalék arra szolgál, hogy ha közben újabb foglalás érkezik a gépre, ne kelljen feltétlenül lemondani.
@@ -739,7 +741,7 @@ A 11.1 rész kérdései eldőltek, a K02-t a 2026. november 10-i felderítés z�
 | K33 | Kell-e, hogy az iskola lássa a limit-túllépések indoklását? | Felelősség és átláthatóság. | Nem, elég a jóváhagyás. | Eldöntve |
 | K34 | Látja-e a növendék a foglalás kommentjét a FlightLoggerben? | A standby jelzés ezen múlik. | Igen, látja. | Eldöntve |
 | K35 | Kire vonatkozhat a tiltott időszak, ismétlődhet-e, és tiltsa-e a kézi mozgatást is? | A „semmiképp” hatókörét adja. | Az oktató személyes beállítása, a saját ráérését tükrözi. Eseti vagy ismétlődő lehet. A motor soha nem használja, kézi mozgatásnál figyelmeztet. | Eldöntve |
-| K36 | Honnan tudja a rendszer a következő feladatot, ha a programszerkezet nem érhető el az API-ból? | Az automatikus feladatválasztás (SZB-02, 7.5) ezen múlik. | Előbb az iskolától kérünk jogosultságot a programokhoz. Addig az oktató választja a feladatot a növendék eddigi feladatai alapján. | Nyitott |
+| K36 | Honnan tudja a rendszer a következő feladatot, ha a programszerkezet nem érhető el az API-ból? | Az automatikus feladatválasztás (SZB-02, 7.5) ezen múlik. | Előbb az iskolától kérünk jogosultságot a programokhoz. Addig az oktató választja a feladatot a növendék eddigi feladatai alapján. Az elvégzett feladatok teljes listája 2026-12-13 óta olvasható (HJ-084), a program hátralévő szerkezete továbbra sem. | Nyitott |
 | K37 | Miért nem ad az API 2026. április 1. előtti repülést, és honnan jön az oktató korábbi és más munkahelyen repült ideje? | A 28 napos, éves és 12 hónapos limitek (LIM-01) előzménye ezen múlik. Iskolai kulccsal a myFlightLogger nem kérdezhető. | Az első beállításkor az oktató kézi kezdőértéket ad meg limitenként, a saját logbookja alapján. | Nyitott |
 
 ## 12. A brainstorming folytatása

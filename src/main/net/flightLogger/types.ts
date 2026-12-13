@@ -246,11 +246,19 @@ export interface Training {
   readonly debriefingSeconds: number
   readonly student: IdRef | null
   readonly instructor: IdRef | null
-  readonly lecture: (Lecture & { readonly programPhase: { readonly id: string; readonly name: string } | null }) | null
+  readonly lecture: (Lecture & { readonly programPhase?: { readonly id: string; readonly name: string } | null }) | null
   readonly userProgram: UserProgramRef | null
   readonly booking: { readonly __typename: string; readonly id?: string } | null
   readonly flights: ReadonlyArray<{ readonly id: string; readonly offBlock: string; readonly onBlock: string } | null>
   readonly audit: Audit | null
+}
+
+/** Egy elkönyvelt feladat a haladáshoz szükséges mezőkkel; más oktató feladatánál is ezek kellenek (HJ-084). */
+export type ProgressTraining = Pick<Training, 'id' | 'name' | 'status' | 'student' | 'lecture' | 'userProgram' | 'flights' | 'audit'>
+
+/** A növendék egy programja a benne elkönyvelt feladatokkal. */
+export interface StudentProgram extends UserProgramRef {
+  readonly trainings: Connection<ProgressTraining> | null
 }
 
 export interface Flight {

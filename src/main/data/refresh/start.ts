@@ -5,7 +5,6 @@ import {
   ClassesQuery,
   ClassroomsQuery,
   FlightsQuery,
-  TrainingsQuery,
   UserAvailabilitiesQuery,
 } from '../../net/flightLogger/queries'
 import type { Booking } from '../../net/flightLogger/types'
@@ -17,6 +16,7 @@ import type { RefreshContext } from './context'
 import { usersOfRole } from './directory'
 import { incremental, isFresh, PAST_BOOKING_DAYS, type HistoryCache } from './history'
 import { partRunner, uniqueById, type Outcome } from './parts'
+import { fetchProgress } from './progress'
 
 const iso = (ms: number): string => toIso(ms)
 
@@ -104,16 +104,14 @@ export function startParts(ctx: RefreshContext, viewerId: string) {
   const catalogPart = full ? part('Feladatlista', 'Feladatlista', () => loadCatalog(deps, nowMs)) : undefined
 
   // A növendékek teljes haladása (nem csak az utolsó hónapok): ebből jön a soron következő
-  // feladat. Növendékenként külön, párhuzamosan; minden elkönyvelt feladat egy növendéké.
+  // feladat. A más oktatóval repült feladatok csak a növendék programjai alatt látszanak (HJ-084).
   const progressPart: Promise<Outcome<{ entry: NonNullable<HistoryCache['trainings']>; incremental: boolean }>> | undefined =
     full && assigned.length > 0
       ? part('Növendékek haladása', 'Haladás', async () => {
           const cached = (await history)?.trainings
-          const usable = cached && isFresh(cached, nowMs) && assigned.every((id) => cached.userIds.includes(id)) ? cached : undefined
-          const result = await incremental(usable, nowMs, (changedAfter) =>
-            client.fetchAll(TrainingsQuery, { userIds: assigned, all: true, ...(changedAfter ? { changedAfter } : {}) }, (d) => d.trainings),
-          )
-          return { entry: { ...result.entry, userIds: usable ? usable.userIds : assigned }, incremental: result.incremental }
+          const usable = cached?.allInstructors && isFresh(cached, nowMs) && assigned.every((id) => cached.userIds.includes(id)) ? cached : undefined
+          const result = await incremental(usable, nowMs, (changedAfter) => fetchProgress(client, assigned, changedAfter))
+          return { entry: { ...result.entry, userIds: usable ? usable.userIds : assigned, allInstructors: true }, incremental: result.incremental }
         })
       : undefined
 

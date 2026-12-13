@@ -102,6 +102,14 @@ const LISTS: Readonly<Record<string, string>> = { Bookings: 'bookings', Flights:
 function serve(op: string, v: Vars, transform?: Run['transform']): Record<string, unknown> {
   const raw = respond(op, v) as Record<string, unknown>
   const data = transform ? transform(op, v, raw) : raw
+  if (op === 'StudentProgramTrainings') {
+    // A program alatti feladatok a gyökér-lekérdezéssel azonos változásszűrővel.
+    const user = data['user'] as { userPrograms: { nodes: Array<Node & { trainings: { nodes: Node[] } }> } }
+    const since = typeof v['changedAfter'] === 'string' ? Date.parse(v['changedAfter']) : -Infinity
+    const keep = (n: Node): boolean => since === -Infinity || Date.parse(String((n['audit'] as Node | null)?.['updatedAt'] ?? '')) > since
+    const nodes = user.userPrograms.nodes.map((p) => ({ ...p, trainings: { ...p.trainings, nodes: p.trainings.nodes.filter(keep) } }))
+    return { user: { ...user, userPrograms: { ...user.userPrograms, nodes } } }
+  }
   const field = LISTS[op]
   const list = field ? (data[field] as { nodes: Node[] } | undefined) : undefined
   if (!field || !list) return data
@@ -304,6 +312,35 @@ const secondStudentTraining: NonNullable<Run['transform']> = (op, v, data) => {
   return { ...data, trainings: { ...list, nodes: [...list.nodes, second] } }
 }
 
+/** Egy más oktatóval repült feladat: csak a növendék programja alatt látszik, a `trainings` nem adja (HJ-084). */
+const otherInstructorTraining = (updatedAt?: string): NonNullable<Run['transform']> => (op, v, data) => {
+  if (op !== 'StudentProgramTrainings' || v['id'] !== 'u-novendek-1') return data
+  const user = data['user'] as { userPrograms: { nodes: Array<Node & { trainings: { nodes: Node[] } }> } }
+  const program = user.userPrograms.nodes[0]!
+  const first = program.trainings.nodes[0]!
+  const other = {
+    ...first,
+    id: 't-mas',
+    name: 'Harmadik óra',
+    lecture: { ...(first['lecture'] as Node), id: 'l3', name: 'Harmadik óra' },
+    flights: [{ id: 'f-mas', offBlock: later(-2 * DAY - HOUR), onBlock: later(-2 * DAY) }],
+    audit: updatedAt ? { createdAt: updatedAt, updatedAt } : null,
+  }
+  return { user: { ...user, userPrograms: { ...user.userPrograms, nodes: [{ ...program, trainings: { ...program.trainings, nodes: [...program.trainings.nodes, other] } }] } } }
+}
+
+/** A HJ-084 előtti előzmény-gyorsítótár: csak a kulcs tulajdonosa által oktatott feladatok, jelölés nélkül. */
+const withoutOtherInstructors = (c: Caches): Caches => {
+  const load = c.history.load.bind(c.history)
+  c.history.load = async () => {
+    const value = await load()
+    if (!value?.trainings) return value
+    const { allInstructors: _, ...trainings } = value.trainings
+    return { ...value, trainings }
+  }
+  return c
+}
+
 /** Egy saját repülés pontosan egy éve: az első frissítésnél még az egyéves ablakban van, három nappal később már nem. */
 const yearOldFlight: NonNullable<Run['transform']> = (op, _v, data) => {
   if (op !== 'Flights') return data
@@ -365,6 +402,16 @@ const SCENARIOS: ReadonlyArray<readonly [string, () => Promise<string>]> = [
   ['hibás rész: két ráérés (mindkettő névvel, HJ-076)', () => scenario([{ fail: (op, v) => op === 'UserAvailabilities' && `szintetikus hiba (${String(v['id'])})` }])],
   ['hibás rész: feladatlista', () => scenario([{ fail: (op) => op === 'TrainingLectures' }], caches())],
   ['hibás rész: haladás', () => scenario([{ fail: (op) => op === 'Trainings' }], caches())],
+  ['haladás: más oktatóval repült feladat is (HJ-084)', () => scenario([{ transform: otherInstructorTraining() }])],
+  [
+    'gyorsítótárral: a második frissítésig más oktató könyvelt el feladatot (HJ-084)',
+    () => scenario([{}, { now: later(10 * MINUTE), transform: otherInstructorTraining(later(5 * MINUTE)) }], caches()),
+  ],
+  [
+    'gyorsítótárral: a régi, csak saját feladatos haladás helyett teljes letöltés (HJ-084)',
+    () => scenario([{}, { now: later(MINUTE), transform: otherInstructorTraining() }], withoutOtherInstructors(caches())),
+  ],
+  ['hibás rész: a növendék programjai (HJ-084)', () => scenario([{ fail: (op) => op === 'StudentProgramTrainings' }], caches())],
   ['hibás rész: saját repülések', () => scenario([{ fail: (op) => op === 'Flights' }], caches())],
   ['hibás rész a második frissítésnél: haladás és repülések (a korábbi gyorsítótár marad)', () => scenario([{}, { now: later(MINUTE), fail: (op) => op === 'Trainings' || op === 'Flights' }], caches())],
   ['végzetes: a bejelentkezett felhasználó lekérdezése', () => scenario([{ fail: (op) => op === 'Viewer' }])],

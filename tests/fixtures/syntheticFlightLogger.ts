@@ -107,6 +107,39 @@ export function syntheticNow(): Date {
   return new Date(NOW)
 }
 
+/** A szintetikus elkönyvelt feladat: a kulcs tulajdonosa oktatta. */
+const ownTraining = () => ({
+  id: 't1',
+  name: 'Első óra',
+  status: 'PASSED',
+  failedPerformance: null,
+  totalSeconds: 3600,
+  briefingSeconds: 1800,
+  debriefingSeconds: 900,
+  student: { id: 'u-novendek-1' },
+  instructor: { id: SYNTHETIC.viewerId },
+  lecture: {
+    id: 'l1',
+    name: 'Első óra',
+    lessonCategory: 'FLIGHT_LESSON',
+    briefingMinutes: 30,
+    debriefingMinutes: 15,
+    vfrDualMinutes: 60,
+    vfrSoloMinutes: 0,
+    vfrSimMinutes: 0,
+    vfrSpicMinutes: 0,
+    ifrDualMinutes: 0,
+    ifrSimMinutes: 0,
+    ifrSpicMinutes: 0,
+    nightMinutes: 0,
+    programPhase: { id: 'ph1', name: 'Alapok' },
+  },
+  userProgram: { id: 'up1' },
+  booking: { __typename: 'SingleStudentBooking', id: 'b0' },
+  flights: [{ id: 'f1', offBlock: at(-24 * 5 - 1), onBlock: at(-24 * 5) }],
+  audit: null,
+})
+
 export function respond(operationName: string, variables: Record<string, unknown>): unknown {
   switch (operationName) {
     case 'Viewer':
@@ -179,40 +212,14 @@ export function respond(operationName: string, variables: Record<string, unknown
       return { userPrograms: conn([{ id: 'up1', name: 'Szintetikus PPL', status: 'ACTIVE', assignmentDate: at(-2000), user: { id: 'u-novendek-1' }, program: { id: 'p1' }, programRevision: { id: 'r1' } }]) }
     case 'Trainings':
     case 'TrainingLectures':
+      return { trainings: conn([ownTraining()]) }
+    // A növendék programja: élesben itt a más oktatóval repült feladatok is látszanak (HJ-084).
+    case 'StudentProgramTrainings':
       return {
-        trainings: conn([
-          {
-            id: 't1',
-            name: 'Első óra',
-            status: 'PASSED',
-            failedPerformance: null,
-            totalSeconds: 3600,
-            briefingSeconds: 1800,
-            debriefingSeconds: 900,
-            student: { id: 'u-novendek-1' },
-            instructor: { id: SYNTHETIC.viewerId },
-            lecture: {
-              id: 'l1',
-              name: 'Első óra',
-              lessonCategory: 'FLIGHT_LESSON',
-              briefingMinutes: 30,
-              debriefingMinutes: 15,
-              vfrDualMinutes: 60,
-              vfrSoloMinutes: 0,
-              vfrSimMinutes: 0,
-              vfrSpicMinutes: 0,
-              ifrDualMinutes: 0,
-              ifrSimMinutes: 0,
-              ifrSpicMinutes: 0,
-              nightMinutes: 0,
-              programPhase: { id: 'ph1', name: 'Alapok' },
-            },
-            userProgram: { id: 'up1' },
-            booking: { __typename: 'SingleStudentBooking', id: 'b0' },
-            flights: [{ id: 'f1', offBlock: at(-24 * 5 - 1), onBlock: at(-24 * 5) }],
-            audit: null,
-          },
-        ]),
+        user: {
+          id: variables['id'],
+          userPrograms: conn(variables['id'] === 'u-novendek-1' ? [{ id: 'up1', name: null, programRevision: null, trainings: conn([ownTraining()]) }] : []),
+        },
       }
     case 'Flights':
       return { flights: conn([{ id: 'f1', offBlock: at(-121), onBlock: at(-120), flightType: 'DUAL', ftSeconds: 3600, aircraft: { id: 'a1' } }]) }

@@ -1,4 +1,5 @@
 import { DAY_MS, toIso } from '../../src/core/time/zoned'
+import { fetchProgress } from '../../src/main/data/refresh/progress'
 import type { FlightLoggerClient } from '../../src/main/net/flightLogger/client'
 import {
   ProbeAircraftFlightsQuery,
@@ -42,6 +43,17 @@ export interface ProbeResult {
   readonly routes: readonly RouteResult[]
   /** Más oktató teljesített repülési foglalásai a növendékkel az ablakban; `undefined`: nem sikerült lekérni. */
   readonly completedWithOthers: number | undefined
+  readonly app: AppView
+}
+
+/** Amit az alkalmazás a frissítéskor kap (`fetchProgress`): a más oktató feladatánál is olvashatók-e a szükséges mezők. */
+export interface AppView {
+  readonly total: number
+  readonly withLecture: number
+  readonly withFlightTime: number
+  readonly withRecordedAt: number
+  readonly withRevision: number
+  readonly error?: string
 }
 
 export interface ProbeInput {
@@ -177,7 +189,22 @@ export async function probeProgress(client: FlightLoggerClient, input: ProbeInpu
     }
   })
 
-  return { routes, completedWithOthers }
+  input.onStep?.('az app letöltése')
+  let app: AppView
+  try {
+    const list = await fetchProgress(client, [studentId])
+    app = {
+      total: list.length,
+      withLecture: list.filter((t) => t.lecture).length,
+      withFlightTime: list.filter((t) => t.flights.some((f) => f?.offBlock && f.onBlock)).length,
+      withRecordedAt: list.filter((t) => t.audit?.createdAt).length,
+      withRevision: list.filter((t) => t.userProgram?.programRevision).length,
+    }
+  } catch (error) {
+    app = { total: 0, withLecture: 0, withFlightTime: 0, withRecordedAt: 0, withRevision: 0, error: errorText(error) }
+  }
+
+  return { routes, completedWithOthers, app }
 }
 
 const isFlown = (b: ProbeBooking): boolean => b.status === 'COMPLETED' || b.status === 'PARTIALLY_COMPLETED'
@@ -218,5 +245,8 @@ export function progressReport(result: ProbeResult): string[] {
     lines.push('EREDMÉNY: a mostani listánál több feladat egyik úton sem (NEM látszik).')
     if (!result.completedWithOthers) lines.push('Ennél a növendéknél nem találtam más oktatóval teljesített foglalást, ezért ez még nem bizonyíték: próbáld meg egy másik növendékkel is, aki biztosan repült mással.')
   }
+  const { app } = result
+  lines.push('')
+  lines.push(app.error ? `Az app letöltése HIBÁS: ${app.error}` : `Az app ezt kapja: ${app.total} feladat (feladatnévvel: ${app.withLecture}, repülési idővel: ${app.withFlightTime}, rögzítés idejével: ${app.withRecordedAt}, programrevízióval: ${app.withRevision})`)
   return lines
 }

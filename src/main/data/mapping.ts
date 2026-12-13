@@ -5,7 +5,7 @@ import { lectureInfoOf, type LectureInfo, type TrainingRecord } from '../../core
 import { localParts } from '../../core/time/zoned'
 import { ceilingFromProfile } from '../../core/weather/rating'
 import { CLOUD_PROFILE_LEVELS_HPA, type ForecastResponse } from '../net/openMeteo'
-import type { Aircraft, Booking, PlannedLesson, Training } from '../net/flightLogger/types'
+import type { Aircraft, Booking, PlannedLesson, ProgressTraining, Training } from '../net/flightLogger/types'
 
 /** A FlightLogger és az Open-Meteo válaszainak leképezése a motor pillanatképére (tiszta függvények). */
 
@@ -124,7 +124,7 @@ export function lecturesFromBookings(bookings: readonly Booking[]): LectureInfo[
 }
 
 /** Növendékenként az elkönyvelt feladatok a haladáshoz. */
-export function trainingRecordsByStudent(trainings: readonly Training[]): Record<string, TrainingRecord[]> {
+export function trainingRecordsByStudent(trainings: readonly ProgressTraining[]): Record<string, TrainingRecord[]> {
   const result: Record<string, TrainingRecord[]> = {}
   for (const t of trainings) {
     const sid = t.student?.id
@@ -149,7 +149,7 @@ export function trainingRecordsByStudent(trainings: readonly Training[]): Record
  * A növendékek múltbeli repülései (block time) a növendéki limitekhez (TM II.6.4). A
  * szimulátort a feladat tervezett perceiből ismerjük fel; azonos repülés csak egyszer számít.
  */
-export function studentFlightsFrom(trainings: readonly Training[], studentIds: readonly string[], fromMs: number): Record<string, FlownActivity[]> {
+export function studentFlightsFrom(trainings: readonly ProgressTraining[], studentIds: readonly string[], fromMs: number): Record<string, FlownActivity[]> {
   const result: Record<string, FlownActivity[]> = Object.fromEntries(studentIds.map((id) => [id, []]))
   const seen = new Set<string>()
   for (const t of trainings) {
@@ -167,7 +167,7 @@ export function studentFlightsFrom(trainings: readonly Training[], studentIds: r
 }
 
 /** A növendékek utolsó repülése az elvégzett feladatok repüléseiből (NOV-08). */
-export function lastFlights(trainings: readonly Training[], studentIds: readonly string[]): Record<string, string | null> {
+export function lastFlights(trainings: readonly ProgressTraining[], studentIds: readonly string[]): Record<string, string | null> {
   const result: Record<string, string | null> = Object.fromEntries(studentIds.map((id) => [id, null]))
   for (const t of trainings) {
     const sid = t.student?.id

@@ -1302,6 +1302,30 @@ kezdését értékeli a motor elrendezésével (`layoutTeam`), a tagokat együtt
 (`candidateDecisions`), ezt a motor a meglévő csapatdöntésként alkalmazza. A felületen a csapat-dilemmán „A csapat
 közös kezdése a térképen”, a részletekben a tagok repülése és gépe. Koncepció KBR-07, súgó frissítve.
 
+### HJ-084 · S2 · adat/Haladás (más oktatóval repült feladatok) · javítva
+**Mi a hiba:** a haladás csak a kulcs tulajdonosa által oktatott feladatokat tartalmazta. A más oktatóval repült feladat
+nem számított teljesítettnek, ezért rossz lehetett a soron következő feladat, az utolsó repülés (kihagyás) és a növendéki
+limitek múltbeli repült ideje. A FlightLogger `trainings` lekérdezése az oktatói kulccsal ennyit ad (2026-11-12).
+**Mikor jön elő:** minden növendéknél, aki más oktatóval is repül. Az élő próbán (2026-12-13, `npm run lekeres -- haladas`)
+egy növendék 28 elkönyvelt feladatából a program 1-et látott.
+**Bizonyíték:** `tests/main/data/refresh.test.ts` – „a más oktatóval repült feladatok (HJ-084)”.
+**Érintett követelmény:** ADT-04, SZB-02, NOV-08, LIM-03
+**Döntés / állapot:** javítva (2026-12-13). A feladatok a növendék programjai felől is lejönnek (`user` → `userPrograms` →
+`trainings`, `src/main/data/refresh/progress.ts`), növendékenként és programonként lapozva, a régi lekérdezés mellett. A
+régi, hiányos előzmény-gyorsítótárnál egyszer teljes letöltés (`allInstructors` jelölő), utána csak a változások. Hibánál
+a HJ-075 szabálya érvényes.
+
+### HJ-085 · S4 · adat/Előzmény-gyorsítótár (korábbi foglalások) · nyitott
+**Mi a hiba:** a lemezen tárolt előzmények sémája (`historySchema`, `src/main/dataCache.ts`) nem ismeri a korábbi
+foglalások `userIds` mezőjét (HJ-026), ezért a betöltés eldobja. A frissítés így a gyorsítótárat sosem tekinti
+használhatónak, és az elmúlt 28 nap foglalásait minden alkalommal teljesen letölti. Rossz adatot nem okoz, csak fölösleges
+kéréseket (lassabb frissítés, közelebb a kéréskorlát).
+**Mikor jön elő:** minden teljes frissítésnél.
+**Bizonyíték:** `tests/feltaras/elozmeny-gyorsitotar.test.ts` (`it.fails`).
+**Érintett követelmény:** LIM-03 (H09)
+**Javaslat:** a séma `pastBookings` részébe a `userIds` (nem kötelező) mező.
+**Döntés / állapot:** nyitott (2026-12-13, a HJ-084 közben találva).
+
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
 A `bash .claude/skills/fb-szalak/kovetes.sh --csak-hianyos` szerint ezekre az MVP-követelményekre a kód (`src/`,

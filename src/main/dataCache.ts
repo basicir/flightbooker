@@ -56,7 +56,7 @@ async function writeJson(path: string, value: unknown, cipher?: CacheCipher): Pr
 const historyEntry = z.object({ fullAt: iso, fetchedAt: iso, items: z.array(withId).max(200_000) })
 const historySchema = z.object({
   format: z.literal(CACHE_FORMAT),
-  trainings: historyEntry.extend({ userIds: z.array(z.string().min(1).max(200)).max(10_000) }).optional(),
+  trainings: historyEntry.extend({ userIds: z.array(z.string().min(1).max(200)).max(10_000), allInstructors: z.boolean().optional() }).optional(),
   flights: historyEntry.optional(),
   pastBookings: historyEntry.extend({ from: iso, to: iso.optional() }).optional(),
 })

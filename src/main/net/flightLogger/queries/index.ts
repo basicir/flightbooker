@@ -3,7 +3,7 @@ import { BookingsQuery } from './bookings'
 import { ClassesQuery, ClassroomsQuery } from './classrooms'
 import { FlightsQuery, LogbookEntriesQuery, LogbookSummationQuery } from './flights'
 import { IntrospectionQuery } from './introspection'
-import { ProgramsQuery, TrainingLecturesQuery, TrainingsQuery, UserProgramsQuery } from './programs'
+import { ProgramsQuery, StudentProgramTrainingsQuery, TrainingLecturesQuery, TrainingsQuery, UserProgramsQuery } from './programs'
 import {
   ProbeAircraftFlightsQuery,
   ProbeBookingRegistrationsQuery,
@@ -35,6 +35,7 @@ export {
   ProbeUserProgramsQuery,
   ProbeUserProgramTrainingsQuery,
   ProgramsQuery,
+  StudentProgramTrainingsQuery,
   SubjectCategoriesQuery,
   TheoryProgramsQuery,
   TrainingLecturesQuery,
@@ -62,6 +63,7 @@ export const ALL_QUERIES = [
   SubjectCategoriesQuery,
   UserProgramsQuery,
   TrainingsQuery,
+  StudentProgramTrainingsQuery,
   TrainingLecturesQuery,
   FlightsQuery,
   LogbookEntriesQuery,

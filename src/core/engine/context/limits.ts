@@ -49,9 +49,9 @@ export class LimitBook {
     this.#catalog = catalog
     this.#bookings = bookings
     this.#instructorBase = this.#buildInstructorBase()
-    // Növendék: a foglalás szolgálati idő (TM II.6.4); a múltbeli repült idő a repülésekből jön. A repülések lista csak
-    // a kulcs gazdájának repüléseit tartalmazza (HJ-025): a múltbeli foglalás repült ideje csak akkor marad ki, ha a
-    // listában van vele átfedő repülés (különben más oktatóval repült, vagy még nincs elkönyvelve, és a foglalás adja).
+    // Növendék: a foglalás szolgálati idő (TM II.6.4); a múltbeli repült idő a repülésekből jön. A repülések
+    // listája hiányos lehet (HJ-025; a más oktatóval repültek a HJ-084 óta benne vannak): a múltbeli foglalás repült ideje
+    // csak akkor marad ki, ha a listában van vele átfedő repülés (különben még nincs elkönyvelve, és a foglalás adja).
     const loggedFlights = new Map(Object.entries(snapshot.studentFlights ?? {}).map(([id, flights]) => [id, flights.map((f) => [toMs(f.start), toMs(f.end)] as const)]))
     for (const b of this.#bookings) {
       for (const id of b.participantIds) {

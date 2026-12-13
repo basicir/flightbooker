@@ -34,7 +34,7 @@ Mivel a teljes tesztsor minden motorhívása a hálóba kerül, a háló lefedet
 | `npm run golden:proba` | A háló próbája: 10 szándékos motorhiba egyenként; mindet el kell kapnia (egy ismert hiány van, lásd a szkriptet). Kb. 3 perc, tiszta `src/` kell hozzá. |
 | `npm run ui:update` | A felületi háló pillanatképeinek frissítése (`tests/ui/__snapshots__/`); utána `npm run golden:update`, ha a felület motorhívásai is változtak. A manifesttel azonos szabályok alá esik. |
 | `npm run refresh:update` | A frissítési háló pillanatképeinek frissítése (`tests/main/data/__snapshots__/refreshNet.test.ts.snap`). A manifesttel azonos szabályok alá esik. |
-| `npm run refresh:proba` | A frissítési háló próbája: 28 szándékos hiba a frissítés kódjában (`src/main/data/refresh.ts`, `refresh/`) egyenként; mindet el kell kapnia. Kb. 1 perc, tiszta `src/main/data` kell hozzá. |
+| `npm run refresh:proba` | A frissítési háló próbája: 31 szándékos hiba a frissítés kódjában (`src/main/data/refresh.ts`, `refresh/`) egyenként; mindet el kell kapnia. Kb. 1 perc, tiszta `src/main/data` kell hozzá. |
 | `npm run perf:check` | Futásidő-keret: a motor legfeljebb 20%-kal lassabb a `perf-baseline.json`-nál (a fejlesztő gépén mérve). Új kiinduló: `PERF_UPDATE=1 npm run perf:check`. |
 
 ## Szabályok
@@ -78,7 +78,7 @@ Szabályok (a manifesttel azonosak):
 
 ## Frissítési háló (`tests/main/data/refreshNet.test.ts`, refaktor-terv 6.0)
 
-A főfolyamat adatútjának (6. fázis) hálója: a `refreshLive` 45 forgatókönyve a szintetikus FlightLogger-szerverrel
+A főfolyamat adatútjának (6. fázis) hálója: a `refreshLive` 49 forgatókönyve a szintetikus FlightLogger-szerverrel
 (`tests/fixtures/syntheticFlightLogger.ts`; a teszt a valódi szűrőket is utánozza: időablak, átfedés, `changedAfter`).
 Teljes és névjegyzék-mód; jövőbeli, folyamatban lévő, elmúlt, a mostani és egy távoli hét; gyorsítótár nélkül, friss
 (1 perces, 3 órás, 3 és 10 napos), elavult és jövőbeli gyorsítótárral, közben módosult elemekkel, az egyéves ablakból

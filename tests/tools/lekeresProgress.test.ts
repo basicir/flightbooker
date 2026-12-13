@@ -26,6 +26,8 @@ type Handler = (v: Vars) => unknown
 
 /** Üres iskola: minden út üres választ ad; a teszt a lényeges lekérdezéseket írja felül. */
 const EMPTY: Record<string, Handler> = {
+  Trainings: () => ({ trainings: page([]) }),
+  StudentProgramTrainings: () => ({ user: { id: STUDENT, userPrograms: page([]) } }),
   ProbeOwnTrainings: () => ({ trainings: edges([]) }),
   ProbeTrainingProgram: () => ({ trainings: { nodes: [] } }),
   ProbeUserPrograms: () => ({ user: { id: STUDENT, userPrograms: edges([]) } }),
@@ -116,6 +118,15 @@ describe('a teljesített feladatok próbája', () => {
     const { text } = await run({})
     expect(text).toContain('NEM látszik')
     expect(text).toContain('másik növendékkel')
+  })
+
+  it('az app saját letöltése: látszik, hogy a más oktató feladatánál a szükséges mezők is megjönnek-e', async () => {
+    const full = { ...training('a1', ME), name: 'a1', flights: [{ id: 'r1', offBlock: '2026-12-01T08:00:00Z', onBlock: '2026-12-01T09:00:00Z' }], audit: { createdAt: '2026-12-01T10:00:00Z', updatedAt: null } }
+    const bare = { ...training('x1', 'mas'), name: 'x1', flights: [null], audit: null }
+    const ok = await run({ StudentProgramTrainings: () => ({ user: { id: STUDENT, userPrograms: page([{ id: 'p1', name: 'P', programRevision: { id: 'r', name: 'R' }, trainings: page([full, bare]) }]) } }) })
+    expect(ok.text).toContain('Az app ezt kapja: 2 feladat (feladatnévvel: 2, repülési idővel: 1, rögzítés idejével: 1, programrevízióval: 2)')
+    const bad = await run({ StudentProgramTrainings: () => new Error('nincs jogosultság') })
+    expect(bad.text).toContain('Az app letöltése HIBÁS')
   })
 
   it('a kimenet csak darabszám: azonosító nem kerül bele', async () => {

@@ -1,5 +1,5 @@
 import { DAY_MS, toIso } from '../../../core/time/zoned'
-import type { Booking, Flight, Training } from '../../net/flightLogger/types'
+import type { Booking, Flight, ProgressTraining } from '../../net/flightLogger/types'
 import { CATALOG_OVERLAP_MS } from './catalog'
 import { uniqueById } from './parts'
 
@@ -18,8 +18,12 @@ export interface HistoryEntry<T> {
 }
 
 export interface HistoryCache {
-  /** A haladás: az `userIds` növendékek összes elkönyvelt feladata. */
-  readonly trainings?: HistoryEntry<Training> & { readonly userIds: readonly string[] }
+  /**
+   * A haladás: az `userIds` növendékek összes elkönyvelt feladata. Az `allInstructors` nélküli (régebbi) gyorsítótárban
+   * csak a kulcs tulajdonosa által oktatottak vannak (HJ-084): akkor teljes letöltés kell, mert a változás szerinti a
+   * hiányzókat nem hozná. Hibás letöltés pótlására az is jó.
+   */
+  readonly trainings?: HistoryEntry<ProgressTraining> & { readonly userIds: readonly string[]; readonly allInstructors?: boolean }
   /** Az oktató saját repülései az elmúlt egy évből (limitek). */
   readonly flights?: HistoryEntry<Flight>
   /**

@@ -213,6 +213,64 @@ describe('élő adatfrissítés szintetikus szerverrel (ADT-01–07)', () => {
       expect(bundle.snapshot.studentFlights?.['u-novendek-1']).toHaveLength(1)
     })
 
+    describe('a más oktatóval repült feladatok (HJ-084)', () => {
+      const now = syntheticNow()
+      const when = (daysAgo: number): string => new Date(now.getTime() - daysAgo * day).toISOString()
+      const flown = (id: string, lectureId: string, daysAgo: number) => {
+        const root = respond('Trainings', {}) as { trainings: { nodes: Array<{ lecture: object }> } }
+        const t = root.trainings.nodes[0]!
+        return { ...t, id, name: lectureId, student: null, lecture: { ...t.lecture, id: lectureId, name: lectureId }, flights: [{ id: `r-${id}`, offBlock: when(daysAgo), onBlock: new Date(Date.parse(when(daysAgo)) + 3_600_000).toISOString() }] }
+      }
+      const page = (nodes: readonly unknown[], endCursor: string | null = null) => ({ pageInfo: { hasNextPage: endCursor !== null, endCursor }, nodes })
+      /** Két program; az elsőben két lapnyi feladat, mind más oktatóé. A `trainings` (gyökér) ezekből semmit nem ad. */
+      const programServer = (programId: (after: unknown) => string = () => 'up1') => {
+        const calls: Array<{ op: string; variables: Record<string, unknown> }> = []
+        const fetch = createAllowedFetch(async (_url, init) => {
+          const { operationName: op, variables: v } = JSON.parse(init.body as string) as { operationName: string; variables: Record<string, unknown> }
+          calls.push({ op, variables: v })
+          if (op !== 'StudentProgramTrainings') return new Response(JSON.stringify({ data: respond(op, v) }))
+          const second = v['programAfter'] === 'p-1'
+          const trainings = second ? page([flown('m3', 'l4', 20)]) : v['after'] === null ? page([flown('m1', 'l2', 3)], 'lap-2') : page([flown('m2', 'l3', 1)])
+          const program = { id: second ? 'up2' : programId(v['after']), name: 'Program', programRevision: { id: second ? 'r2' : 'r1', name: 'Rev' }, trainings }
+          return new Response(JSON.stringify({ data: { user: { id: v['id'], userPrograms: page([program], second ? null : 'p-1') } } }))
+        })
+        return { calls, client: new FlightLoggerClient({ apiKey: SYNTHETIC.apiKey, fetch }) }
+      }
+
+      it('a növendék minden programjából és lapjáról bekerülnek a haladásba, az utolsó repülésbe és a limitekbe', async () => {
+        const { calls, client } = programServer()
+        const bundle = await refreshLive({ client, fetchForecast: forecast, now }, settings, '2026-11-16')
+        expect(calls.filter((c) => c.op === 'StudentProgramTrainings').map((c) => [c.variables['id'], c.variables['programAfter'], c.variables['after']])).toEqual([
+          ['u-novendek-1', null, null],
+          ['u-novendek-1', null, 'lap-2'],
+          ['u-novendek-1', 'p-1', null],
+        ])
+        const records = bundle.trainingRecords['u-novendek-1']!
+        expect(records.map((r) => r.lectureId).sort()).toEqual(['l1', 'l2', 'l3', 'l4'])
+        expect(records.find((r) => r.lectureId === 'l4')).toMatchObject({ revisionId: 'r2', programName: 'Program', revisionName: 'Rev' })
+        expect(bundle.progress['u-novendek-1']).toMatchObject({ lastLectureId: 'l3', passedLectureIds: ['l1', 'l2', 'l3', 'l4'] })
+        expect(bundle.snapshot.lastFlightAt['u-novendek-1']).toBe(flown('m2', 'l3', 1).flights[0]!.onBlock)
+        expect(bundle.snapshot.studentFlights?.['u-novendek-1']).toHaveLength(4)
+      })
+
+      it('a hiányos (csak saját feladatos) régi gyorsítótár helyett egyszer teljesen letölt, utána csak a változásokat kéri', async () => {
+        const store = { value: undefined as HistoryCache | undefined, load: async () => store.value, save: async (c: HistoryCache) => void (store.value = c) }
+        store.value = { trainings: { fullAt: when(1), fetchedAt: when(1), items: [], userIds: ['u-novendek-1'] } }
+        const first = programServer()
+        await refreshLive({ client: first.client, fetchForecast: forecast, now, historyCache: store }, settings, '2026-11-16')
+        expect(first.calls.filter((c) => /Trainings$/.test(c.op)).every((c) => c.variables['changedAfter'] === undefined)).toBe(true)
+        expect(store.value?.trainings?.items).toHaveLength(4)
+        const second = programServer()
+        await refreshLive({ client: second.client, fetchForecast: forecast, now: new Date(now.getTime() + 60_000), historyCache: store }, settings, '2026-11-16')
+        expect(second.calls.filter((c) => /Trainings$/.test(c.op)).every((c) => typeof c.variables['changedAfter'] === 'string')).toBe(true)
+      })
+
+      it('ha a programok sorrendje lapozás közben megváltozik, hibát ad (nem hiányos haladást)', async () => {
+        const { client } = programServer((after) => (after === null ? 'up1' : 'up9'))
+        await expect(refreshLive({ client, fetchForecast: forecast, now }, settings, '2026-11-16')).rejects.toThrow(/^Haladás: /)
+      })
+    })
+
     describe('haladás és saját repülések változás szerint (kevesebb kérés a kéréskorlátba)', () => {
       const historyStore = (initial?: HistoryCache) => {
         const store = { value: initial, load: async () => store.value, save: async (c: HistoryCache) => void (store.value = c) }
