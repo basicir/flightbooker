@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { createHistoryCacheStore } from '../../src/main/dataCache'
 
 describe('az előzmény-gyorsítótár lemezen (HJ-085)', () => {
-  // HJ-085: a séma nem ismeri a korábbi foglalások `userIds` mezőjét, ezért a betöltés eldobja.
-  it.fails('a korábbi foglalások szűrésének felhasználói (userIds) a visszaolvasás után is megvannak', async () => {
+  // HJ-085: a séma nem ismerte a korábbi foglalások `userIds` mezőjét, ezért a betöltés eldobta.
+  it('a korábbi foglalások szűrésének felhasználói (userIds) a visszaolvasás után is megvannak', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'fb-elozmeny-'))
     try {
       const plain = { encrypt: (text: string) => Buffer.from(text, 'utf8'), decrypt: (data: Buffer) => data.toString('utf8') }

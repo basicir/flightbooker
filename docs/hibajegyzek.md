@@ -1315,16 +1315,18 @@ egy növendék 28 elkönyvelt feladatából a program 1-et látott.
 régi, hiányos előzmény-gyorsítótárnál egyszer teljes letöltés (`allInstructors` jelölő), utána csak a változások. Hibánál
 a HJ-075 szabálya érvényes.
 
-### HJ-085 · S4 · adat/Előzmény-gyorsítótár (korábbi foglalások) · nyitott
+### HJ-085 · S4 · adat/Előzmény-gyorsítótár (korábbi foglalások) · javítva
 **Mi a hiba:** a lemezen tárolt előzmények sémája (`historySchema`, `src/main/dataCache.ts`) nem ismeri a korábbi
 foglalások `userIds` mezőjét (HJ-026), ezért a betöltés eldobja. A frissítés így a gyorsítótárat sosem tekinti
 használhatónak, és az elmúlt 28 nap foglalásait minden alkalommal teljesen letölti. Rossz adatot nem okoz, csak fölösleges
 kéréseket (lassabb frissítés, közelebb a kéréskorlát).
 **Mikor jön elő:** minden teljes frissítésnél.
-**Bizonyíték:** `tests/feltaras/elozmeny-gyorsitotar.test.ts` (`it.fails`).
+**Bizonyíték:** `tests/feltaras/elozmeny-gyorsitotar.test.ts`.
 **Érintett követelmény:** LIM-03 (H09)
 **Javaslat:** a séma `pastBookings` részébe a `userIds` (nem kötelező) mező.
-**Döntés / állapot:** nyitott (2026-12-13, a HJ-084 közben találva).
+**Döntés / állapot:** javítva (2026-12-13). A séma megtartja a `userIds` mezőt. Mivel a gyorsítótár ettől kezdve tényleg él,
+a letöltéskor még jövőbeli napok (a hét előtti szakasz) továbbra is teljesen jönnek le: a véglegesen törölt, nem lemondott
+foglalást a változáslekérdezés nem jelzi. Teszt: `tests/main/data/pastBookings.test.ts` (iskolaméretű szintetikus szerver).
 
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 

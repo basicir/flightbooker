@@ -58,7 +58,7 @@ const historySchema = z.object({
   format: z.literal(CACHE_FORMAT),
   trainings: historyEntry.extend({ userIds: z.array(z.string().min(1).max(200)).max(10_000), allInstructors: z.boolean().optional() }).optional(),
   flights: historyEntry.optional(),
-  pastBookings: historyEntry.extend({ from: iso, to: iso.optional() }).optional(),
+  pastBookings: historyEntry.extend({ from: iso, to: iso.optional(), userIds: z.array(z.string().min(1).max(200)).max(10_000).optional() }).optional(),
 })
 
 /** A haladás és a saját repülések gyorsítótára (csak azonosítók, név nincs benne). */

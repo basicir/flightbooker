@@ -71,8 +71,9 @@ export function startParts(ctx: RefreshContext, viewerId: string) {
             client.fetchAll(BookingsQuery, { from: iso(fromMs), to: iso(toMs), all: true, overlap: true, ...(changedAfter ? { changedAfter } : {}) }, (d) => d.bookings)
           const now = iso(nowMs)
           if (!usable) return { fullAt: now, fetchedAt: now, from: iso(pastFromMs), to: iso(pastToMs), userIds, items: (await fetchRange(pastFromMs, pastToMs)).filter(isRelevant) }
-          // A már letöltött ablakban a változások, a korábban még jövőbeli szakaszon minden foglalás.
-          const cachedTo = Date.parse(usable.to)
+          // A letöltéskor már elmúlt szakaszon csak a változások, a többin minden foglalás: a véglegesen törölt (nem
+          // lemondott) foglalást a változáslekérdezés nem jelzi, és ez a jövőbeli foglalásoknál fordul elő (HJ-085).
+          const cachedTo = Math.min(Date.parse(usable.to), Date.parse(usable.fetchedAt))
           const since = Math.min(Date.parse(usable.fetchedAt), nowMs) - CATALOG_OVERLAP_MS
           const [changed, extension] = await Promise.all([
             fetchRange(Date.parse(usable.from), cachedTo, iso(since)),
@@ -84,7 +85,7 @@ export function startParts(ctx: RefreshContext, viewerId: string) {
             from: usable.from,
             to: iso(Math.max(cachedTo, pastToMs)),
             userIds,
-            items: uniqueById([changed, extension, usable.items]).filter(isRelevant),
+            items: uniqueById([changed, extension, usable.items.filter((b) => Date.parse(b.startsAt) < cachedTo && (cachedTo >= pastToMs || Date.parse(b.endsAt) <= cachedTo))]).filter(isRelevant),
           }
         })
       : undefined
