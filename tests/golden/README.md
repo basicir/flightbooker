@@ -34,7 +34,7 @@ Mivel a teljes tesztsor minden motorhívása a hálóba kerül, a háló lefedet
 | `npm run golden:proba` | A háló próbája: 10 szándékos motorhiba egyenként; mindet el kell kapnia (egy ismert hiány van, lásd a szkriptet). Kb. 3 perc, tiszta `src/` kell hozzá. |
 | `npm run ui:update` | A felületi háló pillanatképeinek frissítése (`tests/ui/__snapshots__/`); utána `npm run golden:update`, ha a felület motorhívásai is változtak. A manifesttel azonos szabályok alá esik. |
 | `npm run refresh:update` | A frissítési háló pillanatképeinek frissítése (`tests/main/data/__snapshots__/refreshNet.test.ts.snap`). A manifesttel azonos szabályok alá esik. |
-| `npm run refresh:proba` | A frissítési háló próbája: 31 szándékos hiba a frissítés kódjában (`src/main/data/refresh.ts`, `refresh/`) egyenként; mindet el kell kapnia. Kb. 1 perc, tiszta `src/main/data` kell hozzá. |
+| `npm run refresh:proba` | A frissítési háló próbája: 40 szándékos hiba a frissítés kódjában (`src/main/data/refresh.ts`, `refresh/`) egyenként; mindet el kell kapnia. Kb. 10 perc, tiszta `src/main/data` kell hozzá. |
 | `npm run perf:check` | Futásidő-keret: a motor legfeljebb 20%-kal lassabb a `perf-baseline.json`-nál (a fejlesztő gépén mérve). Új kiinduló: `PERF_UPDATE=1 npm run perf:check`. |
 
 ## Szabályok
@@ -78,7 +78,7 @@ Szabályok (a manifesttel azonosak):
 
 ## Frissítési háló (`tests/main/data/refreshNet.test.ts`, refaktor-terv 6.0)
 
-A főfolyamat adatútjának (6. fázis) hálója: a `refreshLive` 49 forgatókönyve a szintetikus FlightLogger-szerverrel
+A főfolyamat adatútjának (6. fázis) hálója: a `refreshLive` 50 forgatókönyve a szintetikus FlightLogger-szerverrel
 (`tests/fixtures/syntheticFlightLogger.ts`; a teszt a valódi szűrőket is utánozza: időablak, átfedés, `changedAfter`).
 Teljes és névjegyzék-mód; jövőbeli, folyamatban lévő, elmúlt, a mostani és egy távoli hét; gyorsítótár nélkül, friss
 (1 perces, 3 órás, 3 és 10 napos), elavult és jövőbeli gyorsítótárral, közben módosult elemekkel, az egyéves ablakból
@@ -96,6 +96,8 @@ is); az időjárás-modellek hibái; időzóna-eltérés, kettős szerep, felada
 - A 6. fázis végén (2026-12-06) a próba a repóba került (`npm run refresh:proba`, 28 hiba a szétbontott kódban). A 37
   forgatókönyv 20-at kapott el; nyolc új forgatókönyvvel (a gyorsítótárak frissességi határai, az előrejelzés 16 napos
   korlátja, az egyéves ablak, a már nem hozzárendelt növendék, a HJ-074/075 pótlásának szűrői) mind a 28-at.
+- 2026-12-13-tól (HJ-086) a próba a takarékos frissítés tesztjeit (`requestSaving.test.ts`, `pastBookings.test.ts`) is futtatja;
+  ezek azt is ellenőrzik, hogy a kevesebb kérésből ugyanaz az adat áll össze, mint a teljes letöltésből.
 
 Szabályok (a manifesttel azonosak): refaktor-lépésben a pillanatképek nem változhatnak (`npm run refresh:update` tilos);
 viselkedés-változásnál minden eltérést egyenként át kell nézni, és a commit leírásában összefoglalni.

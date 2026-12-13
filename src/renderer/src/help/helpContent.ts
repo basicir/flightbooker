@@ -830,6 +830,7 @@ export const HELP: readonly HelpChapter[] = [
           list(
             '**API-kulcs.** Csere és próba, vagy törlés. A kulcs a rendszer titoktárolójában van, és soha nem jelenik meg.',
             '**Gyorsítótár.** A legutóbb letöltött heti adatok titkosítva a gépen maradnak, hogy indításkor azonnal legyen mit mutatni. Törlés után a következő frissítés mindent újra letölt.',
+            '**Mikor frissül.** A hét foglalásai, ráérései és időjárása minden hétváltáskor és óránként frissen jönnek; a 10 percen belül letöltött hétre visszaváltva azonnal az az adat látszik. A ritkán változó listák (gépek, termek, növendékek, osztályok) legfeljebb 4 órásak lehetnek, hogy a FlightLogger kéréskorlátjába kevesebb lekérés menjen. Ha most vettél fel valamit a FlightLoggerben, és rögtön látni szeretnéd, nyomd meg a **Frissítés** gombot: az mindent újra lekér.',
             '**Alaphelyzet.** Törli a beállítási fájlt, a mentett heti terveket és a gyorsítótárat, majd újraindítja az első beállítást. Választhatsz: a kulcs megtartásával, vagy teljes törlés az API-kulccsal együtt.',
           ),
           important('Az alaphelyzetbe állítás a mentett heti terveket is törli. Előtte érdemes a beállításokat exportálni.'),

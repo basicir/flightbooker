@@ -55,6 +55,9 @@ Open-Meteo előrejelzéséből heti foglalási tervezetet készít egy oktatóna
   `data/refresh/` alatt vannak:
   - `parts.ts`: párhuzamos részek, időablak, egyedítés;
   - `catalog.ts`, `history.ts`, `directory.ts`: a gyorsítótárak;
+  - `session.ts`: a letöltött részek a memóriában, és melyik frissítési mód (`manual`, `auto`, `bookings`) mit használhat
+    fel belőlük kérés nélkül (ADT-10, HJ-086);
+  - `bookings.ts`, `availability.ts`: a hét és a korábbi napok foglalásai, a ráérések (tíz személy egy kérésben);
   - `progress.ts`: a növendékek elkönyvelt feladatai, a programjaik felől a más oktatóval repültek is (HJ-084);
   - `start.ts`: a részek indítása;
   - `week.ts`: a heti adat összerakása, a pótlás a legutóbbi letöltésből (HJ-074, HJ-075).
@@ -63,6 +66,10 @@ Open-Meteo előrejelzéséből heti foglalási tervezetet készít egy oktatóna
   az újabb leállítja a régit. Szándékosan elnyelt hiba csak a `src/main/ignoredErrors.ts` segéden át lehet, megnevezett
   okkal; a `src/main` alatt a paraméter nélküli `.catch(() => …)` tilos (ESLint). A tervezetek tárolója
   (`planStoreCore.ts`) hetenként egymás után futtatja a mentést és a betöltést (HJ-079).
+
+  **A FlightLogger-kérés drága (ADT-10):** új lekérdezésnél vagy új frissítési alkalomnál nézd meg, hány kérés lesz belőle
+  (`tests/main/data/requestSaving.test.ts`, iskolaméretű szintetikus szerver); az automatikus frissítés `auto` vagy
+  `bookings` módú, `manual` csak a felhasználó gombja.
 - `src/preload/`, `src/renderer/` – React felület (sandbox, context isolation, CSP `connect-src 'none'`).
 - `src/renderer/src/state.tsx` – az alkalmazás állapota (refaktor-terv 5. fázis): csak a `state/` alatti hookok hívása,
   rögzített sorrendben (az effektek sorrendje E1–E21, refaktor-terv 5.1; a hookok sorrendjét ne cseréld fel). A hookok:
@@ -135,7 +142,7 @@ Terv és haladás: `docs/refaktor-terv.md`; feltárt hibák: `docs/hibajegyzek.m
 - Frissítési háló (`tests/main/data/refreshNet.test.ts`, 6.0): a `refreshLive` forgatókönyvei a szintetikus szerverrel,
   szöveges pillanatképpel. „Refaktor:” commitban ezek sem változhatnak (`npm run refresh:update` tilos).
 - A hálók próbája (szándékos hibák egyenként, utána visszaállít): `npm run golden:proba` (a motor; 9/10) és
-  `npm run refresh:proba` (a frissítés; 31/31). Ha a háló által védett kódot alakítod át, vagy egy fázis végén, a háló
+  `npm run refresh:proba` (a frissítés; 40/40). Ha a háló által védett kódot alakítod át, vagy egy fázis végén, a háló
   nem kaphat el kevesebbet. Futásidő: `npm run perf:check` (legfeljebb +20%; terhelt gépen a HEAD-del felváltva mérd).
 - A feltárás bizonyító tesztjei a `tests/feltaras/` alatt vannak (`it.fails`, javításkor `it`).
 - A motort (`src/core/engine/`, `draft/`, `limits/`) csak a biztonsági háló (0. fázis) elkészülte után szabad

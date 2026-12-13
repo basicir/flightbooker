@@ -19,6 +19,9 @@ export type SettingsLoad =
   | { readonly status: 'invalid'; readonly errors: readonly string[]; readonly backupPath: string }
 
 /** Az adatfrissítés állása a felületnek. */
+/** Ki kérte a frissítést; ettől függ, mennyi FlightLogger-kérés kell hozzá (HJ-086). */
+export type RefreshMode = 'manual' | 'auto' | 'bookings'
+
 export interface RefreshProgress {
   /** A még futó részek (például „Foglalások, Feladatlista”). */
   readonly stage: string
@@ -90,9 +93,12 @@ export interface FlightbookerApi {
   clearApiKey(): Promise<void>
   /**
    * Adatfrissítés a megadott hétre, a megadott (akár még nem mentett) beállításokkal.
-   * `directory`: csak névjegyzék (első beállítás), sokkal gyorsabb.
+   * `directory`: csak névjegyzék (első beállítás), sokkal gyorsabb. A `mode` a FlightLogger kéréskorlátja miatt
+   * kell (HJ-086): `manual` (alap, a Frissítés gomb) mindent frissen kér; `auto` (hétváltás, háttér) a 10 percnél
+   * frissebb heti adatot és a ritkán változó listákat nem tölti le újra; `bookings` (importcsomag után) csak a
+   * foglalások változásait kéri.
    */
-  refreshData(weekStart: string, settings: Settings, options?: { readonly scope?: 'full' | 'directory' }): Promise<DataBundle>
+  refreshData(weekStart: string, settings: Settings, options?: { readonly scope?: 'full' | 'directory'; readonly mode?: RefreshMode }): Promise<DataBundle>
   /**
    * A hét utoljára letöltött adata a törölhető gyorsítótárból (élő adatforrásnál), ha van:
    * ezzel azonnal lehet dolgozni, amíg a friss adat a háttérben letöltődik.

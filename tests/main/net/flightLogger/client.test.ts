@@ -204,6 +204,21 @@ describe('FlightLoggerClient kéréskorlát (429) párhuzamos kéréseknél', ()
     expect(nodes).toHaveLength(1)
     expect(sizes).toEqual([100, 50, 25])
   })
+
+  it('a 100-nál nagyobb lap csak takarékosság: bármilyen elutasításnál 100-zal próbálkozik, és a közös tárban megjegyzi (HJ-086)', async () => {
+    const sizes: number[] = []
+    const impl = vi.fn(async (_url: string, init: RequestInit) => {
+      const first = (JSON.parse(init.body as string) as { variables: { first: number } }).variables.first
+      sizes.push(first)
+      if (first > 100) return json({ errors: [{ message: 'first is too large' }] })
+      return json({ data: { aircraft: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [{ id: 'a1' }] } } })
+    })
+    const pageSizes = new Map<string, number>()
+    const load = () => new FlightLoggerClient({ apiKey: FAKE_KEY, fetch: createAllowedFetch(impl), pageSizes }).fetchAll(AircraftQuery, {}, (d) => d.aircraft, { pageSize: 500 })
+    expect(await load()).toHaveLength(1)
+    expect(await load()).toHaveLength(1)
+    expect(sizes).toEqual([500, 100, 100])
+  })
 })
 
 describe('parseRetryAfter', () => {

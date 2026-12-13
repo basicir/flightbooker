@@ -72,6 +72,11 @@ export interface FlightLoggerClientOptions {
   /** Ennél hosszabb Retry-After-t nem várunk ki, hanem hibát adunk. */
   readonly maxRetryAfterSeconds?: number
   readonly pageSize?: number
+  /**
+   * Lekérdezésenként a szerver által elfogadott lapméret, ha az első próbálkozás túl nagy volt. A hívó adja és tartja meg
+   * több kliens között, így a túl nagy lap csak egyszer kerül fölösleges kérésbe (HJ-086).
+   */
+  readonly pageSizes?: Map<string, number>
   readonly maxPages?: number
   readonly onRequest?: (event: RequestEvent) => void
   /** Egy kérés legfeljebb ennyi ideig tarthat (ms); utána újrapróbálja, majd hibát ad. */
@@ -120,6 +125,9 @@ interface GraphQLResponse<T> {
 
 const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** Az ennél nagyobb lap csak takarékosság (HJ-086): ha a szerver bármi miatt nem fogadja el, ezzel próbáljuk újra. */
+const SAFE_PAGE_SIZE = 100
+
 /** A FlightLogger összetettségi korlátjának hibája (a lapmérettel arányos). */
 function isComplexityError(error: unknown): boolean {
   return error instanceof FlightLoggerGraphQLError && error.messages.some((m) => /complexity/i.test(m))
@@ -148,6 +156,7 @@ export class FlightLoggerClient {
   readonly #maxRetries: number
   readonly #maxRetryAfterSeconds: number
   readonly #pageSize: number
+  readonly #pageSizes: Map<string, number>
   readonly #maxPages: number
   readonly #onRequest: ((event: RequestEvent) => void) | undefined
   readonly #timeoutMs: number
@@ -171,6 +180,7 @@ export class FlightLoggerClient {
     this.#maxRetries = options.maxRetries ?? 4
     this.#maxRetryAfterSeconds = options.maxRetryAfterSeconds ?? 120
     this.#pageSize = options.pageSize ?? 100
+    this.#pageSizes = options.pageSizes ?? new Map()
     this.#maxPages = options.maxPages ?? 200
     this.#onRequest = options.onRequest
     this.#timeoutMs = options.requestTimeoutMs ?? 45_000
@@ -320,7 +330,8 @@ export class FlightLoggerClient {
     options: PageOptions = {},
   ): AsyncGenerator<TNode, void, undefined> {
     let after: string | null = null
-    let first = options.pageSize ?? this.#pageSize
+    const wanted = options.pageSize ?? this.#pageSize
+    let first = Math.min(wanted, this.#pageSizes.get(query.name) ?? wanted)
     for (let page = 0; page < this.#maxPages; page++) {
       const vars = { ...variables, first, after } as unknown as TVariables
       let data: TData
@@ -329,6 +340,11 @@ export class FlightLoggerClient {
       } catch (error) {
         // Túl összetett lekérdezésnél (nagy lap) az első lapot kisebb lapmérettel kérjük újra;
         // a lapméret csak az első lap előtt változik, így elem nem marad ki.
+        if (page === 0 && after === null && first > SAFE_PAGE_SIZE && error instanceof FlightLoggerGraphQLError) {
+          first = SAFE_PAGE_SIZE
+          page--
+          continue
+        }
         if (page === 0 && after === null && first > 10 && isComplexityError(error)) {
           first = Math.max(10, Math.floor(first / 2))
           page--
@@ -336,6 +352,7 @@ export class FlightLoggerClient {
         }
         throw error
       }
+      if (page === 0 && first < wanted) this.#pageSizes.set(query.name, first)
       const connection = select(data)
       if (!connection) return
       for (const node of connection.nodes ?? []) {

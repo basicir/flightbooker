@@ -1,6 +1,6 @@
 import { defineQuery } from '../defineQuery'
 import type { Connection, Program, StudentProgram, Training, TrainingStatus, UserProgram, UserProgramStatus } from '../types'
-import { PAGE_INFO, type PageVariables } from './common'
+import { PAGE_INFO, slots, slotVariables, type PageVariables } from './common'
 
 /** ADT-04: programok fázisokkal és feladatokkal (a Lecture adja a tervezett perceket). */
 export const ProgramsQuery = defineQuery<{ programs: Connection<Program> }, PageVariables>(
@@ -204,6 +204,35 @@ export const StudentProgramTrainingsQuery = defineQuery<
     }
   `,
 )
+
+/** Ennyi növendék haladásának változása derül ki egy kérésből, növendékenként legfeljebb ennyi programmal. */
+export const PROGRESS_BATCH_SIZE = 10
+const PROGRESS_BATCH_PROGRAMS = 20
+
+type ProgressChange = {
+  readonly id: string
+  readonly userPrograms: { readonly pageInfo: { readonly hasNextPage: boolean }; readonly nodes: ReadonlyArray<{ readonly trainings: { readonly nodes: readonly unknown[] | null } | null } | null> | null } | null
+} | null
+
+/**
+ * HJ-086: kinek változott a haladása `changedAfter` óta. Növendékenként egy kérés helyett egyetlen: a feladatokat utána
+ * csak attól kell letölteni, akinél van új vagy módosított. Az `own` a kulcs tulajdonosa által oktatott feladatoké.
+ */
+export const ProgressChangesQuery = defineQuery<Readonly<Record<string, unknown>> & { readonly own: { readonly nodes: readonly unknown[] | null } }, Record<string, unknown>>(
+  'ProgressChanges',
+  /* GraphQL */ `
+    query ProgressChanges($userIds: [Id!], $changedAfter: DateTime, ${slotVariables(PROGRESS_BATCH_SIZE)}) {
+      own: trainings(userIds: $userIds, all: true, changedAfter: $changedAfter, first: 1) { nodes { id } }
+      ${slots(PROGRESS_BATCH_SIZE, `id userPrograms(all: true, first: ${PROGRESS_BATCH_PROGRAMS}) { pageInfo { hasNextPage } nodes { id trainings(all: true, changedAfter: $changedAfter, first: 1) { nodes { id } } } }`)}
+    }
+  `,
+)
+
+/** A `ProgressChangesQuery` egy helyén van-e változás; amit nem lehet eldönteni (nincs válasz, túl sok program), az igen. */
+export function hasProgressChange(slot: unknown): boolean {
+  const programs = (slot as ProgressChange | undefined)?.userPrograms
+  return !programs || programs.pageInfo.hasNextPage || (programs.nodes ?? []).some((p) => (p?.trainings?.nodes ?? []).length > 0)
+}
 
 /**
  * SZB-02: csak a feladatkatalógushoz kellő mezők (feladat és programrevízió). Az iskola

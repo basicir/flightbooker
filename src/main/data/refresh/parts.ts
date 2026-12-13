@@ -61,3 +61,8 @@ export function uniqueById<T extends { readonly id: string }>(lists: ReadonlyArr
   }
   return result
 }
+
+/** A lista legfeljebb `size` elemű darabokban. */
+export function chunks<T>(list: readonly T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size))
+}

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { createDefaultSettings } from '../../../src/core/config/defaults'
 import type { Settings } from '../../../src/core/config/schema'
 import type { DataBundle } from '../../../src/core/model/dataBundle'
-import type { HistoryCache, LectureCatalogCache, UserDirectoryCache } from '../../../src/main/data/refresh'
+import type { HistoryCache, LectureCatalogCache, RefreshSession } from '../../../src/main/data/refresh'
 import { createRefreshRunner, type RefreshRunnerDeps } from '../../../src/main/data/refreshRunner'
 import { createAllowedFetch } from '../../../src/main/net/allowedFetch'
 import { FlightLoggerAbortedError, FlightLoggerClient, type FlightLoggerClientOptions } from '../../../src/main/net/flightLogger/client'
@@ -44,7 +44,7 @@ function setup(o: { apiKey?: string; failSave?: boolean; holdSyllabi?: Promise<v
     const body = JSON.parse(init.body as string) as { operationName: string; variables?: Record<string, unknown> }
     return new Response(JSON.stringify({ data: respond(body.operationName, body.variables ?? {}) }))
   })
-  const userCache: UserDirectoryCache = {}
+  const userCache: RefreshSession = {}
   const deps: RefreshRunnerDeps = {
     loadApiKey: async () => ('apiKey' in o ? o.apiKey : SYNTHETIC.apiKey),
     createClient: (options) => {
@@ -69,7 +69,7 @@ function setup(o: { apiKey?: string; failSave?: boolean; holdSyllabi?: Promise<v
         log.saved.push({ bundle, keepIds })
       },
     }),
-    userCache,
+    session: userCache,
     now: syntheticNow,
   }
   const sent: RefreshProgress[] = []

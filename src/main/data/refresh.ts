@@ -3,12 +3,13 @@ import type { DataBundle } from '../../core/model/dataBundle'
 import type { Snapshot } from '../../core/model/snapshot'
 import { localParts } from '../../core/time/zoned'
 import { ViewerQuery } from '../net/flightLogger/queries'
-import type { Booking } from '../net/flightLogger/types'
+import type { Booking, Viewer } from '../net/flightLogger/types'
 import { ignoreError, ignored } from '../ignoredErrors'
 import { mapBooking } from './mapping'
 import { refreshContext, type RefreshDeps } from './refresh/context'
 import { assembleDirectory } from './refresh/directory'
 import type { HistoryCache } from './refresh/history'
+import { reuseOr } from './refresh/session'
 import { startParts } from './refresh/start'
 import { catalogSourcesFrom, collectAvailabilities, directoryBundle, instructorFlightsFrom, lastFlightsFrom, lastTrainingsFrom, studentsFrom, weatherFrom, weekBundle } from './refresh/week'
 
@@ -18,6 +19,7 @@ export type { RefreshDeps } from './refresh/context'
 export type { UserDirectoryCache } from './refresh/directory'
 export { HISTORY_FULL_REFRESH_DAYS, incremental, PAST_BOOKING_DAYS, type HistoryCache, type HistoryCacheStore, type HistoryEntry } from './refresh/history'
 export { splitRange } from './refresh/parts'
+export { clearSession, REUSE, type RefreshSession } from './refresh/session'
 
 /**
  * A kulcs tulajdonosának FlightLogger-beli foglalási időzónája eltér-e a repülőtérétől (HJ-028): az importcsomag és a
@@ -56,8 +58,13 @@ export async function refreshLive(deps: RefreshDeps, settings: Settings, weekSta
   const { tz, errors, weekStartMs, weekEndMs, report } = ctx
 
   report('Kapcsolódás a FlightLoggerhez', 0, 0)
-  const viewer = (await client.query(ViewerQuery, {})).user
-  if (!viewer) throw new Error('A kulcshoz nem tartozik felhasználó.')
+  const { session, reuse } = ctx
+  const fetchViewer = async (): Promise<Viewer> => {
+    const user = (await client.query(ViewerQuery, {})).user
+    if (!user) throw new Error('A kulcshoz nem tartozik felhasználó.')
+    return user
+  }
+  const viewer = await reuseOr(session.viewer, ctx.nowMs, reuse.listsMs, fetchViewer, (e) => (session.viewer = e))
   const zoneWarning = bookingTimeZoneWarning(viewer.bookingTimeZone, tz, weekStartMs, weekEndMs)
   if (zoneWarning) errors.push(zoneWarning)
 
@@ -75,9 +82,10 @@ export async function refreshLive(deps: RefreshDeps, settings: Settings, weekSta
   const classesOutcome = await parts.classes
   const directory = assembleDirectory(
     { aircraft: fleetOutcome.value, rooms, students: studentsOutcome, instructors: instructorsOutcome, classes: classesOutcome },
-    deps.userCache,
+    session,
     ctx.nowMs,
     errors,
+    reuse.listsMs,
   )
 
   const syllabusLoad = deps.syllabi ?? { syllabi: [], errors: [] }
@@ -118,7 +126,7 @@ export async function refreshLive(deps: RefreshDeps, settings: Settings, weekSta
 
   const nextHistory: { trainings?: HistoryCache['trainings']; flights?: HistoryCache['flights']; pastBookings?: HistoryCache['pastBookings'] } = {}
   if (pastEntry) nextHistory.pastBookings = pastEntry
-  if (progressOutcome?.ok) nextHistory.trainings = progressOutcome.value.entry
+  if (progressOutcome?.ok) nextHistory.trainings = progressOutcome.value
   if (flightsOutcome.ok) nextHistory.flights = flightsOutcome.value
 
   // A gyorsítótár hibája nem rontja el a betöltést; a hibás részt a korábbi érték pótolja.

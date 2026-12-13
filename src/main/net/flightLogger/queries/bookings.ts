@@ -30,6 +30,22 @@ const LECTURE_FIELDS = `
 `
 
 /**
+ * HJ-086: csak az időablak foglalásainak azonosítói. A változáslekérdezés a véglegesen törölt foglalást nem jelzi; ezzel
+ * a listával derül ki, melyik korábban letöltött foglalás van még meg.
+ */
+export const BookingIdsQuery = defineQuery<{ bookings: Connection<{ readonly id: string }> }, PageVariables & { from: string; to: string; all?: boolean; overlap?: boolean }>(
+  'BookingIds',
+  /* GraphQL */ `
+    query BookingIds($from: DateTime, $to: DateTime, $all: Boolean, $overlap: Boolean, $first: Int, $after: String) {
+      bookings(from: $from, to: $to, all: $all, overlap: $overlap, first: $first, after: $after) {
+        ${PAGE_INFO}
+        nodes { ... on Booking { id } }
+      }
+    }
+  `,
+)
+
+/**
  * ADT-01/02/03: foglalások egy időablakban. Az `all: true` a más oktatókhoz kötött
  * foglalásokat is kéri – ezt a felderítés ellenőrzi (K02). A létrehozó azonosítója nem kell,
  * kommentet csak a karbantartási foglalásnál kérünk: abból derül ki a fajtája (B5, Q8).

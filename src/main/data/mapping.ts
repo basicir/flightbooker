@@ -5,7 +5,7 @@ import { lectureInfoOf, type LectureInfo, type TrainingRecord } from '../../core
 import { localParts } from '../../core/time/zoned'
 import { ceilingFromProfile } from '../../core/weather/rating'
 import { CLOUD_PROFILE_LEVELS_HPA, type ForecastResponse } from '../net/openMeteo'
-import type { Aircraft, Booking, PlannedLesson, ProgressTraining, Training } from '../net/flightLogger/types'
+import type { Booking, FleetAircraft, PlannedLesson, ProgressTraining, Training } from '../net/flightLogger/types'
 
 /** A FlightLogger és az Open-Meteo válaszainak leképezése a motor pillanatképére (tiszta függvények). */
 
@@ -24,7 +24,7 @@ const TYPE_BY_TYPENAME: Readonly<Record<string, ExistingBooking['type']>> = {
   RentalBooking: 'rental',
 }
 
-export function mapAircraft(a: Aircraft): FleetEntry {
+export function mapAircraft(a: FleetAircraft): FleetEntry {
   return { id: a.id, callSign: a.callSign, model: a.model, aircraftClass: a.aircraftClass, disabled: a.disabled }
 }
 

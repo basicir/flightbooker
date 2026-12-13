@@ -13,7 +13,7 @@ import { IPC, type ConnectionTest, type RouteWeatherResult, type SettingsLoad, t
 import type { ConfigStore } from './configStoreCore'
 import { createCatalogCacheStore } from './catalogCache'
 import { CACHE_DIR_NAME, createBundleCacheStore, createHistoryCacheStore, type CacheCipher } from './dataCache'
-import type { UserDirectoryCache } from './data/refresh'
+import type { RefreshSession } from './data/refresh'
 import { createRefreshRunner } from './data/refreshRunner'
 import { ignored } from './ignoredErrors'
 import { createTheoryCatalogCacheStore, loadTheoryCatalog } from './data/theoryCatalog'
@@ -99,11 +99,12 @@ function parseSettings(value: unknown): Settings {
 }
 
 /**
- * A névjegyzék a főfolyamat memóriájában, az alkalmazás futásáig. A következő frissítés csak a
- * változásokat kéri le. (A hét megjelenített adata – benne a nevekkel – a törölhető
- * gyorsítótárba is kerül, hogy indításkor azonnal legyen mivel dolgozni.)
+ * A letöltött részek (névjegyzék, listák, a hetek részei) a főfolyamat memóriájában, az alkalmazás
+ * futásáig. A következő frissítés csak a változásokat és a szükséges részeket kéri le (HJ-086).
+ * (A hét megjelenített adata – benne a nevekkel – a törölhető gyorsítótárba is kerül, hogy
+ * indításkor azonnal legyen mivel dolgozni.)
  */
-const userCache: UserDirectoryCache = {}
+const refreshSession: RefreshSession = {}
 
 /** A törölhető gyorsítótár mappája a felhasználói adatmappában. */
 const cacheDir = (): string => join(app.getPath('userData'), CACHE_DIR_NAME)
@@ -141,12 +142,19 @@ export function registerIpc(deps: IpcDeps): void {
       return { ok: false, message: `A FlightLogger nem fogadta el a kulcsot: ${(error as Error).message}` }
     }
     await deps.secretStore.saveApiKey(key.data)
+    // Más kulcs más felhasználóé is lehet: a memóriában lévő részek nem vihetők át.
+    refreshRunner.cancel()
+    refreshRunner.clear()
     return { ok: true, message: 'A kulcs működik, és a rendszer titoktárolójába került.' }
   }
 
   handle(IPC.saveApiKey, async (_e, value: unknown): Promise<ConnectionTest> => testAndSaveApiKey(value))
 
-  handle(IPC.clearApiKey, async () => deps.secretStore.clearApiKey())
+  handle(IPC.clearApiKey, async () => {
+    refreshRunner.cancel()
+    refreshRunner.clear()
+    await deps.secretStore.clearApiKey()
+  })
 
   // A frissítés futtatója (6.4): egyszerre egy frissítés, az újabb leállítja a régit (H24).
   const refreshRunner = createRefreshRunner({
@@ -161,7 +169,7 @@ export function registerIpc(deps: IpcDeps): void {
       const historyCache = createHistoryCacheStore(join(cacheDir(), 'elozmenyek.bin'), cipher)
       return { catalogCache, historyCache, saveWeek: (bundle, keepIds) => createBundleCacheStore(join(cacheDir(), 'hetek'), cipher).saveNarrowed(bundle, keepIds) }
     },
-    userCache,
+    session: refreshSession,
     now: () => new Date(),
   })
 
@@ -170,18 +178,19 @@ export function registerIpc(deps: IpcDeps): void {
   })
 
   handle(IPC.clearCache, async () => {
-    userCache.value = undefined
+    refreshRunner.clear()
     await rm(cacheDir(), { recursive: true, force: true })
   })
 
   handle(IPC.refreshData, async (event, week: unknown, value: unknown, opts: unknown): Promise<DataBundle> => {
     const weekStart = weekStartSchema.parse(week)
     const settings = parseSettings(value)
-    const scope = z.object({ scope: z.enum(['full', 'directory']).optional() }).optional().parse(opts)?.scope ?? 'full'
+    const { scope = 'full', mode = 'manual' } = z.object({ scope: z.enum(['full', 'directory']).optional(), mode: z.enum(['manual', 'auto', 'bookings']).optional() }).optional().parse(opts) ?? {}
     return refreshRunner.refresh({
       weekStart,
       settings,
       scope,
+      mode,
       send: (payload) => {
         if (event.sender.isDestroyed()) return
         event.sender.send(IPC.refreshProgress, payload)
@@ -292,6 +301,8 @@ export function registerIpc(deps: IpcDeps): void {
   handle(IPC.resetAll, async (_e, value: unknown) => {
     const options = z.strictObject({ clearApiKey: z.boolean().optional() }).optional().parse(value)
     const userData = app.getPath('userData')
+    refreshRunner.cancel()
+    refreshRunner.clear()
     await rm(join(userData, 'beallitasok.json'), { force: true })
     await rm(join(userData, 'tervek'), { recursive: true, force: true })
     await rm(join(userData, SKILL_FILE), { force: true })

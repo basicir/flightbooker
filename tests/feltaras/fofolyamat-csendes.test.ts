@@ -114,7 +114,7 @@ describe('6.1: a frissítés részhibái (HJ-074 – HJ-076)', () => {
   })
 
   it('HJ-076: a ráérések hibája személyenként, névvel jelzett (a motor a hiányzót szabadnak veszi)', async () => {
-    const bundle = await refresh({ fail: (op) => op === 'UserAvailabilities' })
+    const bundle = await refresh({ fail: (op) => op === 'UserAvailabilities' || op === 'AvailabilityBatch' })
     const text = bundle?.errors.join('\n') ?? ''
     // Javítás után: vagy a frissítés hiúsul meg, vagy minden érintett név szerint szerepel (most csak az első hiba, név nélkül).
     if (bundle !== null) {

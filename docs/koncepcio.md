@@ -79,7 +79,7 @@ A [FlightLogger API](https://api.flightlogger.net/) GraphQL alapú, és [Bearer-
 
 **Korlátok, amelyekkel számolni kell**
 
-- A [kérések korlátja](https://help.flightlogger.net/knowledge/api-limitations) nincs számszerűsítve. Túllépéskor 429-es válasz és `Retry-After` jön, ezért ütemezett és `changedAfter` szerinti részleges frissítés kell. Élesben 97 kérésből 12 kapott 429-et, legfeljebb 34 másodperc várakozással.
+- A [kérések korlátja](https://help.flightlogger.net/knowledge/api-limitations) nincs számszerűsítve. Túllépéskor 429-es válasz és `Retry-After` jön, ezért ütemezett és `changedAfter` szerinti részleges frissítés kell. Élesben 97 kérésből 12 kapott 429-et, legfeljebb 34 másodperc várakozással. 2026 decemberében a FlightLogger a túl sok lekérdezést is jelezte; azóta az ADT-10 szerint csak az megy ki, ami tényleg kell (HJ-086).
 - A lekérdezések mélysége és összetettsége korlátozott, az eredmények [lapozva](https://help.flightlogger.net/knowledge/pagination-of-api-results) érkeznek. Élesben az összetettség felső határa 5000 pont, ezért a beágyazott kapcsolatokat kis lapmérettel kell kérni.
 - Az `all: true` csak jogosultság esetén adja vissza a nem a kulcs tulajdonosához kötött adatokat. Élesben az oktatói kulcs minden gépet és minden oktató foglalását látja, a gép-, oktató- és növendékmező mindenhol kitöltve (K02).
 - Az API foglalást is létrehoz és töröl (`createSingleStudentBooking`, `deleteBookings`), csak olvasható kulcsról nem ír a dokumentáció. A helyi alkalmazásnak minden `mutation` küldését tiltania kell.
@@ -183,6 +183,7 @@ A csapat 29 pontja és kilenc későbbi kérése 62 követelménnyé bomlott, az
 | ADT-07 | Az időjárás beolvasása az Open-Meteóból, a repülőtérre, útvonalas feladatnál az érintett repülőterekre is (SZB-19). | Csapat | MVP |
 | ADT-08 | Rögzítés előtt összeveti a tervet a FlightLogger friss állapotával: az importcsomag másolása előtt 15 percnél régebbi adatnál előbb frissít (a régi adattal is másolható, ha a frissítés nem lehetséges). | Új | MVP |
 | ADT-09 | Felismeri a kézzel rögzített foglalásokat, és késznek jelöli őket. | Új | Később |
+| ADT-10 | Takarékos lekérdezés a FlightLogger kéréskorlátja miatt, adatvesztés nélkül. A Frissítés gomb mindent frissen kér. Hétváltáskor és a háttérben a hét foglalásai, ráérései és időjárása friss; a 10 percen belül letöltött hét kérés nélkül jelenik meg; a ritkán változó listák (gépek, termek, személyek, osztályok, feladatlista) legfeljebb 4 órásak, a haladás, a saját repülések és a korábbi foglalások legfeljebb 10 percesek. Importcsomag után csak a foglalások változásai jönnek le, a törlésekkel együtt. Több növendék ráérése és haladásának változása egy kérésben jön. (HJ-086, 2026-12-13) | Csapat | MVP |
 
 ### 5.3 Erőforrások
 

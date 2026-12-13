@@ -114,7 +114,7 @@ export function studentsFrom(
   let studentFlights: Record<string, FlownActivity[]> | undefined
   if (progressOutcome) {
     const outcome = progressOutcome
-    const items = outcome.ok ? outcome.value.entry.items : lastDownloadInstead(ctx, outcome.error, lastTrainings)
+    const items = outcome.ok ? outcome.value.items : lastDownloadInstead(ctx, outcome.error, lastTrainings)
     // A gyorsítótárban a korábbi növendékek elkönyvelései is lehetnek: csak a hozzárendeltek kellenek.
     const assignedSet = new Set(assigned)
     const trainings = items.filter((t) => !t.student || assignedSet.has(t.student.id))

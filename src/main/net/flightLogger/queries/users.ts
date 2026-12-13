@@ -1,6 +1,6 @@
 import { defineQuery } from '../defineQuery'
 import type { Connection, User, UserAvailability, UserRole } from '../types'
-import { PAGE_INFO, type PageVariables } from './common'
+import { PAGE_INFO, slots, slotVariables, type PageVariables } from './common'
 
 /** ADT-02: felhasználók szerepkör szerint (a szerepkör csak szűrőként érhető el). */
 export const UsersByRoleQuery = defineQuery<
@@ -17,8 +17,6 @@ export const UsersByRoleQuery = defineQuery<
           callSign
           firstName
           lastName
-          currentLocation { kind airport { icaoCode } }
-          audit { updatedAt }
         }
       }
     }
@@ -43,6 +41,25 @@ export const UserLookupQuery = defineQuery<{ users: Connection<Pick<User, 'id' |
           lastName
         }
       }
+    }
+  `,
+)
+
+/** Ennyi személy ráérése jön egy kérésben, személyenként legfeljebb ennyi eseménnyel (a többi egyenként, lapozva). */
+export const AVAILABILITY_BATCH_SIZE = 10
+export const AVAILABILITY_BATCH_EVENTS = 50
+
+type BatchUser = { readonly id: string; readonly availabilities: Connection<UserAvailability> } | null
+
+/**
+ * ADT-02, SZB-03, HJ-086: több személy ráérése egy kérésben (személyenként egy kérés helyett). A lekérdezés szövege
+ * rögzített: tíz hely van benne, és a `has…` változó kapcsolja be, amelyik kell.
+ */
+export const AvailabilityBatchQuery = defineQuery<Readonly<Record<string, BatchUser>>, Record<string, unknown>>(
+  'AvailabilityBatch',
+  /* GraphQL */ `
+    query AvailabilityBatch($from: DateTime, $to: DateTime, ${slotVariables(AVAILABILITY_BATCH_SIZE)}) {
+      ${slots(AVAILABILITY_BATCH_SIZE, `id availabilities(from: $from, to: $to, first: ${AVAILABILITY_BATCH_EVENTS}) { ${PAGE_INFO} nodes { startsAt endsAt unavailable } }`)}
     }
   `,
 )

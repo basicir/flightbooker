@@ -5,6 +5,7 @@ import type { DataBundle } from '@core/model/dataBundle'
 import type { PlanResult } from '@core/model/planning'
 import { addDays, toIso } from '@core/time/zoned'
 import { useCallback, useEffect, useMemo, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
+import type { RefreshMode } from '../../../shared/api'
 import { api } from '../bridge'
 import { createImportRefresher, type ImportRefresher } from '../importRefresh'
 import { buildPlanInput, hasWatchable, prepareRequests } from '../planInput'
@@ -36,7 +37,7 @@ export interface BackgroundWatchInput {
   readonly loadingRef: RefObject<boolean>
   /** Az importcsomag utáni frissítés; itt jön létre, a betöltés jelez neki. */
   readonly importRefresherRef: RefObject<ImportRefresher | null>
-  readonly loadData: (ws: string, s: Settings) => Promise<void>
+  readonly loadData: (ws: string, s: Settings, mode?: RefreshMode) => Promise<void>
   readonly loadWeek: (ws: string, s: Settings, prefetched?: DataBundle) => Promise<void>
   /** A megjelenített terv (csak a mostani bemenet hetére). */
   readonly result: PlanResult | null
@@ -118,7 +119,7 @@ export function useBackgroundWatch({
           const locks = lockedCarriedIds(await api.loadWeekPlan(addDays(ws, 7)).catch(() => null), ws)
           // A nyitott hét letöltését nem szakítja meg (a főfolyamat egyszerre egy letöltést futtat).
           if (loadingRef.current) break
-          const fresh = await api.refreshData(ws, s)
+          const fresh = await api.refreshData(ws, s, { mode: 'auto' })
           if (weekStartRef.current === ws) continue
           const synced = normalizeChanges(syncDeferred(saved, previous))
           const wp: WeekPlan = { ...synced, requests: prepareRequests(fresh, s, synced) }
@@ -170,7 +171,8 @@ export function useBackgroundWatch({
     },
     refresh: () => {
       const s = settingsRef.current
-      if (s) void loadDataRef.current(weekStartRef.current, s)
+      // Csak a foglalások változásai kellenek: a többi részre nem megy kérés (HJ-086).
+      if (s) void loadDataRef.current(weekStartRef.current, s, 'bookings')
     },
   })
   useEffect(() => {

@@ -5,8 +5,8 @@ import type { FlightLoggerClient } from '../../net/flightLogger/client'
 import type { ForecastRequest, ForecastResponse } from '../../net/openMeteo'
 import type { SkillSource } from '../blendedWeather'
 import type { LectureCatalogCacheStore } from './catalog'
-import type { UserDirectoryCache } from './directory'
 import type { HistoryCacheStore } from './history'
+import { REUSE, weekSession, type RefreshSession, type ReusePolicy, type WeekSession } from './session'
 
 /** A frissítés bemenete és a szakaszok közös környezete (refaktor-terv 6.3). */
 
@@ -31,10 +31,13 @@ export interface RefreshDeps {
    */
   readonly catalogCache?: LectureCatalogCacheStore
   /**
-   * A felhasználók névjegyzéke a főfolyamat memóriájában (fájlba nem kerül, mert név van
-   * benne). Vele a következő frissítés csak az azóta változott felhasználókat kéri le.
+   * A letöltött részek a főfolyamat memóriájában (fájlba nem kerülnek, mert név van bennük): a
+   * névjegyzék, a listák és a hetek részei. Vele a következő frissítés csak az azóta változott
+   * felhasználókat kéri le, és a `reuse` szerint a friss részeket nem tölti le újra (HJ-086).
    */
-  readonly userCache?: UserDirectoryCache
+  readonly session?: RefreshSession
+  /** Milyen régi részek használhatók fel kérés nélkül; alapból semmi (kézi frissítés). */
+  readonly reuse?: ReusePolicy
   /**
    * A növendékek haladásának és az oktató saját repüléseinek gyorsítótára (törölhető, a
    * felhasználói adatmappában; név nincs benne, csak azonosítók). Vele a következő frissítés
@@ -59,6 +62,11 @@ export interface RefreshContext {
   readonly assigned: string[]
   /** Teljes frissítés (a `directory` módban csak a névjegyzék). */
   readonly full: boolean
+  readonly reuse: ReusePolicy
+  /** A letöltött részek memóriája (a hívó nélkül üres, és elvész). */
+  readonly session: RefreshSession
+  /** Ennek a hétnek a letöltött részei. */
+  readonly week: WeekSession
 }
 
 export function refreshContext(deps: RefreshDeps, settings: Settings, weekStart: string): RefreshContext {
@@ -72,5 +80,6 @@ export function refreshContext(deps: RefreshDeps, settings: Settings, weekStart:
   const report = (stage: string, done: number, total: number): void => deps.onProgress?.({ stage, done, total })
   const assigned = settings.students.map((s) => s.userId)
   const full = deps.scope !== 'directory'
-  return { deps, settings, weekStart, nowMs, tz, errors, weekStartMs, weekEndMs, report, assigned, full }
+  const session = deps.session ?? {}
+  return { deps, settings, weekStart, nowMs, tz, errors, weekStartMs, weekEndMs, report, assigned, full, reuse: deps.reuse ?? REUSE.manual, session, week: weekSession(session, weekStart) }
 }

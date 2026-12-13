@@ -140,12 +140,46 @@ const ownTraining = () => ({
   audit: null,
 })
 
+/** A több személyt egyben kérő lekérdezések (HJ-086) bekapcsolt helyei: `[u0, azonosító]`. */
+export function batchSlots(variables: Readonly<Record<string, unknown>>): Array<readonly [string, string]> {
+  return Object.keys(variables).flatMap((k) => (/^id\d+$/.test(k) && variables[`has${k.slice(2)}`] === true ? [[`u${k.slice(2)}`, String(variables[k])] as const] : []))
+}
+
+/** A közös lekérdezés válasza az egyenkénti lekérdezések válaszából, ahogy az éles szerver is ugyanazt adja. */
+export function respondBatch(operationName: string, variables: Record<string, unknown>, single: (op: string, v: Record<string, unknown>) => unknown): unknown {
+  const { from, to, changedAfter } = variables
+  if (operationName === 'AvailabilityBatch') {
+    return Object.fromEntries(batchSlots(variables).map(([slot, id]) => [slot, (single('UserAvailabilities', { id, from, to }) as { user: unknown }).user]))
+  }
+  if (operationName === 'ProgressChanges') {
+    const own = single('Trainings', { userIds: variables['userIds'], all: true, changedAfter }) as { trainings: { nodes: Array<{ id: string }> } }
+    return {
+      own: { nodes: own.trainings.nodes.slice(0, 1).map((t) => ({ id: t.id })) },
+      ...Object.fromEntries(
+        batchSlots(variables).map(([slot, id]) => {
+          const { user } = single('StudentProgramTrainings', { id, changedAfter }) as { user: { userPrograms: { pageInfo: unknown; nodes: Array<{ id: string; trainings: { nodes: Array<{ id: string }> } }> } } }
+          const nodes = user.userPrograms.nodes.map((p) => ({ id: p.id, trainings: { nodes: p.trainings.nodes.slice(0, 1).map((t) => ({ id: t.id })) } }))
+          return [slot, { id, userPrograms: { pageInfo: { hasNextPage: false }, nodes } }]
+        }),
+      ),
+    }
+  }
+  return undefined
+}
+
 export function respond(operationName: string, variables: Record<string, unknown>): unknown {
   switch (operationName) {
     case 'Viewer':
       return { user: { id: SYNTHETIC.viewerId, bookingTimeZone: 'Europe/Budapest', flightTimeZone: 'UTC', theoryTimeZone: null } }
     case 'IntrospectionQuery':
       return introspectionFromSchema(SCHEMA)
+    case 'Fleet':
+      return { aircraft: conn(aircraft().map(({ id, callSign, model, aircraftClass, disabled }) => ({ id, callSign, model, aircraftClass, disabled }))) }
+    case 'AvailabilityBatch':
+    case 'ProgressChanges':
+      return respondBatch(operationName, variables, respond)
+    case 'BookingIds':
+      return { bookings: conn((respond('Bookings', variables) as { bookings: { nodes: Array<{ id: string }> } }).bookings.nodes.map((b) => ({ id: b.id }))) }
     case 'Aircraft':
       return { aircraft: conn(aircraft()) }
     case 'AircraftAvailabilities':
@@ -155,7 +189,7 @@ export function respond(operationName: string, variables: Record<string, unknown
     case 'UsersByRole': {
       const roles = variables['roles'] as string[]
       const list = roles[0] === 'STUDENT' ? SYNTHETIC.students : roles[0] === 'FLIGHT_INSTRUCTOR' ? SYNTHETIC.instructors : []
-      return { users: conn(list.map((u) => ({ ...u, currentLocation: null, audit: null }))) }
+      return { users: conn(list.map((u) => ({ ...u }))) }
     }
     case 'UserAvailabilities':
       return {

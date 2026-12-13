@@ -27,6 +27,8 @@ export interface LectureCatalogCacheStore {
 export const CATALOG_FULL_REFRESH_DAYS = 30
 /** A változáslekérdezés átfedése, hogy az óraeltérés miatt se maradjon ki semmi. */
 export const CATALOG_OVERLAP_MS = 60 * 60 * 1000
+/** A legnagyobb lap, amely az összetettségi korlátba belefér (24 mező × 200 + 5 = 4805 pont). */
+export const CATALOG_PAGE_SIZE = 200
 
 /**
  * Feladatkatalógus az iskola elkönyvelt feladataiból (SZB-02). Friss gyorsítótárnál csak az
@@ -34,21 +36,24 @@ export const CATALOG_OVERLAP_MS = 60 * 60 * 1000
  * évet négy részben, párhuzamosan. A katalógusból így nem vész el feladat: a gyorsítótár
  * legfeljebb bővebb, és havonta teljesen megújul.
  */
-export async function loadCatalog(deps: { readonly client: FlightLoggerClient; readonly catalogCache?: LectureCatalogCacheStore }, nowMs: number): Promise<readonly LectureInfo[]> {
+
+export async function loadCatalog(deps: { readonly client: FlightLoggerClient; readonly catalogCache?: LectureCatalogCacheStore }, nowMs: number, listsMs = 0): Promise<readonly LectureInfo[]> {
   const { client } = deps
   const cached = deps.catalogCache ? await deps.catalogCache.load().catch(ignored('cache')) : undefined
   const cachedAt = cached ? Date.parse(cached.fetchedAt) : Number.NaN
   const fresh = cached !== undefined && Number.isFinite(cachedAt) && cachedAt <= nowMs && nowMs - cachedAt < CATALOG_FULL_REFRESH_DAYS * DAY_MS
+  // A nemrég frissített katalógushoz nem megy kérés (HJ-086): az új feladatot a növendékek haladása és a foglalások is hozzák.
+  if (fresh && nowMs - cachedAt < listsMs) return cached.lectures
   let lectures: LectureInfo[]
   if (fresh) {
-    const changed = await client.fetchAll(TrainingLecturesQuery, { changedAfter: toIso(cachedAt - CATALOG_OVERLAP_MS), all: true }, (d) => d.trainings)
+    const changed = await client.fetchAll(TrainingLecturesQuery, { changedAfter: toIso(cachedAt - CATALOG_OVERLAP_MS), all: true }, (d) => d.trainings, { pageSize: CATALOG_PAGE_SIZE })
     lectures = Object.values(mergeCatalog(lecturesFromTrainings(changed), cached.lectures))
   } else {
     // Ha egy rész túl nagy (eléri a lapszám-korlátot), kettébontjuk: az iskola forgalmának
     // növekedése sem állítja meg a letöltést. Legfeljebb 5 szint (egy rész legalább kb. 6 nap).
     const fetchRange = async (from: number, to: number, depth: number): Promise<Array<Pick<Training, 'id' | 'lecture' | 'userProgram'>>> => {
       try {
-        return await client.fetchAll(TrainingLecturesQuery, { from: toIso(from), to: toIso(to), all: true }, (d) => d.trainings)
+        return await client.fetchAll(TrainingLecturesQuery, { from: toIso(from), to: toIso(to), all: true }, (d) => d.trainings, { pageSize: CATALOG_PAGE_SIZE })
       } catch (error) {
         if (!(error instanceof FlightLoggerPageLimitError) || depth >= 5) throw error
         const halves = splitRange(from, to, 2)

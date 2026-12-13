@@ -1,7 +1,13 @@
-import type { FlightLoggerClient } from '../../net/flightLogger/client'
-import { StudentProgramTrainingsQuery, TrainingsQuery } from '../../net/flightLogger/queries'
+import { toIso } from '../../../core/time/zoned'
+import { FlightLoggerGraphQLError, type FlightLoggerClient } from '../../net/flightLogger/client'
+import { ProgressChangesQuery, StudentProgramTrainingsQuery, TrainingsQuery } from '../../net/flightLogger/queries'
+import { slotValues } from '../../net/flightLogger/queries/common'
+import { hasProgressChange, PROGRESS_BATCH_SIZE } from '../../net/flightLogger/queries/programs'
 import type { Connection, ProgressTraining, StudentProgram } from '../../net/flightLogger/types'
-import { uniqueById } from './parts'
+import { CATALOG_OVERLAP_MS } from './catalog'
+import { isFresh, type HistoryCache } from './history'
+import { chunks, uniqueById } from './parts'
+import { isRecent } from './session'
 
 /**
  * A növendékek elkönyvelt feladatainak letöltése (ADT-04, HJ-084). A `trainings` lekérdezés az oktatói kulccsal csak a
@@ -36,12 +42,57 @@ export async function fetchProgramTrainings(client: FlightLoggerClient, studentI
   throw new Error('a növendék programjainak lapozása nem ért véget.')
 }
 
+/**
+ * Kinek változott a haladása (HJ-086): egy kérés tíz növendékre, növendékenként egy helyett. Ha a szerver ezt a
+ * lekérdezést nem fogadja el, mindenkit változottnak veszünk.
+ */
+async function changedProgress(client: FlightLoggerClient, studentIds: readonly string[], changedAfter: string): Promise<{ readonly own: boolean; readonly students: readonly string[] }> {
+  const results = await Promise.all(
+    chunks(studentIds, PROGRESS_BATCH_SIZE).map(async (ids) => {
+      try {
+        const data = await client.query(ProgressChangesQuery, { userIds: ids, changedAfter, ...slotValues(PROGRESS_BATCH_SIZE, ids) })
+        return { own: (data.own.nodes ?? []).length > 0, students: ids.filter((_, i) => hasProgressChange(data[`u${i}`])) }
+      } catch (error) {
+        if (!(error instanceof FlightLoggerGraphQLError)) throw error
+        return { own: true, students: ids }
+      }
+    }),
+  )
+  return { own: results.some((r) => r.own), students: results.flatMap((r) => r.students) }
+}
+
 /** A megadott növendékek összes elkönyvelt feladata; `changedAfter` esetén csak az azóta módosultak. */
 export async function fetchProgress(client: FlightLoggerClient, studentIds: readonly string[], changedAfter?: string): Promise<ProgressTraining[]> {
+  if (studentIds.length === 0) return []
+  const changed = changedAfter ? await changedProgress(client, studentIds, changedAfter) : { own: true, students: studentIds }
   const [own, ...byStudent] = await Promise.all([
     // A saját feladatok a régi úton is: ami nem tartozik látható programhoz, az se vesszen el.
-    client.fetchAll(TrainingsQuery, { userIds: [...studentIds], all: true, ...(changedAfter ? { changedAfter } : {}) }, (d): Connection<ProgressTraining> => d.trainings),
-    ...studentIds.map((id) => fetchProgramTrainings(client, id, changedAfter)),
+    changed.own ? client.fetchAll(TrainingsQuery, { userIds: [...studentIds], all: true, ...(changedAfter ? { changedAfter } : {}) }, (d): Connection<ProgressTraining> => d.trainings) : [],
+    ...changed.students.map((id) => fetchProgramTrainings(client, id, changedAfter)),
   ])
   return uniqueById([own, ...byStudent])
+}
+
+type ProgressEntry = NonNullable<HistoryCache['trainings']>
+
+/**
+ * A hozzárendelt növendékek haladása a gyorsítótárral: akié megvan, annál csak a változás, akié nincs (új növendék),
+ * annál minden; `sharedMs`-nél frissebb gyorsítótárnál kérés nélkül. A gyorsítótárban csak a hozzárendeltek maradnak:
+ * a többiek változásai nem jönnek le, így később elavultak lennének (HJ-086).
+ */
+export async function loadProgress(client: FlightLoggerClient, cached: HistoryCache['trainings'], assigned: readonly string[], nowMs: number, sharedMs: number): Promise<ProgressEntry> {
+  const now = toIso(nowMs)
+  const usable = cached?.allInstructors && isFresh(cached, nowMs) ? cached : undefined
+  const known = usable ? assigned.filter((id) => usable.userIds.includes(id)) : []
+  if (!usable || known.length === 0) return { fullAt: now, fetchedAt: now, items: await fetchProgress(client, assigned), userIds: [...assigned], allInstructors: true }
+  const missing = assigned.filter((id) => !known.includes(id))
+  const fetchedAt = Date.parse(usable.fetchedAt)
+  const recent = isRecent(fetchedAt, nowMs, sharedMs)
+  const [changed, added] = await Promise.all([
+    recent ? [] : fetchProgress(client, known, toIso(Math.min(fetchedAt, nowMs) - CATALOG_OVERLAP_MS)),
+    fetchProgress(client, missing),
+  ])
+  const ids = new Set(known)
+  const kept = usable.items.filter((t) => t.student && ids.has(t.student.id))
+  return { fullAt: usable.fullAt, fetchedAt: recent ? usable.fetchedAt : now, items: uniqueById([changed, added, kept]), userIds: [...assigned], allInstructors: true }
 }

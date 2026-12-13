@@ -5,11 +5,11 @@ import type { DataBundle } from '../../../src/core/model/dataBundle'
 import { syllabusId, type Syllabus } from '../../../src/core/progress/syllabus'
 import type { SkillSource } from '../../../src/main/data/blendedWeather'
 import type { SkillState } from '../../../src/main/data/modelSkill'
-import { refreshLive, type HistoryCache, type LectureCatalogCache, type RefreshDeps, type UserDirectoryCache } from '../../../src/main/data/refresh'
+import { refreshLive, type HistoryCache, type LectureCatalogCache, type RefreshDeps, type RefreshSession } from '../../../src/main/data/refresh'
 import { createAllowedFetch } from '../../../src/main/net/allowedFetch'
 import { FlightLoggerClient } from '../../../src/main/net/flightLogger/client'
 import type { ForecastRequest, ForecastResponse } from '../../../src/main/net/openMeteo'
-import { respond, SYNTHETIC, syntheticForecast, syntheticNow } from '../../fixtures/syntheticFlightLogger'
+import { batchSlots, respond, respondBatch, SYNTHETIC, syntheticForecast, syntheticNow } from '../../fixtures/syntheticFlightLogger'
 import { digest } from '../../golden/canonical'
 
 /**
@@ -84,7 +84,7 @@ function memoryStore<T>(fail: { readonly load?: boolean; readonly save?: boolean
 interface Caches {
   readonly catalog: MemoryStore<LectureCatalogCache>
   readonly history: MemoryStore<HistoryCache>
-  readonly users: UserDirectoryCache
+  readonly users: RefreshSession
 }
 
 const caches = (fail: { readonly load?: boolean; readonly save?: boolean } = {}): Caches => ({ catalog: memoryStore(fail), history: memoryStore(fail), users: {} })
@@ -100,6 +100,8 @@ const LISTS: Readonly<Record<string, string>> = { Bookings: 'bookings', Flights:
  * azóta módosult elem, `audit.updatedAt` szerint; audit nélkül nem módosult).
  */
 function serve(op: string, v: Vars, transform?: Run['transform']): Record<string, unknown> {
+  const batch = respondBatch(op, v, (single, vars) => serve(single, vars, transform))
+  if (batch) return batch as Record<string, unknown>
   const raw = respond(op, v) as Record<string, unknown>
   const data = transform ? transform(op, v, raw) : raw
   if (op === 'StudentProgramTrainings') {
@@ -194,7 +196,12 @@ async function run(r: Run, c?: Caches): Promise<string[]> {
     const body = JSON.parse(init.body as string) as { operationName: string; variables?: Vars }
     const variables = body.variables ?? {}
     requests.push(`${body.operationName} ${sortedJson(variables)}`)
-    const failure = r.fail?.(body.operationName, variables)
+    // A közös kérés (HJ-086) ugyanattól a személytől bukik el, mint az egyenkénti: a szerver az egész választ elutasítja.
+    const single = { AvailabilityBatch: 'UserAvailabilities', ProgressChanges: 'StudentProgramTrainings' }[body.operationName]
+    const failure =
+      r.fail?.(body.operationName, variables) ||
+      (single && batchSlots(variables).map(([, id]) => r.fail?.(single, { ...variables, id })).find(Boolean)) ||
+      (body.operationName === 'ProgressChanges' && r.fail?.('Trainings', variables))
     if (failure) return new Response(JSON.stringify({ errors: [{ message: failure === true ? 'szintetikus hiba' : failure }] }))
     let data = serve(body.operationName, variables, r.transform)
     if (body.operationName === 'Viewer' && r.viewer) data = { user: r.viewer((data as { user: Record<string, unknown> }).user) }
@@ -209,7 +216,7 @@ async function run(r: Run, c?: Caches): Promise<string[]> {
     onProgress: (p) => progress.push({ ...p }),
     ...(r.skill ? { skill: r.skill } : {}),
     ...(r.syllabi ? { syllabi: r.syllabi } : {}),
-    ...(c ? { catalogCache: c.catalog, historyCache: c.history, userCache: c.users } : {}),
+    ...(c ? { catalogCache: c.catalog, historyCache: c.history, session: c.users } : {}),
   }
   const lines: string[] = []
   try {
@@ -271,6 +278,7 @@ const changedSince = (stamp: string): NonNullable<Run['transform']> => (op, _v, 
       const lecture = { ...(n['lecture'] as Node), name: 'Első óra (javítva)', briefingMinutes: 40 }
       return { ...n, name: 'Első óra (javítva)', briefingSeconds: 2400, lecture, audit: audit(n) }
     }
+    if (op === 'Flights' && n['id'] === 'f1') return { ...n, onBlock: later(-119.5 * HOUR), audit: audit(n) }
     if (op === 'UsersByRole' && n['id'] === 'u-novendek-2') return { ...n, lastName: 'Módosított', audit: audit(n) }
     return n
   }
@@ -416,7 +424,18 @@ const SCENARIOS: ReadonlyArray<readonly [string, () => Promise<string>]> = [
   ['hibás rész a második frissítésnél: haladás és repülések (a korábbi gyorsítótár marad)', () => scenario([{}, { now: later(MINUTE), fail: (op) => op === 'Trainings' || op === 'Flights' }], caches())],
   ['végzetes: a bejelentkezett felhasználó lekérdezése', () => scenario([{ fail: (op) => op === 'Viewer' }])],
   ['végzetes: a kulcshoz nem tartozik felhasználó', () => scenario([{ viewer: () => null }])],
-  ['végzetes: gépek', () => scenario([{ fail: (op) => op === 'Aircraft' }], caches())],
+  [
+    'hibás haladás, a pótló gyorsítótárban egy már nem hozzárendelt növendékkel (HJ-075)',
+    () =>
+      scenario(
+        [
+          { settings: TWO_STUDENTS, transform: secondStudentTraining },
+          { now: later(10 * MINUTE), fail: (op) => op === 'Trainings' || op === 'StudentProgramTrainings' },
+        ],
+        caches(),
+      ),
+  ],
+  ['végzetes: gépek', () => scenario([{ fail: (op) => op === 'Fleet' }], caches())],
   ['végzetes: a heti foglalások', () => scenario([{ fail: (op, v) => op === 'Bookings' && !isPastBookings(op, v) }], caches())],
   ['végzetes: a korábbi foglalások', () => scenario([{ fail: isPastBookings }], caches())],
   ['időjárás: egy modell hibás', () => scenario([{ settings: placeAt(11), forecast: failingModel('icon_d2') }])],

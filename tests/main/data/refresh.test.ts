@@ -48,7 +48,8 @@ describe('élő adatfrissítés szintetikus szerverrel (ADT-01–07)', () => {
   it('a ráérések hibája személyenként, névvel; a pillanatkép jelöli a le nem jötteket (HJ-076)', async () => {
     const fetch = createAllowedFetch(async (_url, init) => {
       const body = JSON.parse(init.body as string) as { operationName: string; variables: Record<string, unknown> }
-      if (body.operationName === 'UserAvailabilities' && body.variables['id'] === 'u-novendek-1') return new Response(JSON.stringify({ errors: [{ message: 'szintetikus hiba' }] }))
+      // A közös kérést (HJ-086) a szerver egyetlen hibás személy miatt is elutasítja; utána egyenként derül ki, kié hibás.
+      if (body.operationName === 'AvailabilityBatch' || (body.operationName === 'UserAvailabilities' && body.variables['id'] === 'u-novendek-1')) return new Response(JSON.stringify({ errors: [{ message: 'szintetikus hiba' }] }))
       return new Response(JSON.stringify({ data: respond(body.operationName, body.variables ?? {}) }))
     })
     const client = new FlightLoggerClient({ apiKey: SYNTHETIC.apiKey, fetch })
@@ -63,7 +64,7 @@ describe('élő adatfrissítés szintetikus szerverrel (ADT-01–07)', () => {
 
   it('a gépek és a foglalások hibája az egész frissítést meghiúsítja: a hiányos adat nem üres FlightLogger (HJ-003)', async () => {
     for (const [failing, label] of [
-      ['Aircraft', 'Gépek'],
+      ['Fleet', 'Gépek'],
       ['Bookings', 'Foglalások'],
       // Előzmény-gyorsítótár nélkül a haladás és a saját repülések hibája is (HJ-074, HJ-075).
       ['Trainings', 'Haladás'],
@@ -87,7 +88,7 @@ describe('élő adatfrissítés szintetikus szerverrel (ADT-01–07)', () => {
     expect(bundle.snapshot.fleet).toHaveLength(3)
     expect(bundle.directory.people['u-novendek-1']?.name).toBe('Kitalált Kornélia')
     expect(bundle.snapshot.bookings).toEqual([])
-    expect([...new Set(asked)].sort()).toEqual(['Aircraft', 'Classes', 'Classrooms', 'UsersByRole', 'Viewer'])
+    expect([...new Set(asked)].sort()).toEqual(['Classes', 'Classrooms', 'Fleet', 'UsersByRole', 'Viewer'])
     // A részek párhuzamosan futnak: az előrehaladás a futókat és a készek számát mutatja.
     expect(steps[0]?.stage).toBe('Kapcsolódás a FlightLoggerhez')
     for (const part of ['Gépek', 'Termek', 'Növendékek', 'Oktatók', 'Osztályok']) expect(steps.some((t) => t.stage.includes(part))).toBe(true)
@@ -345,14 +346,16 @@ describe('élő adatfrissítés szintetikus szerverrel (ADT-01–07)', () => {
         })
       })
 
-      it('új növendéknél a haladást teljesen újratölti', async () => {
+      it('új növendéknél az ő haladása teljesen, a többieké csak változás szerint jön le', async () => {
         const historyCache = historyStore()
         const now = syntheticNow()
         await refreshLive({ client: recordingServer().client, fetchForecast: forecast, now, historyCache }, settings, '2026-11-16')
         const more = { ...settings, students: [...settings.students, { userId: 'u-uj', allowedResources: [] }] }
         const next = recordingServer()
         await refreshLive({ client: next.client, fetchForecast: forecast, now, historyCache }, more, '2026-11-16')
-        expect(changedAfterOf(next.calls, 'Trainings')).toEqual([undefined])
+        const full = next.calls.filter((c) => c.op === 'Trainings' && c.variables['changedAfter'] === undefined)
+        expect(full.map((c) => c.variables['userIds'])).toEqual([['u-uj']])
+        expect(next.calls.filter((c) => c.op === 'StudentProgramTrainings' && c.variables['changedAfter'] === undefined).map((c) => c.variables['id'])).toEqual(['u-uj'])
         expect(historyCache.value?.trainings?.userIds).toEqual(['u-novendek-1', 'u-uj'])
       })
 
@@ -371,10 +374,10 @@ describe('élő adatfrissítés szintetikus szerverrel (ADT-01–07)', () => {
       const userCache = {}
       const first = recordingServer()
       const now = syntheticNow()
-      await refreshLive({ client: first.client, fetchForecast: forecast, now, userCache }, settings, '2026-11-16')
+      await refreshLive({ client: first.client, fetchForecast: forecast, now, session: userCache }, settings, '2026-11-16')
       expect(first.calls.filter((c) => c.op === 'UsersByRole').every((c) => c.variables['changedAfter'] === undefined)).toBe(true)
       const second = recordingServer()
-      const bundle = await refreshLive({ client: second.client, fetchForecast: forecast, now: new Date(now.getTime() + 60_000), userCache }, settings, '2026-11-16')
+      const bundle = await refreshLive({ client: second.client, fetchForecast: forecast, now: new Date(now.getTime() + 60_000), session: userCache }, settings, '2026-11-16')
       const userCalls = second.calls.filter((c) => c.op === 'UsersByRole')
       expect(userCalls).toHaveLength(2)
       expect(userCalls.every((c) => typeof c.variables['changedAfter'] === 'string')).toBe(true)

@@ -71,7 +71,7 @@ export function RecordingList() {
     const ageMs = ageSinceNow(bundle.fetchedAt)
     if (ageMs > IMPORT_FRESH_MS) {
       setImportNotice({ kind: 'refreshing', text: `Az adat ${ageText(ageMs)} frissült: előbb frissítek, hogy csak az kerüljön a csomagba, ami a FlightLoggerben még nincs meg. Utána nyomd meg újra.` })
-      void app.refresh()
+      void app.refresh('auto')
       return
     }
     void copyForImport()

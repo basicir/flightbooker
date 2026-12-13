@@ -5,7 +5,7 @@ import type { WeekWatch } from '@core/engine/weekWatch'
 import type { DataBundle } from '@core/model/dataBundle'
 import type { BookingRequest, Decision, DecisionIssue, PlanResult } from '@core/model/planning'
 import type { AirportWeather } from '@core/model/route'
-import type { RefreshProgress } from '../../../shared/api'
+import type { RefreshMode, RefreshProgress } from '../../../shared/api'
 import type { OpeningsList, TrialView } from '../openingsSession'
 
 /** Az alkalmazás állapotának típusai (refaktor-terv 5.1): a kontextus értéke és a részei. */
@@ -99,7 +99,8 @@ export interface AppContextValue {
   readonly settingsTab: string | null
   readonly saveSettings: (settings: Settings) => Promise<void>
   readonly finishSetup: (settings: Settings) => Promise<void>
-  readonly refresh: () => Promise<void>
+  /** Adatfrissítés a nyitott hétre; `manual` (alap): minden rész friss, `auto`: a nemrég letöltött listák maradnak (HJ-086). */
+  readonly refresh: (mode?: RefreshMode) => Promise<void>
   readonly setWeek: (weekStart: string) => Promise<void>
   readonly updatePlan: (change: (plan: WeekPlan) => WeekPlan) => void
   readonly resetApp: (options?: { clearApiKey?: boolean }) => Promise<void>

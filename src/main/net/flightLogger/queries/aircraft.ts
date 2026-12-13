@@ -1,9 +1,25 @@
 import { defineQuery } from '../defineQuery'
-import type { Aircraft, AircraftAvailabilities, Connection } from '../types'
+import type { Aircraft, AircraftAvailabilities, Connection, FleetAircraft } from '../types'
 import { PAGE_INFO, type PageVariables } from './common'
 
 /**
- * ADT-01: aktív gépek és szimulátorok, karbantartási adatokkal.
+ * ADT-01: a tervezéshez szükséges gépadatok. A karbantartási mezőket a program nem használja (a keret a karbantartási
+ * táblázatból jön), ezért nem kéri: így egy lapra elfér az egész flotta (HJ-086).
+ */
+export const FleetQuery = defineQuery<{ aircraft: Connection<FleetAircraft> }, PageVariables>(
+  'Fleet',
+  /* GraphQL */ `
+    query Fleet($first: Int, $after: String) {
+      aircraft(first: $first, after: $after) {
+        ${PAGE_INFO}
+        nodes { id callSign model aircraftClass disabled }
+      }
+    }
+  `,
+)
+
+/**
+ * A felderítéshez (`npm run felderites`): aktív gépek és szimulátorok, karbantartási adatokkal.
  * A `worstMaintenanceWarning.logMeasurementType` és `.typeOfTimerMeasurement` mezőt
  * szándékosan nem kérjük: élesben szerverhibát adnak (felderítés, 2026-11-10).
  * A mértékegység a `primaryLog.measurementType`-ból olvasható.

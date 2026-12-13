@@ -106,6 +106,8 @@ export function busySchool(nowMs: number): BusySchool {
           ),
         }
       }
+      case 'BookingIds':
+        return { bookings: page((answer('Bookings', { ...v, first: 1e6, after: null }) as { bookings: { nodes: Array<{ id: string }> } }).bookings.nodes.map((b) => ({ id: b.id })), v) }
       case 'UserAvailabilities':
         return { user: { id: v['id'], availabilities: availability } }
       case 'AvailabilityBatch':

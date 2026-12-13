@@ -117,6 +117,9 @@ export interface Aircraft {
   readonly audit: Audit | null
 }
 
+/** A gépek tervezéshez szükséges adatai (`FleetQuery`). */
+export type FleetAircraft = Pick<Aircraft, 'id' | 'callSign' | 'model' | 'aircraftClass' | 'disabled'>
+
 export interface AircraftAvailabilities {
   readonly id: string
   readonly availabilities: Connection<{ readonly startsAt: string; readonly endsAt: string }>
@@ -165,8 +168,6 @@ export interface User {
   readonly callSign: string
   readonly firstName: string | null
   readonly lastName: string | null
-  readonly currentLocation: CurrentLocation | null
-  readonly audit: Audit | null
 }
 
 export interface UserAvailability {

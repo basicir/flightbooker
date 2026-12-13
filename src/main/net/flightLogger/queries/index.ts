@@ -1,9 +1,9 @@
-import { AircraftAvailabilitiesQuery, AircraftQuery } from './aircraft'
-import { BookingsQuery } from './bookings'
+import { AircraftAvailabilitiesQuery, AircraftQuery, FleetQuery } from './aircraft'
+import { BookingIdsQuery, BookingsQuery } from './bookings'
 import { ClassesQuery, ClassroomsQuery } from './classrooms'
 import { FlightsQuery, LogbookEntriesQuery, LogbookSummationQuery } from './flights'
 import { IntrospectionQuery } from './introspection'
-import { ProgramsQuery, StudentProgramTrainingsQuery, TrainingLecturesQuery, TrainingsQuery, UserProgramsQuery } from './programs'
+import { ProgramsQuery, ProgressChangesQuery, StudentProgramTrainingsQuery, TrainingLecturesQuery, TrainingsQuery, UserProgramsQuery } from './programs'
 import {
   ProbeAircraftFlightsQuery,
   ProbeBookingRegistrationsQuery,
@@ -14,15 +14,18 @@ import {
   ProbeUserProgramTrainingsQuery,
 } from './progressProbe'
 import { SubjectCategoriesQuery, TheoryProgramsQuery } from './theory'
-import { UserAvailabilitiesQuery, UserLookupQuery, UsersByRoleQuery } from './users'
+import { AvailabilityBatchQuery, UserAvailabilitiesQuery, UserLookupQuery, UsersByRoleQuery } from './users'
 import { ViewerQuery } from './viewer'
 
 export {
   AircraftAvailabilitiesQuery,
   AircraftQuery,
+  AvailabilityBatchQuery,
+  BookingIdsQuery,
   BookingsQuery,
   ClassesQuery,
   ClassroomsQuery,
+  FleetQuery,
   FlightsQuery,
   IntrospectionQuery,
   LogbookEntriesQuery,
@@ -35,6 +38,7 @@ export {
   ProbeUserProgramsQuery,
   ProbeUserProgramTrainingsQuery,
   ProgramsQuery,
+  ProgressChangesQuery,
   StudentProgramTrainingsQuery,
   SubjectCategoriesQuery,
   TheoryProgramsQuery,
@@ -50,6 +54,10 @@ export {
 /** Minden rögzített lekérdezés; a tesztek és a felderítés sémavalidációja ezen fut végig. */
 export const ALL_QUERIES = [
   ViewerQuery,
+  FleetQuery,
+  AvailabilityBatchQuery,
+  BookingIdsQuery,
+  ProgressChangesQuery,
   AircraftQuery,
   AircraftAvailabilitiesQuery,
   BookingsQuery,

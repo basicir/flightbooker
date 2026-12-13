@@ -5,7 +5,7 @@ import { createWeekPlan, defaultWeekStart, lockedCarriedIds, normalizeChanges, s
 import type { DataBundle } from '@core/model/dataBundle'
 import { addDays } from '@core/time/zoned'
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react'
-import type { RefreshProgress } from '../../../shared/api'
+import type { RefreshMode, RefreshProgress } from '../../../shared/api'
 import { api } from '../bridge'
 import type { ImportRefresher } from '../importRefresh'
 import type { PendingSaves } from '../pendingSaves'
@@ -41,11 +41,11 @@ export interface DataLoader {
   readonly loadingRef: RefObject<boolean>
   /** Importcsomag utáni frissítés (FLI-08, HJ-033): a háttérfigyelés hozza létre, minden letöltés végén jelzünk neki. */
   readonly importRefresherRef: RefObject<ImportRefresher | null>
-  readonly loadData: (ws: string, s: Settings) => Promise<void>
+  readonly loadData: (ws: string, s: Settings, mode?: RefreshMode) => Promise<void>
   readonly loadWeek: (ws: string, s: Settings, prefetched?: DataBundle) => Promise<void>
   readonly saveSettings: (s: Settings) => Promise<void>
   readonly finishSetup: (s: Settings) => Promise<void>
-  readonly refresh: () => Promise<void>
+  readonly refresh: (mode?: RefreshMode) => Promise<void>
   readonly setWeek: (ws: string) => Promise<void>
   readonly resetApp: (options?: { clearApiKey?: boolean }) => Promise<void>
   /** A gépek és termek listájának változása a legutóbb látotthoz képest (ADT-06). */
@@ -94,10 +94,11 @@ export function useDataLoader({
 
   /**
    * Friss adat letöltése. Ha a hétre már van megjelenített adat (például a gyorsítótárból),
-   * a letöltés a háttérben fut, és a felület közben használható; egyébként blokkol.
+   * a letöltés a háttérben fut, és a felület közben használható; egyébként blokkol. A `mode` szerint a
+   * nemrég letöltött részekre nem megy új FlightLogger-kérés (HJ-086).
    */
   const loadData = useCallback(
-    async (ws: string, s: Settings) => {
+    async (ws: string, s: Settings, mode: RefreshMode = 'auto') => {
       const token = ++refreshToken.current
       loadingRef.current = true
       setDataLoading(true)
@@ -108,7 +109,7 @@ export function useDataLoader({
         if (token === refreshToken.current) setDataProgress(p)
       })
       try {
-        const fresh = await api.refreshData(ws, s)
+        const fresh = await api.refreshData(ws, s, { mode })
         if (token === refreshToken.current) showBundle(fresh)
         // Az első élő letöltés után a gépek és termek listája lesz a viszonyítási alap (ADT-06).
         const latest = settingsRef.current ?? s
@@ -223,8 +224,8 @@ export function useDataLoader({
     [loadWeek, setPhase, setSettings],
   )
 
-  const refresh = useCallback(async () => {
-    if (settings) await loadData(weekStart, settings)
+  const refresh = useCallback(async (mode: RefreshMode = 'manual') => {
+    if (settings) await loadData(weekStart, settings, mode)
   }, [loadData, settings, weekStart])
 
   const setWeek = useCallback(

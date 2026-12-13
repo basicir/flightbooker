@@ -1328,6 +1328,26 @@ kéréseket (lassabb frissítés, közelebb a kéréskorlát).
 a letöltéskor még jövőbeli napok (a hét előtti szakasz) továbbra is teljesen jönnek le: a véglegesen törölt, nem lemondott
 foglalást a változáslekérdezés nem jelzi. Teszt: `tests/main/data/pastBookings.test.ts` (iskolaméretű szintetikus szerver).
 
+### HJ-086 · S2 · adatfrissítés (fölösleges FlightLogger-kérések) · javítva
+**Mi a hiba:** minden frissítés mindent újra lekért, bármi indította: hétváltás, óránkénti és háttérfrissítés, importcsomag
+utáni visszatérés. Iskolaméretű szintetikus szerveren (454 növendék, napi 60 foglalás, 9 hozzárendelt növendék) egy
+frissítés 52–59 kérés volt. A program emiatt rendszeresen elérte a kéréskorlátot, és a FlightLogger is jelezte a túl sok
+lekérdezést.
+**Mikor jön elő:** minden frissítésnél; a legtöbb kérés import közben, mert ott minden visszatérés teljes frissítést indít.
+**Bizonyíték:** `tests/main/data/requestSaving.test.ts` (kérésszám, és hogy az adat azonos a teljes letöltésével).
+**Érintett követelmény:** ADT-10 (új), FLI-08, ADT-06
+**Döntés / állapot:** javítva (2026-12-13, a felhasználó kérésére: ami hátrány nélkül elhagyható, az rögtön). Kérésszámok
+előtte → utána: első indítás 59 → 41, a háttérben figyelt hét utána 52 → 8, óránkénti kör (két hét) 104 → 15, importból
+visszatérve 52 → 2, visszaváltás 10 percen belül 52 → 0, Frissítés gomb 52 → 18.
+- A ráérések és a haladás változása tíz személyre egy kérésben (`AvailabilityBatch`, `ProgressChanges`); a feladatok csak
+  annál töltődnek le, akinél változott. Ha a szerver a közös kérést elutasítja, egyenként, mint eddig.
+- Három frissítési mód (`RefreshMode`): `manual`, `auto`, `bookings`; a megőrzött részek szabálya a `refresh/session.ts`.
+- Csak a használt mezők (`Fleet` az `Aircraft` helyett) és nagyobb lapok, az 5000 pontos korlát alatt
+  (`tests/fixtures/queryComplexity.ts`); ha a szerver a nagyobb lapot nem fogadja el, 100-zal próbálkozik.
+- Melléktermék: a már nem hozzárendelt növendék haladása nem marad a gyorsítótárban (a változásai nem jöttek volna le), és a
+  névjegyzék 12 óránkénti teljes letöltése rendszeres frissítés mellett is megtörténik.
+**Nem bizonyított:** élesben a 100-nál nagyobb lap és a közös kérés; ha nem működnek, a tartalék út lép be.
+
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
 A `bash .claude/skills/fb-szalak/kovetes.sh --csak-hianyos` szerint ezekre az MVP-követelményekre a kód (`src/`,
