@@ -490,6 +490,7 @@ export const HELP: readonly HelpChapter[] = [
           list(
             '**Nyitott dilemmák.** A legnagyobb hatásúak vannak elöl, az összefüggők egymás után. A címke a fajtát mutatja.',
             '**Lehetőségek.** Mindegyiknél zöld és piros címkék mutatják, miben jobb vagy rosszabb. Az ajánlott lehetőség kerete kék („ajánlott · Enter”). Kattintással vagy az [[1]]–[[9]] billentyűvel választasz.',
+            '**Miért nem jók az üresnek látszó időpontok?** A „Csak figyelmeztetéssel” és a „Nincs hely” dilemmánál a térkép fölött: a tervezeten csak a te foglalásaid látszanak, itt pedig az is, mikor foglalt a gép, mikor nem ér rá a növendék, vagy hol lépnél túl egy limitet. A program a dilemma előtt már megpróbálta a saját maga által elhelyezett foglalásokat átrendezni.',
             '**Időpont választása a térképen.** Ha egyik felkínált lehetőség sem tetszik: a „Legjobb helyek” gombjai és a heti térkép celláira kattintva saját időpontot választhatsz, gépenként szűrve.',
             '**Döntések.** A meghozott döntések listája; bármelyik visszavonással újranyitható.',
             '**Versenyek eldöntése az ajánlás szerint.** A versenyeknél elfogadja az ajánlott lehetőséget, és kiírja, hány dilemmát döntött el. A figyelmeztetéses, a „nincs hely”, a fix ütközés, a csapat- és a kevés résztvevős dilemma a tiéd marad.',

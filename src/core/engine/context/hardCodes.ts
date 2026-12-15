@@ -1,4 +1,5 @@
 import type { HardCode, PlanWarning } from '../../model/planning'
+import type { ObstacleCode } from './types'
 
 export const HARD_CODE_LABELS: Readonly<Record<HardCode, string>> = {
   past: 'már elmúlt időpont',
@@ -16,6 +17,14 @@ export const HARD_CODE_LABELS: Readonly<Record<HardCode, string>> = {
   reserve: 'a gép kirepülhető kerete nem elég, vagy a várható karbantartására esne',
   timeWindow: 'a kezdése a megadott időablakokon kívül esik',
   order: 'megbontaná a növendék feladatainak sorrendjét',
+}
+
+/** A kizáró feltételek és a jóváhagyást kérő figyelmeztetések neve egy listában (a dilemma magyarázata, HJ-088). */
+export const OBSTACLE_LABELS: Readonly<Record<ObstacleCode, string>> = {
+  ...HARD_CODE_LABELS,
+  instructorUnavailable: 'az oktató nem elérhető',
+  studentUnavailable: 'a növendék nem ér rá',
+  limit: 'limitet lépne túl',
 }
 
 /**

@@ -16,8 +16,8 @@ import { CandidateCache } from './context/candidates'
 import { SlotSearch } from './context/slotSearch'
 
 export { hoursText, shortDate } from './context/format'
-export { HARD_CODE_LABELS, HARD_CODE_SEVERITY, acceptedLimitsOf, severityOf } from './context/hardCodes'
-export type { Evaluation, EvaluateOptions, EvaluationMode, Placement, PlanOptions, Times } from './context/types'
+export { HARD_CODE_LABELS, OBSTACLE_LABELS, HARD_CODE_SEVERITY, acceptedLimitsOf, severityOf } from './context/hardCodes'
+export type { Evaluation, EvaluateOptions, EvaluationMode, ObstacleCode, Placement, PlanOptions, Times } from './context/types'
 
 export type { HardCode }
 

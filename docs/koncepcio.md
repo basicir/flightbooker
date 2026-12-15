@@ -590,6 +590,8 @@ Az oktató választási lehetőségei:
 - Az igény későbbre halasztódik, és átkerül a következő heti igények listájába.
 - Bármelyik mellé megjegyzést ír.
 
+A figyelmeztetéses és a „nincs hely” dilemma azt is megmondja, miért nem jók az oktató üresnek látszó időpontjai (HJ-088). A tervezeten csak az oktató foglalásai látszanak, ezért a kártya okonként felsorolja azokat a kezdéseket, amelyekre a teljes foglalás beférne, de foglalt a gép, nem ér rá a növendék, limitet lépne túl, vagy más feltétel zárja ki. Ha a szabad időkbe sehol nem fér be a teljes foglalás, ezt írja ki.
+
 ### 9.3 Élő frissítés
 
 Minden döntés után a motor újraszámolja a nyitott dilemmákat. Ha az oktató péntek 9:00-ra már tett egy foglalást, a következő dilemmánál ezt a helyet nem ajánlja.

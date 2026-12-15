@@ -1358,7 +1358,7 @@ egyben; `a` foglalta el, `b` kettős foglalást kapott.
 **Gyökérok:** az elhelyezés nem lépett vissza. A `noCleanSlot` azonnal dilemmát nyit; a `repairLocally` csak jobb pontért
 mozgat, helycsinálásért nem; a `retryUnplaced` csak a már szabad helyeket nézi.
 **Érintett követelmény:** SZB-04, 7.1, 9.1, ELS-02, TRV-02
-**Döntés / állapot:** javítva (2026-12-15). A felhasználó döntése: a motor magától átrendezhet. A réteg végén új lépés
+**Döntés / állapot:** javítva (7489440, 2026-12-15). A felhasználó döntése: a motor magától átrendezhet. A réteg végén új lépés
 (`makeRoom`) legfeljebb két, a motor által elhelyezett, azonos elsőbbségű igényt tesz át másik tiszta helyre. A döntéssel
 elhelyezett, a rögzített, a kiküldött, a fix időpontú, a csapattag és a dilemma ajánlásaként álló igény a helyén marad.
 **Mérés (szintetikus hetek, régi → új):** 300 zsúfolt héten az elakadt igény 823 → 769, a kettős foglalásos dilemma
@@ -1368,6 +1368,18 @@ kiszorult, fontosabb igénynek adta át a helyét. A zsúfolt hét tervezése á
 háromszoros legrosszabb futásidő).
 **Korlát:** a kettős foglalásos dilemmák többsége megmarad. Hosszú próbálgatással a szintetikus heteken további részük is
 megoldható lenne, de csak a korlátok feladásával (verseny-dilemmák újraosztása) vagy a programban vállalhatatlan futásidővel.
+
+### HJ-088 · S3 · felület/Dilemmák (miért nem jók az üresnek látszó időpontok) · javítva
+**Mi a hiba:** a „Csak figyelmeztetéssel” dilemma nem mondta meg, miért nem jók azok az időpontok, amelyek a tervezeten
+üresnek látszanak. Az oktató így azt hihette, hogy a program jó helyeket hagy ki. Az ok csak a térkép celláinak súgójában
+látszott, egyenként.
+**Mikor jön elő:** minden figyelmeztetéses dilemmánál. A tervezeten csak az oktató foglalásai látszanak, a gépé, a
+növendéké és a limitek nem.
+**Bizonyíték:** `tests/core/engine/freeTimes.test.ts`, `tests/ui/dilemmaUresIdok.test.tsx`
+**Érintett követelmény:** 9.2, TRV-16
+**Döntés / állapot:** javítva (2026-12-15). A figyelmeztetéses és a „nincs hely” kártya térképe fölött okonként, naponként
+összevonva látszanak az oktató szabad idejébe eső kezdések (`explainFreeTimes`). A térkép jelöltjeiből, a végleges terv mellett
+számol; a terv és a futásideje nem változik.
 
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 

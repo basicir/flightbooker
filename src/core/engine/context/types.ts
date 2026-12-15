@@ -53,6 +53,12 @@ export interface Placement {
  */
 export type Reservation = Placement & { readonly counted: boolean; readonly exemptLimits: ReadonlySet<string> | 'all' }
 
+/**
+ * Minden, ami miatt egy hely nem tiszta: a kizáró feltételek és a jóváhagyást kérő figyelmeztetések fajtája (a kettős
+ * foglalás a megfelelő „foglalt” kóddal).
+ */
+export type ObstacleCode = HardCode | 'instructorUnavailable' | 'studentUnavailable' | 'limit'
+
 export interface Evaluation {
   readonly request: BookingRequest
   readonly times: Times
@@ -72,6 +78,8 @@ export interface Evaluation {
   readonly hardDetails: ReadonlyArray<{ readonly code: HardCode; readonly message: string }>
   /** Jóváhagyást igénylő figyelmeztetés van (limit-túllépés, kettős foglalás, ráérésen kívül). */
   readonly needsApproval: boolean
+  /** A jóváhagyást igénylő figyelmeztetések fajtája (a dilemma magyarázatához, HJ-088). */
+  readonly approvalCodes: readonly ObstacleCode[]
   readonly warnings: readonly PlanWarning[]
   readonly subScores: SubScores
   weighted: WeightedResult

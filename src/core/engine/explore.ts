@@ -4,7 +4,7 @@ import type { Snapshot } from '../model/snapshot'
 import type { LocalDate } from '../model/time'
 import { civilTwilight } from '../time/solar'
 import { localParts, localToMs } from '../time/zoned'
-import { acceptedLimitsOf, PlanningContext, severityOf, type Evaluation, type Times } from './context'
+import { acceptedLimitsOf, PlanningContext, severityOf, type Evaluation, type ObstacleCode, type Times } from './context'
 import { warningSeverity } from './plan'
 import { activeTeams, layoutTeam, teamStarts, type ActiveTeam } from './teams'
 
@@ -49,6 +49,8 @@ export interface SlotCandidate {
   readonly placeId: string
   readonly status: CandidateStatus
   readonly hardCodes: readonly HardCode[]
+  /** Minden, ami miatt a hely nem tiszta: a kizáró feltételek és a jóváhagyást kérők fajtája (HJ-088). */
+  readonly obstacles: readonly ObstacleCode[]
   /** A felülbírálás súlya (0: nincs mit felülbírálni; ≤ 3: csak munkaidő vagy tiltott időszak). */
   readonly severity: number
   /** Megsértett kizáró feltételek: csak felülbírálással foglalható. */
@@ -72,6 +74,8 @@ export interface SlotGrid {
   readonly toMinutes: number
   readonly stepMinutes: number
   readonly candidates: readonly SlotCandidate[]
+  /** A motor rácson kívüli kezdései (szürkülethez, résekhez igazítva). */
+  readonly offGrid: readonly SlotCandidate[]
   /** A legjobb néhány hely: szabad, majd figyelmeztetéses, majd a legkevesebb akadályú. */
   readonly best: readonly SlotCandidate[]
   /** Polgári szürkület a bázisrepülőtéren (UTC ms), napi bontásban. */
@@ -152,6 +156,7 @@ export function createSlotExplorer(input: ExploreInput, requestId: string, optio
       placeId,
       status: e.hardViolations.length > 0 ? 'blocked' : e.needsApproval ? 'warning' : 'free',
       hardCodes: e.hardCodes,
+      obstacles: [...new Set([...e.hardCodes, ...e.approvalCodes])],
       severity: severityOf(e.hardCodes),
       overrides: [...new Set(e.hardViolations)],
       approvals: [...new Set(approvals)],
@@ -218,6 +223,7 @@ export function createSlotExplorer(input: ExploreInput, requestId: string, optio
       ...first,
       status: worst.status,
       hardCodes,
+      obstacles: union((c) => c.obstacles),
       severity: severityOf(hardCodes),
       overrides: union((c) => c.overrides),
       approvals: union((c) => c.approvals),
@@ -250,20 +256,20 @@ export function createSlotExplorer(input: ExploreInput, requestId: string, optio
       }
       // A legjobb helyek közé a motor saját jelöltjei is bekerülnek (szürkülethez, résekhez
       // igazított kezdések), amelyek a félórás rácson nincsenek rajta.
-      const pool = [...candidates]
+      const offGrid: SlotCandidate[] = []
       const base = dilemmaTeam ? teamStarts(ctx, dilemmaTeam.team, swapMinutes) : ctx.calendar.anchorsFor(request)
       for (const placeId of places) {
         const extra = isTheory || dilemmaTeam ? base : [...base, ...ctx.slots.gapAnchorsFor(request, placeId)]
         for (const anchor of extra) {
           if (seen.has(`${anchor}|${placeId}`)) continue
           seen.add(`${anchor}|${placeId}`)
-          pool.push(evaluateAt(anchor, placeId))
+          offGrid.push(evaluateAt(anchor, placeId))
         }
       }
       // Változatosság: előbb naponként a legjobb, utána a maradék helyek sorrendben.
       const best: SlotCandidate[] = []
       const taken = new Set<string>()
-      const ranked = pool.filter((x) => !x.hardCodes.includes('past')).sort(compareCandidates)
+      const ranked = [...candidates, ...offGrid].filter((x) => !x.hardCodes.includes('past')).sort(compareCandidates)
       const usedDays = new Set<string>()
       for (const pass of [0, 1]) {
         for (const c of ranked) {
@@ -278,7 +284,7 @@ export function createSlotExplorer(input: ExploreInput, requestId: string, optio
       best.sort(compareCandidates)
       const airport = input.settings.airport
       const twilight = Object.fromEntries(days.map((d) => [d, airport ? civilTwilight(d, airport.latitude, airport.longitude) : {}]))
-      return { days, fromMinutes, toMinutes, stepMinutes, candidates, best, twilight }
+      return { days, fromMinutes, toMinutes, stepMinutes, candidates, offGrid, best, twilight }
     },
   }
 }

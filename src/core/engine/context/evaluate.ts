@@ -29,7 +29,7 @@ import type { Catalog } from './catalog'
 import type { ExistingBookings } from './existing'
 import type { LimitBook } from './limits'
 import type { Occupancy } from './occupancy'
-import type { Evaluation, EvaluateOptions, EvaluationMode, Interval, Times } from './types'
+import type { Evaluation, EvaluateOptions, EvaluationMode, Interval, ObstacleCode, Times } from './types'
 import type { WeatherView } from './weather'
 
 /** A kiértékelés bemenetei: a pillanatkép, a beállítások és a kontextus részei. */
@@ -94,9 +94,13 @@ export class Evaluator {
     const warnings: PlanWarning[] = []
     let needsApproval = false
     let planClash = false
-    const warn = (w: PlanWarning, approval: boolean): void => {
+    const approvalCodes: ObstacleCode[] = []
+    /** `code`: a jóváhagyást kérő figyelmeztetés fajtája; enélkül a figyelmeztetés csak tájékoztat. */
+    const warn = (w: PlanWarning, code?: ObstacleCode): void => {
       warnings.push(w)
-      if (approval) needsApproval = true
+      if (code === undefined) return
+      needsApproval = true
+      approvalCodes.push(code)
     }
     const quick = mode === 'normal'
     const t = times
@@ -182,7 +186,7 @@ export class Evaluator {
       for (const iv of this.#conflicts(this.#existing.intervals, key, start, end)) {
         if (mateBookings?.has(iv.ref) || ignored(iv.ref)) continue
         if (iv.hard) fail(code, `${label}: kiesés vagy karbantartás`)
-        else warn({ kind: 'doubleBooking', message: `Kettős foglalás: ${label}`, requestId: request.id }, true)
+        else warn({ kind: 'doubleBooking', message: `Kettős foglalás: ${label}`, requestId: request.id }, code)
       }
     }
     check('instr', 'oktató', 'instructorBusy', ownStart, t.endMs)
@@ -223,8 +227,8 @@ export class Evaluator {
       weatherKnown = w.known
       const where = (list: readonly string[]): string => (route && list.length > 0 ? ` (${list.join(', ')})` : '')
       if (w.schoolViolated && leadDays <= 2) fail('weather', `az iskolai időjárási minimumon kívül${where(w.schoolViolatedAt)}`)
-      if (w.thunder) warn({ kind: 'weatherRisk', message: `Zivatarveszély az előrejelzés szerint (CAPE vagy zivatar-kód)${where(w.thunderAt)}.`, requestId: request.id }, false)
-      if (w.missing.length > 0 && w.known) warn({ kind: 'missingData', message: `Nincs előrejelzés az útvonal repülőterére: ${w.missing.join(', ')}.`, requestId: request.id }, false)
+      if (w.thunder) warn({ kind: 'weatherRisk', message: `Zivatarveszély az előrejelzés szerint (CAPE vagy zivatar-kód)${where(w.thunderAt)}.`, requestId: request.id })
+      if (w.missing.length > 0 && w.known) warn({ kind: 'missingData', message: `Nincs előrejelzés az útvonal repülőterére: ${w.missing.join(', ')}.`, requestId: request.id })
     } else {
       weatherRaw = this.#weather.flyabilityRaw(t.flightStartMs, t.flightEndMs, requestPriorityOf(this.#settings, request))
       weatherKnown = this.#weather.hasForecast(t.flightStartMs, t.flightEndMs)
@@ -237,7 +241,7 @@ export class Evaluator {
     if (request.kind === 'flight' && t.resourceId) {
       const outlook = this.#budget.maintenanceCheck(request, t)
       if (!outlook) {
-        warn({ kind: 'staleData', message: 'Nincs megadva a gép kirepülhető ideje.', requestId: request.id }, false)
+        warn({ kind: 'staleData', message: 'Nincs megadva a gép kirepülhető ideje.', requestId: request.id })
       } else {
         if (outlook.violation) {
           if (options.provisionalBudget === true) provisionalReserve = outlook.violation
@@ -251,13 +255,13 @@ export class Evaluator {
     // Ráérés (SZB-03): figyelmeztetéssel engedhető. Standbynál az oktató a repülés miatt ott van.
     for (const id of mode === 'standby' ? request.studentIds : [this.#snapshot.instructorId, ...request.studentIds]) {
       const issue = this.#availabilityIssue(id, ownStart, t.endMs)
-      if (issue) warn({ kind: 'outsideAvailability', message: `Ráérésen kívül: ${id === this.#snapshot.instructorId ? 'oktató' : 'növendék'}, ${issue}`, requestId: request.id }, true)
+      if (issue) warn({ kind: 'outsideAvailability', message: `Ráérésen kívül: ${id === this.#snapshot.instructorId ? 'oktató' : 'növendék'}, ${issue}`, requestId: request.id }, id === this.#snapshot.instructorId ? 'instructorUnavailable' : 'studentUnavailable')
     }
 
     // Limitek (LIM-01–06): túllépés csak jóváhagyással. A standby a repülés idejét váltja ki.
     if (mode !== 'standby' && withLimits) {
       const limits = this.#limits.warnings(request, t)
-      for (const w of limits.warnings) warn(w, w.kind === 'limitExceeded')
+      for (const w of limits.warnings) warn(w, w.kind === 'limitExceeded' ? 'limit' : undefined)
     }
 
     if (hard.length > 0 && mode === 'normal') return undefined
@@ -335,6 +339,7 @@ export class Evaluator {
       hardCodes,
       hardDetails,
       needsApproval,
+      approvalCodes,
       warnings,
       subScores,
       weighted: weigh(subScores, criteriaFor(request.kind, this.#replanning), this.#settings.weights),

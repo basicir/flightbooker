@@ -1,5 +1,5 @@
 import { decisionKey, withoutDecisions } from '@core/draft/decisionList'
-import { AUTO_RESOLVABLE, candidateDecisions, compareCandidates, createSlotExplorer, HARD_CODE_LABELS, type SlotCandidate } from '@core/engine'
+import { AUTO_RESOLVABLE, candidateDecisions, compareCandidates, createSlotExplorer, explainFreeTimes, HARD_CODE_LABELS, OBSTACLE_LABELS, type FreeTimeSpan, type SlotCandidate, type SlotGrid } from '@core/engine'
 import type { BookingRequest, Decision, Dilemma, DilemmaOption, DilemmaType, HardCode, Slot } from '@core/model/planning'
 import { localParts, localToMs, toMs } from '@core/time/zoned'
 import { useEffect, useMemo, useState } from 'react'
@@ -442,7 +442,7 @@ function DilemmaDetail(props: { dilemma: Dilemma; requests: readonly BookingRequ
               </div>
             )}
           </div>
-          <SlotPicker key={pickRequest.id} request={pickRequest} onDecide={onDecide} initial={offeredSlot(dilemma, pickRequest.id)} {...(isTeam ? { team: dilemma.requestIds } : {})} />
+          <SlotPicker key={pickRequest.id} request={pickRequest} onDecide={onDecide} initial={offeredSlot(dilemma, pickRequest.id)} {...(isTeam ? { team: dilemma.requestIds } : {})} explainFree={dilemma.type === 'warningSlot' || dilemma.type === 'noSlot'} />
         </div>
       )}
 
@@ -456,6 +456,42 @@ function DilemmaDetail(props: { dilemma: Dilemma; requests: readonly BookingRequ
         ))}
       </div>
     </Card>
+  )
+}
+
+/** A kezdések naponként: „hétfő 11.16. 09:00, 12:30–16:30; kedd 11.17. 10:00”. */
+function spansText(spans: readonly FreeTimeSpan[]): string {
+  const byDay = new Map<string, string[]>()
+  for (const s of spans) byDay.set(s.date, [...(byDay.get(s.date) ?? []), `${hhmm(s.fromMinutes)}${s.toMinutes > s.fromMinutes ? `–${hhmm(s.toMinutes)}` : ''}`])
+  return [...byDay].map(([date, times]) => `${dayLabel(date)} ${times.join(', ')}`).join('; ')
+}
+
+/**
+ * Miért nem jók az üresnek látszó idők (HJ-088): a tervezeten csak az oktató foglalásai látszanak, a gépé, a növendéké és a
+ * limitek nem. Okonként a kezdések, amelyek az oktató szabad idejébe esnek.
+ */
+function FreeTimes(props: { grid: SlotGrid; mainLabel: string }) {
+  const reasons = useMemo(() => explainFreeTimes(props.grid), [props.grid])
+  // Tiszta hely mellett (például egy visszavont döntés után) nincs mit magyarázni: a térkép mutatja.
+  if (reasons.length === 0 && [...props.grid.candidates, ...props.grid.offGrid].some((c) => c.status === 'free')) return null
+  return (
+    <div className="free-times">
+      <strong className="small">Miért nem jók az üresnek látszó időpontok?</strong>
+      {reasons.length === 0 ? (
+        <p className="small muted">A szabad idődbe a teljes foglalás (briefinggel, debriefinggel) sehol nem fér be.</p>
+      ) : (
+        <>
+          <p className="small muted">Ezekben az időkben te szabad vagy, és a foglalás teljes hossza beférne, de más akadályozza. A megadott idő {props.mainLabel === 'óra' ? 'az' : 'a'} {props.mainLabel} kezdete.</p>
+          <ul className="small">
+            {reasons.map((r) => (
+              <li key={r.code}>
+                <strong>{OBSTACLE_LABELS[r.code]}</strong>: {spansText(r.spans)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -481,8 +517,9 @@ function offeredSlot(dilemma: Dilemma, requestId: string): Slot | undefined {
  *
  * Csapat-dilemmánál (`team`: a csapat tagjai, HJ-083) az oszlop a csapat közös kezdése, a gép a „fő gép”, és a
  * választás a csapat minden tagjára döntést hoz (`candidateDecisions`).
+ * `explainFree`: a térkép fölött az is látszik, miért nem jók az oktató szabad időpontjai (HJ-088).
  */
-export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decision, also?: readonly Decision[]) => void; initial?: Slot | undefined; team?: readonly string[] }) {
+export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decision, also?: readonly Decision[]) => void; initial?: Slot | undefined; team?: readonly string[]; explainFree?: boolean }) {
   const { result, bundle, settings, weekPlan, timezone, planNow, planInput, navigate } = useApp()
   const { request, team } = props
   const [placeFilter, setPlaceFilter] = useState<string>('')
@@ -567,6 +604,7 @@ export function SlotPicker(props: { request: BookingRequest; onDecide: (d: Decis
 
   return (
     <div className="picker">
+      {props.explainFree && <FreeTimes grid={grid} mainLabel={mainLabel} />}
       <div className="row wrap">
         <span className="small muted">{request.kind === 'theory' ? 'Terem' : 'Gép'}:</span>
         <button type="button" className={placeFilter === '' ? 'tab active' : 'tab'} onClick={() => setPlaceFilter('')}>

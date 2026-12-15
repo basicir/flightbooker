@@ -1,0 +1,30 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`felület: miért nem jók az üresnek látszó időpontok > a figyelmeztetéses és a „nincs hely” dilemmán látszik > a dilemmák és a magyarázatuk 1`] = `
+[
+  {
+    "text": "Miért nem jók az üresnek látszó időpontok?Ezekben az időkben te szabad vagy, és a foglalás teljes hossza beférne, de más akadályozza. A megadott idő a repülés kezdete.az iskolai időjárási minimum alatt: kedd 11.17. 13:00–16:00; szerda 11.18. 11:30–16:00megbontaná a növendék feladatainak sorrendjét: szerda 11.18. 11:30–16:00nappali feladat, de sötétben lenne: hétfő 11.16. 16:00; kedd 11.17. 15:00–16:00; szerda 11.18. 15:00–16:00",
+    "type": "Csak figyelmeztetéssel",
+  },
+  {
+    "text": "Miért nem jók az üresnek látszó időpontok?Ezekben az időkben te szabad vagy, és a foglalás teljes hossza beférne, de más akadályozza. A megadott idő a repülés kezdete.megbontaná a növendék feladatainak sorrendjét: hétfő 11.16. 16:00–16:30; kedd 11.17. 13:00–16:30; szerda 11.18. 11:30–16:30az iskolai időjárási minimum alatt: kedd 11.17. 13:00–16:30; szerda 11.18. 11:30–16:30nappali feladat, de sötétben lenne: hétfő 11.16. 16:00–16:30; kedd 11.17. 15:30–16:30; szerda 11.18. 15:30–16:30",
+    "type": "Csak figyelmeztetéssel",
+  },
+  {
+    "text": "Miért nem jók az üresnek látszó időpontok?Ezekben az időkben te szabad vagy, és a foglalás teljes hossza beférne, de más akadályozza. A megadott idő a repülés kezdete.megbontaná a növendék feladatainak sorrendjét: hétfő 11.16. 16:00–16:30; kedd 11.17. 13:00–16:30; szerda 11.18. 11:30–16:30az iskolai időjárási minimum alatt: kedd 11.17. 13:00–16:30; szerda 11.18. 11:30–16:30nappali feladat, de sötétben lenne: hétfő 11.16. 16:00–16:30; kedd 11.17. 15:30–16:30; szerda 11.18. 15:30–16:30",
+    "type": "Nincs hely",
+  },
+  {
+    "text": "Miért nem jók az üresnek látszó időpontok?Ezekben az időkben te szabad vagy, és a foglalás teljes hossza beférne, de más akadályozza. A megadott idő a gépidő kezdete.megbontaná a növendék feladatainak sorrendjét: hétfő 11.16. 16:00–16:30; kedd 11.17. 13:00–16:30; szerda 11.18. 11:30–16:30",
+    "type": "Nincs hely",
+  },
+  {
+    "text": "Miért nem jók az üresnek látszó időpontok?Ezekben az időkben te szabad vagy, és a foglalás teljes hossza beférne, de más akadályozza. A megadott idő a repülés kezdete.éjszakai feladat, de a repülés nem a polgári szürkület utánra esik: hétfő 11.16. 16:00–16:30; kedd 11.17. 13:00–16:30; szerda 11.18. 11:30–16:00az iskolai időjárási minimum alatt: kedd 11.17. 13:00–16:30; szerda 11.18. 11:30–16:30megbontaná a növendék feladatainak sorrendjét: szerda 11.18. 11:30–16:30",
+    "type": "Nincs hely",
+  },
+  {
+    "text": "Miért nem jók az üresnek látszó időpontok?Ezekben az időkben te szabad vagy, és a foglalás teljes hossza beférne, de más akadályozza. A megadott idő a repülés kezdete.megbontaná a növendék feladatainak sorrendjét: hétfő 11.16. 16:00–16:30; kedd 11.17. 13:00–16:30; szerda 11.18. 11:30–16:30az iskolai időjárási minimum alatt: kedd 11.17. 13:00–16:30; szerda 11.18. 11:30–16:30nappali feladat, de sötétben lenne: hétfő 11.16. 16:00–16:30; kedd 11.17. 15:30–16:30; szerda 11.18. 15:30–16:30",
+    "type": "Nincs hely",
+  },
+]
+`;

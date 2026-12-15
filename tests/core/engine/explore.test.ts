@@ -12,6 +12,7 @@ const candidate = (over: Partial<SlotCandidate>): SlotCandidate => ({
   placeId: 'ac-1',
   status: 'warning',
   hardCodes: [],
+  obstacles: [],
   severity: 0,
   overrides: [],
   approvals: [],
