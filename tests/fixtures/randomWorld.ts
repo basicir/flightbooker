@@ -345,3 +345,59 @@ export function richWorld(seed: number): RichWorld {
     ...(now || chance(0.2) ? { options: { ...(now ? { now } : {}), ...(chance(0.3) ? { stepMinutes: 30 } : {}) } } : {}),
   }
 }
+
+/**
+ * Zsúfolt, de hihető hét (HJ-087): a három gépet naponta többször más oktatók viszik, az oktatónak is van már foglalása,
+ * a növendékek egy része csak pár órát ér rá, és 9–13 repülést kell elhelyezni. A jó helyek így egymást zárják ki.
+ */
+export function crowdedWorld(seed: number): World {
+  const r = rng(seed * 7907 + 3)
+  const int = (a: number, b: number): number => a + Math.floor(r() * (b - a + 1))
+  const pick = <T>(xs: readonly T[]): T => xs[Math.floor(r() * xs.length)]!
+  const hhmm = (m: number): string => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+  const work = DAYS.slice(0, 5)
+  const s = baseSettings()
+  const students = Array.from({ length: 9 }, (_, i) => `n${i + 1}`)
+  const day = { start: '08:00', end: '18:00' }
+  const settings: Settings = {
+    ...s,
+    instructor: {
+      ...s.instructor,
+      workWindows: { mon: day, tue: day, wed: day, thu: day, fri: day, sat: null, sun: null },
+      blockedPeriods: r() < 0.5 ? [{ id: 'b', kind: 'weekly', weekday: pick(['mon', 'tue', 'wed', 'thu', 'fri'] as const), start: '12:10', end: '13:10' }] : [],
+    },
+    students: students.map((userId) => ({
+      userId,
+      allowedResources: pick([[{ aircraftType: 'PIPER P28A' }], [{ aircraftType: 'PIPER P28A' }, { aircraftType: 'CESSNA 152' }], [{ aircraftId: 'c1' }]]),
+    })),
+  }
+  const bookings: ExistingBooking[] = []
+  for (const d of work)
+    for (const resourceId of ['p1', 'p2', 'c1']) {
+      let t = int(96, 130) * 5
+      for (let k = int(1, 3); k > 0 && t < 15 * 60; k--) {
+        const main = pick([60, 75, 90, 120])
+        const times = { start: at(d, hhmm(t - 45)), end: at(d, hhmm(t + main + 30)), flightStart: at(d, hhmm(t)), flightEnd: at(d, hhmm(t + main)) }
+        bookings.push(existing(`x${bookings.length}`, { resourceId, instructorId: 'masik', participantIds: ['zz'], ...times }))
+        t += main + 15 + int(3, 30) * 5
+      }
+    }
+  for (const d of work) {
+    if (r() >= 0.6) continue
+    const t = int(96, 170) * 5
+    bookings.push(existing(`o${bookings.length}`, { type: 'meeting', instructorId: INSTRUCTOR, participantIds: [INSTRUCTOR], start: at(d, hhmm(t)), end: at(d, hhmm(t + pick([60, 90, 120, 130]))) }))
+  }
+  const availabilities: Record<string, Array<{ start: string; end: string; unavailable: boolean }>> = {}
+  for (const id of students) {
+    if (r() >= 0.7) continue
+    availabilities[id] = work
+      .filter(() => r() < 0.6)
+      .map((d) => {
+        const from = int(8, 12)
+        return { start: at(d, hhmm(from * 60)), end: at(d, hhmm((from + int(4, 6)) * 60)), unavailable: false }
+      })
+  }
+  const requests = Array.from({ length: int(9, 13) }, (_, i) => flight(`f${String(i).padStart(2, '0')}`, students[i % 9]!, { durations: { briefing: 45, main: pick([60, 60, 90]), debriefing: 30 } }))
+  const lastFlightAt = Object.fromEntries(students.map((id) => [id, '2026-11-10T10:00:00.000Z']))
+  return { snapshot: baseSnapshot({ bookings, availabilities, lastFlightAt }), settings, requests }
+}

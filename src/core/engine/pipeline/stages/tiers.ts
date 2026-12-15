@@ -5,13 +5,14 @@ import type { PlanState } from '../state'
 import { placeGreedy } from './greedy'
 import { orderTies } from './lectureOrder'
 import { repairLocally, retryUnplaced } from './localRepair'
+import { makeRoom } from './makeRoom'
 import { placeTeamsOf } from './teamPlacement'
 
 /**
  * 2b–3. Elsőbbségi rétegek (ELS-01, ELS-02): rétegenként, a legfontosabbal kezdve a réteg közös briefing
- * csapatai, mohó elhelyezése, helyi javítása és ismétlő köre. Egy kevésbé fontos réteg így nem veheti el egy
- * fontosabb igény helyét, és a helyén sem változtat (a helyi javítás és az ismétlő kör is csak a saját rétegét
- * mozgatja). Az első réteg a fix időpontú igényeket is elhelyezi, elsőbbségtől függetlenül.
+ * csapatai, mohó elhelyezése, helyi javítása, ismétlő köre és átrendezése. Egy kevésbé fontos réteg így nem veheti el egy
+ * fontosabb igény helyét, és a helyén sem változtat (a helyi javítás, az ismétlő kör és az átrendezés is csak a saját
+ * rétegét mozgatja). Az első réteg a fix időpontú igényeket is elhelyezi, elsőbbségtől függetlenül.
  */
 export function placeByTiers(env: PlanEnv, state: PlanState): void {
   const { input, requests, teamSetup, teamOf } = env
@@ -49,6 +50,9 @@ export function placeByTiers(env: PlanEnv, state: PlanState): void {
 
     // Ismétlő kör (A1)
     retryUnplaced(env, state, members)
+
+    // Átrendezés (HJ-087): aki így is dilemmába kerülne, annak a réteg áttehető igényei adnak helyet
+    makeRoom(env, state, members)
   }
 
   // Feladatsorrend döntetlennél: az egyenértékű helyeken a növendék órái a feladatsor szerint (2026-12-08)

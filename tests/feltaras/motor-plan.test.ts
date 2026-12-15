@@ -72,10 +72,10 @@ describe('standby és halasztás (SZB-15, TRV-12, H17, HJ-072)', () => {
 })
 
 describe('vállalt figyelmeztetés: visszajátszás és limitek (LIM-02, 7.2, 9.1, TRV-06)', () => {
-  // n1 csak hétfő 8–12 között ér rá. Az oktató f1-et hétfő 13:00-ra teszi (p2), a ráérésen kívüli
-  // figyelmeztetés vállalásával. A növendéki napi feladatszám-limit 2 (novendek-feladat-nap).
+  // n1 csak hétfő 8–11 között ér rá: ebbe egy repülés fér (délig kettőnek is találna helyet az átrendezés, HJ-087).
+  // Az oktató f1-et hétfő 13:00-ra teszi (p2), a ráérésen kívüli figyelmeztetés vállalásával. A növendéki napi feladatszám-limit 2 (novendek-feladat-nap).
   const monday = DAYS[0]!
-  const snapshot = baseSnapshot({ availabilities: { n1: [{ start: at(monday, '08:00'), end: at(monday, '12:00'), unavailable: false }] } })
+  const snapshot = baseSnapshot({ availabilities: { n1: [{ start: at(monday, '08:00'), end: at(monday, '11:00'), unavailable: false }] } })
   const slot = { start: at(monday, '12:30'), flightStart: at(monday, '13:00'), flightEnd: at(monday, '14:00'), end: at(monday, '14:15'), resourceId: 'p2' }
   // A vállalás csak a ráérésen kívüliséget fogadta el, limitet nem (a felület így adja, HJ-012).
   const accept: Decision = { kind: 'assign', requestId: 'f1', slot, acceptWarnings: true, acceptedLimits: [] }

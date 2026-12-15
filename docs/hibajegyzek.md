@@ -1348,6 +1348,27 @@ visszatérve 52 → 2, visszaváltás 10 percen belül 52 → 0, Frissítés gom
   névjegyzék 12 óránkénti teljes letöltése rendszeres frissítés mellett is megtörténik.
 **Nem bizonyított:** élesben a 100-nál nagyobb lap és a közös kérés; ha nem működnek, a tartalék út lép be.
 
+### HJ-087 · S2 · motor/elhelyezés (átrendezés a kettős foglalás előtt, pipeline/stages/makeRoom) · javítva
+**Mi a hiba:** a terv üresen hagyott jó helyeket, miközben egy igényt kettős foglalással vagy „nincs hely” dilemmával adott
+az oktatónak. Egy másik, szabadon mozgatható repülés áttételével mindkettőnek lett volna tiszta helye.
+**Mikor jön elő:** zsúfolt héten, ha két igény közül csak az egyiknek van több lehetősége, és a mohó kör azt teszi le előbb,
+épp a másik egyetlen helyére. A `warn:` dilemma cserét sem ajánlott.
+**Bizonyíték:** `tests/core/engine/rearrange.test.ts`. Két repülés egy délutánra: `a` két időpontban is mehetne, `b` csak
+egyben; `a` foglalta el, `b` kettős foglalást kapott.
+**Gyökérok:** az elhelyezés nem lépett vissza. A `noCleanSlot` azonnal dilemmát nyit; a `repairLocally` csak jobb pontért
+mozgat, helycsinálásért nem; a `retryUnplaced` csak a már szabad helyeket nézi.
+**Érintett követelmény:** SZB-04, 7.1, 9.1, ELS-02, TRV-02
+**Döntés / állapot:** javítva (2026-12-15). A felhasználó döntése: a motor magától átrendezhet. A réteg végén új lépés
+(`makeRoom`) legfeljebb két, a motor által elhelyezett, azonos elsőbbségű igényt tesz át másik tiszta helyre. A döntéssel
+elhelyezett, a rögzített, a kiküldött, a fix időpontú, a csapattag és a dilemma ajánlásaként álló igény a helyén marad.
+**Mérés (szintetikus hetek, régi → új):** 300 zsúfolt héten az elakadt igény 823 → 769, a kettős foglalásos dilemma
+206 → 183; a verseny-dilemmák változatlanok (428). 1050 héten nem volt olyan hét, ahol több igény maradt volna elakadva; aki
+kiszorult, fontosabb igénynek adta át a helyét. A zsúfolt hét tervezése átlag 90 → 133 ms.
+**Elvetett változatok:** más feldolgozási sorrend (a korlátokkal szinte nem segít); többlépéses lánc (alig jobb,
+háromszoros legrosszabb futásidő).
+**Korlát:** a kettős foglalásos dilemmák többsége megmarad. Hosszú próbálgatással a szintetikus heteken további részük is
+megoldható lenne, de csak a korlátok feladásával (verseny-dilemmák újraosztása) vagy a programban vállalhatatlan futásidővel.
+
 ## Elvarratlan szálak – kiinduló lista (2026-12-01)
 
 A `bash .claude/skills/fb-szalak/kovetes.sh --csak-hianyos` szerint ezekre az MVP-követelményekre a kód (`src/`,

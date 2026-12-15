@@ -224,7 +224,7 @@ A csapat 29 pontja és kilenc későbbi kérése 62 követelménnyé bomlott, az
 | SZB-01 | A repülések elhelyezése figyelembe veszi az időjárást. | Csapat | MVP |
 | SZB-02 | Beállítható, hogy a rendszer válasszon-e feladatot, és foglalásonként felülírható. | Csapat | MVP |
 | SZB-03 | Figyelembe veszi a növendék és az oktató ráérését és foglalásait. Ha valakinek a ráérése nem jött le a FlightLoggerből, a motor szabadnak veszi, de ezt név szerint jelzi a hibák között, és a figyelmeztetése (az oktatóra is) nem „nincs megadva”, hanem a letöltés hibája, újbóli frissítéssel (HJ-076, 2026-12-05). | Csapat | MVP |
-| SZB-04 | Kettős foglalást (a gép, az oktató vagy a növendék ütközése) csak végső esetben javasol, figyelmeztetéssel. Kivétel a standby elmélet (SZB-15). | Csapat | MVP |
+| SZB-04 | Kettős foglalást (a gép, az oktató vagy a növendék ütközése) csak végső esetben javasol, figyelmeztetéssel: előbb megnézi, felszabadítható-e tiszta hely a terv saját, szabadon mozgatható foglalásainak áttételével (7.1). Kivétel a standby elmélet (SZB-15). | Csapat | MVP |
 | SZB-05 | A gép napi első repülésénél a motorpróba idejével nő a briefing-szakasz. | Csapat | MVP |
 | SZB-06 | Úgy választ gépet, hogy a kirepülhető időből tartalék maradjon. A tartalék mennyisége beállítható, alapból 2 óra, és negatív is lehet. | Csapat | MVP |
 | SZB-07 | Szimulátor is foglalható, az időjárás nem korlátozza, a rossz idő előnyt jelent. | Csapat | MVP |
@@ -415,6 +415,8 @@ A motor kizáró feltételekkel szűr, súlyozott pontokkal rangsorol, és csak 
 Az oktatónként várható kis elemszám (10–15 növendék, heti nagyjából 20 foglalás) miatt a pontos megoldó helyett elég lehet egy mohó elhelyezés helyi javítással. Ezt a tesztadatokon kell igazolni.
 
 A motor így készült el: mohó elhelyezés helyi javítással, rögzített sorrendű lépésekben. A sorrend: a FlightLoggerben már meglévő foglalások, az oktatói döntések, a fix időpontok, az elsőbbségi rétegek, a standby, végül a javaslatok és a figyelmeztetések. Minden lépés után ellenőrizhető, hogy minden igénynek pontosan egy helye van, és visszakövethető, melyik lépés hova tette és miért. A futásidőt mérőteszt figyeli.
+
+**Átrendezés (2026-12-15).** Ha egy igénynek nem marad tiszta helye, a motor a dilemma előtt megpróbál helyet csinálni neki: legfeljebb két, korábban elhelyezett igényt másik tiszta helyre tesz. Magától csak azt teheti át, amelynek a helyéről ő döntött, és csak azonos elsőbbségű igényért. Helyén marad az oktató döntésével elhelyezett, a FlightLoggerben rögzített, az importba kiküldött és a fix időpontú igény, a csapattag és a nyitott dilemma ajánlásaként álló igény is. Senki nem szorul ki: az áttett igény is tiszta helyet kap, nem kerül ki a preferált időablakából, és repülhető időből nem kerül nem repülhetőbe. A verseny-dilemmákat az átrendezés nem dönti el. A próbák száma korlátos; ha ennyiből nincs megoldás, marad a figyelmeztetéses vagy a „nincs hely” dilemma.
 
 ### 7.2 Feltételszintek
 
