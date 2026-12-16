@@ -1363,9 +1363,12 @@ mozgat, helycsinálásért nem; a `retryUnplaced` csak a már szabad helyeket n�
 elhelyezett, a rögzített, a kiküldött, a fix időpontú, a csapattag és a dilemma ajánlásaként álló igény a helyén marad.
 **Mérés (szintetikus hetek, régi → új):** 300 zsúfolt héten az elakadt igény 823 → 769, a kettős foglalásos dilemma
 206 → 183; a verseny-dilemmák változatlanok (428). 1050 héten nem volt olyan hét, ahol több igény maradt volna elakadva; aki
-kiszorult, fontosabb igénynek adta át a helyét. A zsúfolt hét tervezése átlag 90 → 133 ms.
+kiszorult, fontosabb igénynek adta át a helyét. Egy zsúfolt hét tervezése átlagosan kb. 30%-kal tart
+tovább (egy-két tized másodperc), a többi hété alig változott; a próbák száma rétegenként korlátos.
+A legrosszabb mért eset (20 igény, 13 elakadt) 2,2-szeres idő.
 **Elvetett változatok:** más feldolgozási sorrend (a korlátokkal szinte nem segít); többlépéses lánc (alig jobb,
-háromszoros legrosszabb futásidő).
+háromszoros legrosszabb futásidő); előszűrés a kitettek többi helye szerint (nem látja a frissen
+nyíló réseket).
 **Korlát:** a kettős foglalásos dilemmák többsége megmarad. Hosszú próbálgatással a szintetikus heteken további részük is
 megoldható lenne, de csak a korlátok feladásával (verseny-dilemmák újraosztása) vagy a programban vállalhatatlan futásidővel.
 

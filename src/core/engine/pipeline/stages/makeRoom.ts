@@ -8,11 +8,13 @@ import { evaluateAll } from './greedy'
 
 /** Egy helyért legfeljebb ennyi igény tehető át. */
 const MAX_MOVED = 2
-/** Elakadt igényenként ennyi hely próbálható ki: a keresés ideje így korlátos (óra nélkül, a futás determinisztikus). */
+/** Elakadt igényenként ennyi hely próbálható ki. */
 const MAX_TRIALS = 40
+/** Rétegenként összesen ennyi próba: a keresés ideje túlzsúfolt héten is korlátos (óra nélkül, a futás determinisztikus). */
+const MAX_TIER_TRIALS = 160
 /** Ennyi sikeres elrendezés közül választja a legjobbat. */
 const MAX_HITS = 3
-/** Ugyanazon a gépen ennél közelebbi kezdés nem új próba, ha ugyanazokat kellene áttenni hozzá. */
+/** Ennél közelebbi kezdés (bármelyik géppel) nem új próba, ha ugyanazokat kellene áttenni hozzá. */
 const NEAR_MS = 15 * MINUTE_MS
 
 /** Egy igény a javasolt új helyén. */
@@ -41,20 +43,16 @@ interface Arrangement {
  */
 export function makeRoom(env: PlanEnv, state: PlanState, members: ReadonlySet<string>): void {
   const { placed, deferred, dilemmas } = state
-  // Egy sikeres átrendezés másnak is helyet nyithat, ezért körönként újra; minden kör legalább egy dilemmát elvesz.
-  for (let changed = true; changed; ) {
-    changed = false
-    for (const d of [...dilemmas]) {
-      if (d.type !== 'noSlot' && d.type !== 'warningSlot') continue
-      const id = d.requestIds[0]!
-      if (!members.has(id) || placed.has(id) || deferred.has(id)) continue
-      const found = findArrangement(env, state, env.byId.get(id)!, movableIds(env, state, members))
-      if (!found) continue
-      applyArrangement(env, state, found)
-      dilemmas.splice(dilemmas.indexOf(d), 1)
-      clearUnplaced(state, id)
-      changed = true
-    }
+  const budget = { trials: MAX_TIER_TRIALS }
+  for (const d of [...dilemmas]) {
+    if (d.type !== 'noSlot' && d.type !== 'warningSlot') continue
+    const id = d.requestIds[0]!
+    if (!members.has(id) || placed.has(id) || deferred.has(id)) continue
+    const found = findArrangement(env, state, env.byId.get(id)!, movableIds(env, state, members), budget)
+    if (!found) continue
+    applyArrangement(env, state, found)
+    dilemmas.splice(dilemmas.indexOf(d), 1)
+    clearUnplaced(state, id)
   }
 }
 
@@ -73,9 +71,9 @@ function movableIds(env: PlanEnv, state: PlanState, members: ReadonlySet<string>
 /**
  * Elrendezés, amelyben az elakadt igénynek is van tiszta helye: az áttehetők nélkül tiszta helyeit pont szerint sorra
  * veszi, kiteszi azokat, akik ott vannak, és megnézi, kapnak-e másik helyet. A legkevesebb áttétellel járó nyer, azon
- * belül a jobb pontú. A kontextus a végén ugyanaz, mint az elején.
+ * belül a jobb pontú. A kontextus a végén ugyanaz, mint az elején. `budget`: a réteg hátralévő próbái.
  */
-function findArrangement(env: PlanEnv, state: PlanState, request: BookingRequest, movable: readonly string[]): Arrangement | undefined {
+function findArrangement(env: PlanEnv, state: PlanState, request: BookingRequest, movable: readonly string[], budget: { trials: number }): Arrangement | undefined {
   const { ctx } = env
   const { occupancy } = ctx
   const before = issuesOf(env)
@@ -88,16 +86,17 @@ function findArrangement(env: PlanEnv, state: PlanState, request: BookingRequest
   const slots = cleanSlots(env, state, request).filter(usable).sort(byScore)
   restore(movable)
 
-  const tried: Array<{ readonly times: Times; readonly out: string }> = []
+  const tried: Array<{ readonly flightStartMs: number; readonly out: string }> = []
   let best: Arrangement | undefined
   let hits = 0
   for (const { times } of slots) {
-    if (hits >= MAX_HITS || tried.length >= MAX_TRIALS) break
+    if (hits >= MAX_HITS || tried.length >= MAX_TRIALS || budget.trials <= 0) break
     const out = movable.filter((id) => instructorOverlap(original.get(id)!, times))
     if (out.length > MAX_MOVED) continue
     const key = out.join('|')
-    if (tried.some((t) => t.out === key && t.times.resourceId === times.resourceId && t.times.classroomId === times.classroomId && Math.abs(t.times.flightStartMs - times.flightStartMs) < NEAR_MS)) continue
-    tried.push({ times, out: key })
+    if (tried.some((t) => t.out === key && Math.abs(t.flightStartMs - times.flightStartMs) < NEAR_MS)) continue
+    tried.push({ flightStartMs: times.flightStartMs, out: key })
+    budget.trials--
 
     for (const id of out) occupancy.unplace(id)
     // A motorpróba a többiek nélkül számolt helyhez képest változhat, ezért a hely újra.
@@ -128,9 +127,14 @@ function resettle(env: PlanEnv, state: PlanState, out: readonly string[]): Move[
   const moves: Move[] = []
   const waiting = new Set(out)
   while (waiting.size > 0) {
-    const options = [...waiting].map((id) => ({ id, clean: cleanSlots(env, state, env.byId.get(id)!).filter((e) => keepsQuality(state, id, e)) }))
-    options.sort((a, b) => a.clean.length - b.clean.length || a.id.localeCompare(b.id))
-    const { id, clean } = options[0]!
+    let hardest: { readonly id: string; readonly clean: readonly Evaluation[] } | undefined
+    for (const id of waiting) {
+      const clean = cleanSlots(env, state, env.byId.get(id)!).filter((e) => keepsQuality(state, id, e))
+      if (!hardest || clean.length < hardest.clean.length) hardest = { id, clean }
+      // Akinek nincs helye, az eldönti a próbát: a többit felesleges kiszámolni.
+      if (clean.length === 0) break
+    }
+    const { id, clean } = hardest!
     const to = bestOf(env.byId.get(id)!, clean)
     if (!to) {
       for (const m of moves) env.ctx.occupancy.unplace(m.id)
